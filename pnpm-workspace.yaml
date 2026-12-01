@@ -19,6 +19,10 @@ overrides:
   # for ^10, and no 10.x carries the fix. v11 removed makeRe()/regexp/AST,
   # none of which those parents call — they use minimatch() and new Minimatch().
   minimatch@<11.0.1: "^11.0.1"
+  # Windows-only batch-file command injection (GHSA-ghv9-86vm-4v8m). Reached
+  # only through eslint and shadcn's execa; every parent asks for ^7, so the
+  # fix is a minor within their own range.
+  cross-spawn@<7.1.0: "^7.1.0"
 
 auditConfig:
   ignoreGhsas:
