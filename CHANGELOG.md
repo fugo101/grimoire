@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.7.0](https://github.com/fugo101/grimoire/compare/v2.6.2...v2.7.0) (2026-12-11)
+
+
+### Features
+
+* make the dashboard installable as a home-screen web app ([#181](https://github.com/fugo101/grimoire/issues/181)) ([b758a95](https://github.com/fugo101/grimoire/commit/b758a95f9cd1d000506dbc3f97ab21be61ce6546))
+* make the Public Report light and readable on phones ([#186](https://github.com/fugo101/grimoire/issues/186)) ([e21c092](https://github.com/fugo101/grimoire/commit/e21c092778798c9b82f6c6ab0016297273b4215a))
+* renew sessions in the proxy with a 90-day cap ([#185](https://github.com/fugo101/grimoire/issues/185)) ([f8c917b](https://github.com/fugo101/grimoire/commit/f8c917b87ee84232d5c26d2727a7dfb7c9d35412))
+* replace vaul with the Base UI drawer for mobile sheets ([#184](https://github.com/fugo101/grimoire/issues/184)) ([2c3ff6e](https://github.com/fugo101/grimoire/commit/2c3ff6ea4858bc01c9c75f16df35884e0102baa0))
+
+
+### Dependencies
+
+* bump the npm-production group with 6 updates ([#178](https://github.com/fugo101/grimoire/issues/178)) ([e7ea490](https://github.com/fugo101/grimoire/commit/e7ea49069cdad63f376f5ab55cb4d18334e29bde))
+
 ## [2.6.2](https://github.com/fugo101/grimoire/compare/v2.6.1...v2.6.2) (2026-12-01)
 
 
