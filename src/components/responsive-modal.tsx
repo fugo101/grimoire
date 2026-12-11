@@ -11,6 +11,7 @@ import {
   DrawerHeader,
   DrawerTitle,
   DrawerTrigger,
+  DrawerVirtualKeyboardProvider,
 } from "@/components/ui/drawer";
 import { useMediaQuery } from "@/hooks/use-media-query";
 
@@ -45,23 +46,25 @@ export function ResponsiveModal({
     );
   }
 
-  /*
-   * `repositionInputs` is left at vaul's default (on). It had been switched
-   * off since #21; with it off, focusing a field hands the job to the browser,
-   * which on a phone pans the whole fixed drawer to chase the keyboard and
-   * sometimes leaves it stranded high on the screen. vaul's repositioning is
-   * built for exactly this: it resizes the drawer to the visual viewport and
-   * keeps the focused input sitting just above the keyboard.
-   */
+  // The inset animates margin-bottom so the scroll body shrinks smoothly.
+  // Drawer.VirtualKeyboardProvider writes its own inline padding-bottom on
+  // the scroll body to give focused fields room to scroll into view. See ADR-0007.
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      {trigger && <DrawerTrigger asChild>{trigger}</DrawerTrigger>}
-      <DrawerContent>
-        <DrawerHeader>
-          <DrawerTitle>{title}</DrawerTitle>
-        </DrawerHeader>
-        <div className="overflow-y-auto px-4 pb-6">{children}</div>
-      </DrawerContent>
+    <Drawer open={open} onOpenChange={onOpenChange} showSwipeHandle>
+      {trigger && <DrawerTrigger render={trigger} />}
+      <DrawerVirtualKeyboardProvider>
+        <DrawerContent>
+          <DrawerHeader className="pb-4">
+            <DrawerTitle>{title}</DrawerTitle>
+          </DrawerHeader>
+          <div
+            className="mb-[var(--drawer-keyboard-inset,0px)] min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 transition-[margin-bottom] duration-260 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+            data-base-ui-swipe-ignore
+          >
+            {children}
+          </div>
+        </DrawerContent>
+      </DrawerVirtualKeyboardProvider>
     </Drawer>
   );
 }
