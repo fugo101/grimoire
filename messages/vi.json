@@ -37,6 +37,7 @@
     "toast": {
       "errorTitle": "Không thực hiện được",
       "retry": "Vui lòng thử lại.",
+      "offline": "Mất kết nối mạng. Kiểm tra kết nối rồi thử lại.",
       "close": "Đóng thông báo"
     },
     "theme": {

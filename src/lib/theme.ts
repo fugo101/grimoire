@@ -13,6 +13,34 @@ export function isThemePreference(value: unknown): value is ThemePreference {
 
 export const DARK_MEDIA_QUERY = "(prefers-color-scheme: dark)";
 
+const LIGHT_MEDIA_QUERY = "(prefers-color-scheme: light)";
+
+// Hex equivalents of the --background tokens in app.css.
+export const THEME_BACKGROUND = {
+  light: "#fcfaf7",
+  dark: "#0d0c0a",
+} as const;
+
+export function themeChrome(preference: ThemePreference) {
+  const followsSystem = preference === "system";
+  const colorScheme: "light" | "dark" | "light dark" = followsSystem
+    ? "light dark"
+    : preference;
+  return {
+    themeColor: [
+      {
+        media: LIGHT_MEDIA_QUERY,
+        color: THEME_BACKGROUND[followsSystem ? "light" : preference],
+      },
+      {
+        media: DARK_MEDIA_QUERY,
+        color: THEME_BACKGROUND[followsSystem ? "dark" : preference],
+      },
+    ],
+    colorScheme,
+  };
+}
+
 /**
  * Runs synchronously in <head>, before the browser paints anything.
  *
@@ -51,6 +79,16 @@ export function resolveTheme(preference: ThemePreference): "light" | "dark" {
 export function persistTheme(preference: ThemePreference) {
   const oneYear = 60 * 60 * 24 * 365;
   document.cookie = `${THEME_COOKIE_NAME}=${preference}; path=/; max-age=${oneYear}; samesite=lax`;
+  const { themeColor, colorScheme } = themeChrome(preference);
+  // Keep Next's viewport elements in place so React can reconcile them.
+  for (const { media, color } of themeColor) {
+    document
+      .querySelector(`meta[name="theme-color"][media="${media}"]`)
+      ?.setAttribute("content", color);
+  }
+  document
+    .querySelector('meta[name="color-scheme"]')
+    ?.setAttribute("content", colorScheme);
   document.documentElement.classList.toggle(
     "dark",
     resolveTheme(preference) === "dark"

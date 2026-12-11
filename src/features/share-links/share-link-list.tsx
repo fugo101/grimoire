@@ -94,6 +94,7 @@ export function ShareLinkList({
     },
     onError: (_err, _id, ctx) => {
       if (ctx?.previous) queryClient.setQueryData(linksKey, ctx.previous);
+      toastError();
     },
     onSettled: invalidate,
   });

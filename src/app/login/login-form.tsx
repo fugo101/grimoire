@@ -18,6 +18,7 @@ import { FieldError } from "@/components/field-error";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useThemePreference } from "@/app/theme-context";
 import { useErrorMessage } from "@/hooks/use-error-message";
+import { useErrorToast } from "@/hooks/use-error-toast";
 import type { ActionError } from "@/i18n/keys";
 import { loginSchema } from "@/lib/schemas";
 import { login } from "@/server/auth.actions";
@@ -28,6 +29,7 @@ export function LoginForm() {
   const router = useRouter();
   const [serverError, setServerError] = useState<ActionError | null>(null);
   const errorMessage = useErrorMessage();
+  const showErrorToast = useErrorToast();
 
   const form = useForm({
     defaultValues: { username: "", password: "" },
@@ -49,7 +51,7 @@ export function LoginForm() {
   });
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4">
+    <div className="relative flex min-h-dvh items-center justify-center px-4">
       {/* Same reason as /p/[code]: the dashboard header is unreachable here,
           so without this there is no way to change theme while signed out. */}
       <div className="absolute top-4 right-4">
@@ -66,7 +68,7 @@ export function LoginForm() {
             onSubmit={(e) => {
               e.preventDefault();
               setServerError(null);
-              void form.handleSubmit();
+              void form.handleSubmit().catch(() => showErrorToast());
             }}
           >
             <form.Field name="username">

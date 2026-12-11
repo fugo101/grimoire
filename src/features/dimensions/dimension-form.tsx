@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/submit-button";
 import { FieldError } from "@/components/field-error";
 import { useErrorMessage } from "@/hooks/use-error-message";
+import { useErrorToast } from "@/hooks/use-error-toast";
 import type { ActionError } from "@/i18n/keys";
 import type { ActionState } from "@/lib/types";
 import type {
@@ -47,6 +48,7 @@ export function DimensionForm({
   const t = useTranslations(copy.namespace);
   const tCommon = useTranslations("common");
   const errorMessage = useErrorMessage();
+  const showErrorToast = useErrorToast();
 
   const form = useForm({
     defaultValues: { name: defaultValues?.name ?? "" },
@@ -73,7 +75,7 @@ export function DimensionForm({
       onSubmit={(e) => {
         e.preventDefault();
         setServerError(null);
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => showErrorToast());
       }}
     >
       <form.Field name="name">
