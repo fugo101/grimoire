@@ -2,6 +2,28 @@ import { timingSafeEqual } from "crypto";
 import { SignJWT, jwtVerify } from "jose";
 
 export const SESSION_COOKIE_NAME = "session";
+const SESSION_LIFETIME = 7 * 24 * 60 * 60;
+const SESSION_ABSOLUTE_CAP = 90 * 24 * 60 * 60;
+export const SESSION_RENEWAL_THRESHOLD = SESSION_LIFETIME / 2;
+
+// JWT timestamps and cookie max-age both use whole seconds.
+export function sessionTime(): number {
+  return Math.floor(Date.now() / 1000);
+}
+
+export function sessionExpiry(authTime: number, now: number): number {
+  return Math.min(now + SESSION_LIFETIME, authTime + SESSION_ABSOLUTE_CAP);
+}
+
+export function sessionCookieOptions(exp: number, now: number) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: exp - now,
+  } as const;
+}
 
 /**
  * HS256 keys the length of the digest or longer; anything shorter is brute
@@ -86,24 +108,43 @@ export function assertAdminCredentials(): void {
 /** The only subject this app ever issues, and the only one it accepts. */
 const ADMIN_SUBJECT = "admin";
 
-export async function createToken(): Promise<string> {
-  return new SignJWT({ sub: ADMIN_SUBJECT })
+export async function createToken(
+  authTime?: number,
+  now = sessionTime()
+): Promise<string> {
+  const signedInAt = authTime ?? now;
+  return new SignJWT({ sub: ADMIN_SUBJECT, auth_time: signedInAt })
     .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("7d")
+    .setIssuedAt(now)
+    .setExpirationTime(sessionExpiry(signedInAt, now))
     .sign(getSecret());
 }
 
 export async function verifyToken(
-  token: string
-): Promise<{ sub: string } | null> {
+  token: string,
+  now?: number
+): Promise<{ sub: string; exp: number; auth_time: number } | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecret());
+    const { payload } = await jwtVerify(token, getSecret(), {
+      algorithms: ["HS256"],
+      currentDate: now === undefined ? undefined : new Date(now * 1000),
+    });
     // A valid signature only proves the token was minted with AUTH_SECRET, not
     // that it was minted by createToken. Checking the claim keeps this honest
     // if that secret is ever reused for a second kind of token.
     if (payload.sub !== ADMIN_SUBJECT) return null;
-    return { sub: payload.sub };
+    // The old issuer always wrote iat. It is the sign-in time for cookies
+    // already in browsers when renewal ships.
+    const { exp, auth_time = payload.iat } = payload;
+    if (
+      typeof exp !== "number" ||
+      !Number.isSafeInteger(exp) ||
+      typeof auth_time !== "number" ||
+      !Number.isSafeInteger(auth_time)
+    ) {
+      return null;
+    }
+    return { sub: payload.sub, exp, auth_time };
   } catch {
     return null;
   }

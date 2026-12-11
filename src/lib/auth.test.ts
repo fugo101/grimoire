@@ -4,6 +4,7 @@ import {
   assertAdminCredentials,
   assertAuthSecret,
   createToken,
+  sessionCookieOptions,
   validateCredentials,
   verifyToken,
 } from "@/lib/auth";
@@ -65,10 +66,18 @@ describe("assertAdminCredentials", () => {
 });
 
 describe("createToken / verifyToken", () => {
-  it("round-trips a real token minted by createToken (positive control)", async () => {
+  it("round-trips a fresh login token with a seven-day cookie (positive control)", async () => {
     process.env.AUTH_SECRET = VALID_SECRET;
-    const token = await createToken();
-    await expect(verifyToken(token)).resolves.toEqual({ sub: "admin" });
+    const now = Date.parse("2026-12-11T12:00:00Z") / 1000;
+    const token = await createToken(undefined, now);
+    const session = await verifyToken(token, now);
+
+    expect(session).toEqual({
+      sub: "admin",
+      auth_time: now,
+      exp: now + 604_800,
+    });
+    expect(sessionCookieOptions(session!.exp, now).maxAge).toBe(604_800);
   });
 
   it("rejects a token signed with the same secret but the wrong subject", async () => {

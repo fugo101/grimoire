@@ -1,18 +1,26 @@
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  createToken,
+  SESSION_COOKIE_NAME,
+  SESSION_RENEWAL_THRESHOLD,
+  sessionCookieOptions,
+  sessionExpiry,
+  sessionTime,
+  verifyToken,
+} from "@/lib/auth";
 
 /**
  * ⚠️ This file is NOT an authentication boundary, and must not become one.
  *
- * Its only job is to mint a per-request nonce and attach the Content-Security-
- * Policy header. Auth stays where it is: `readSession()` in
- * `src/app/dashboard/layout.tsx` as the UX guard, and
- * `requireAuth()`/`requireAuthForAction()` in `src/server/auth-guard.ts` as the
- * real security boundary, checked inside every private Server Action and Route
- * Handler. Next's own guidance is that proxy "should not serve as the sole line
- * of defense", and a Server Action reference is a stable id postable to any
- * route regardless of which page rendered it — so a path-matched check here
- * could never be the boundary anyway. Adding an auth check to this file would
- * not add a layer; it would create a second, weaker place to look for one.
+ * It mints a per-request CSP nonce and may renew an already valid session.
+ * Renewal never rejects, redirects, deletes a cookie or authorises anything.
+ * `readSession()` in the dashboard layout is the UX guard.
+ * `requireAuth()`/`requireAuthForAction()` in `src/server/auth-guard.ts` is the
+ * security boundary, checked inside every private Server Action and Route
+ * Handler. A Server Action reference can be posted to any route regardless of
+ * which page rendered it, so this proxy's matcher cannot enforce that boundary.
+ * Adding an auth check to this file would not add a layer; it would create a
+ * second, weaker place to look for one.
  */
 
 /**
@@ -64,7 +72,7 @@ function buildCsp(nonce: string, isDev: boolean): string {
   ].join("; ");
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // crypto.randomUUID() is available in the proxy runtime; base64 keeps the
   // header value compact and matches what Next's own docs generate.
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
@@ -80,6 +88,31 @@ export function proxy(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
+
+  // A Server Action POST can write its own cookie. In particular, a renewal
+  // could race the deletion that logout sends back to the browser.
+  if (request.method !== "GET" && request.method !== "HEAD") return response;
+
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const now = sessionTime();
+  const session = token ? await verifyToken(token, now) : null;
+  if (!session) return response;
+  if (session.exp - now >= SESSION_RENEWAL_THRESHOLD) return response;
+
+  const newExpiry = sessionExpiry(session.auth_time, now);
+  // Once a token reaches the cap, it can be under half-life on every request.
+  // Only write a cookie when the replacement actually buys more time.
+  if (newExpiry <= session.exp) return response;
+
+  // A signing failure leaves the existing session and CSP response in place.
+  const renewed = await createToken(session.auth_time, now).catch(() => null);
+  if (renewed) {
+    response.cookies.set(
+      SESSION_COOKIE_NAME,
+      renewed,
+      sessionCookieOptions(newExpiry, now)
+    );
+  }
   return response;
 }
 

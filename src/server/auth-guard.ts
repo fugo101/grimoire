@@ -4,18 +4,6 @@ import { SESSION_COOKIE_NAME, verifyToken } from "@/lib/auth";
 import { actionError } from "@/i18n/keys";
 import type { ActionState } from "@/lib/types";
 
-/**
- * Unchanged from the TanStack Start version, so existing `session` cookies
- * stay valid across the migration and nobody is signed out.
- */
-export const COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
-  path: "/",
-  maxAge: 60 * 60 * 24 * 7,
-} as const;
-
 export class UnauthorizedError extends Error {
   constructor() {
     super("Unauthorized");
