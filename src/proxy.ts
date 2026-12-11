@@ -20,7 +20,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * since `style-src-attr` (which `style-src` backstops) accepts only
  * `'unsafe-inline'` or nothing. This app writes inline style attributes on every
  * screen: TanStack Virtual positions each table row with a `transform`, the
- * table declares its grid template inline, and Base UI/vaul position popovers
+ * table declares its grid template inline, and Base UI positions popovers
  * and the mobile drawer the same way. Verified by running the built app with
  * `'unsafe-inline'` withheld and reading the violations the browser reported.
  *

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
@@ -76,6 +76,19 @@ export function TransactionForm({
   const { formatRelativeDay } = useFormatters();
   const [showDate, setShowDate] = useState(false);
   const isEdit = Boolean(defaultValues);
+
+  /*
+   * Not `autoFocus`: that focuses while the mobile sheet is still sliding up
+   * with the field near the bottom of the screen, so iOS pans the page to
+   * reveal it and leaves the sheet's top — this field included — scrolled off
+   * screen once the slide ends. `preventScroll` stops that pan. A layout
+   * effect still runs inside the tap that opened the sheet, which is what
+   * lets iOS raise the keyboard at all. Seen on a real iPhone (ADR-0007).
+   */
+  const amountRef = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (!isEdit) amountRef.current?.focus({ preventScroll: true });
+  }, [isEdit]);
 
   /**
    * A ref, not state: `onSubmit` is a closure created during render, so a state
@@ -158,7 +171,7 @@ export function TransactionForm({
             <CurrencyInput
               id={field.name}
               size="lg"
-              autoFocus={!isEdit}
+              ref={amountRef}
               value={field.state.value}
               onChange={field.handleChange}
               placeholder="0"
@@ -202,7 +215,7 @@ export function TransactionForm({
        *
        * Chips, not selects: the person this is for said the select was hard
        * to use, and a chip row is plain in-flow buttons — no popup, no portal,
-       * nothing for the drawer to fight with.
+       * nothing to fight the sheet's keyboard handling.
        */}
       <form.Field name="purposeId">
         {(field) => (
