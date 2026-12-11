@@ -3,11 +3,13 @@ import { cookies, headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import "@/styles/app.css";
+import { ROOT_ICONS } from "@/lib/root-icons";
 import {
   DEFAULT_THEME_PREFERENCE,
   THEME_COOKIE_NAME,
   THEME_INIT_SCRIPT,
   isThemePreference,
+  themeChrome,
 } from "@/lib/theme";
 import { Providers } from "./providers";
 
@@ -16,17 +18,22 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("title"),
     description: t("description"),
-    icons: { icon: "/favicon.ico" },
+    icons: ROOT_ICONS,
   };
 }
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  // Tells the browser to render form controls, scrollbars and the address bar
-  // in the matching scheme. Without it a dark page keeps light chrome.
-  colorScheme: "light dark",
-};
+async function readThemePreference() {
+  const raw = (await cookies()).get(THEME_COOKIE_NAME)?.value;
+  return isThemePreference(raw) ? raw : DEFAULT_THEME_PREFERENCE;
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  return {
+    width: "device-width",
+    initialScale: 1,
+    ...themeChrome(await readThemePreference()),
+  };
+}
 
 /**
  * Port of `__root.tsx`. Reading `cookies()` here (for theme, same as
@@ -55,7 +62,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const cookieStore = await cookies();
+  const themePreference = await readThemePreference();
   /*
    * Next attaches the nonce to its own framework and page bundles by parsing
    * the CSP header off the request, but it cannot know about a script this
@@ -64,10 +71,6 @@ export default async function RootLayout({
    */
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const locale = await getLocale();
-  const raw = cookieStore.get(THEME_COOKIE_NAME)?.value;
-  const themePreference = isThemePreference(raw)
-    ? raw
-    : DEFAULT_THEME_PREFERENCE;
 
   return (
     /*

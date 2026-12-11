@@ -21,6 +21,7 @@ import {
 import { transactionSchema } from "@/lib/schemas";
 import { formatTime } from "@/lib/format";
 import { useErrorMessage } from "@/hooks/use-error-message";
+import { useErrorToast } from "@/hooks/use-error-toast";
 import { useFormatters } from "@/hooks/use-formatters";
 import type { ActionError } from "@/i18n/keys";
 import { toastSuccess } from "@/lib/toast";
@@ -71,6 +72,7 @@ export function TransactionForm({
   const [serverError, setServerError] = useState<ActionError | null>(null);
   const t = useTranslations();
   const errorMessage = useErrorMessage();
+  const showErrorToast = useErrorToast();
   const { formatRelativeDay } = useFormatters();
   const [showDate, setShowDate] = useState(false);
   const isEdit = Boolean(defaultValues);
@@ -138,7 +140,7 @@ export function TransactionForm({
 
   const submit = () => {
     setServerError(null);
-    void form.handleSubmit();
+    void form.handleSubmit().catch(() => showErrorToast());
   };
 
   return (

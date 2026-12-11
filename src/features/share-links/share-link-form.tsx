@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/submit-button";
 import { FieldError } from "@/components/field-error";
 import { useErrorMessage } from "@/hooks/use-error-message";
+import { useErrorToast } from "@/hooks/use-error-toast";
 import type { ActionError } from "@/i18n/keys";
 import { PurposeMultiSelect } from "@/features/share-links/purpose-multi-select";
 import { createShareLink, updateShareLink } from "@/server/share-links.actions";
@@ -33,6 +34,7 @@ export function ShareLinkForm({
   const [serverError, setServerError] = useState<ActionError | null>(null);
   const t = useTranslations();
   const errorMessage = useErrorMessage();
+  const showErrorToast = useErrorToast();
 
   const initialValues: ShareLinkFormValues = {
     name: defaultValues?.name ?? "",
@@ -68,7 +70,7 @@ export function ShareLinkForm({
       onSubmit={(e) => {
         e.preventDefault();
         setServerError(null);
-        void form.handleSubmit();
+        void form.handleSubmit().catch(() => showErrorToast());
       }}
     >
       {/* Same shape as DimensionForm: labelled fields, then a full-width submit

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
@@ -9,6 +10,8 @@ import {
 } from "@/lib/query-options";
 import { readSession } from "@/server/auth-guard";
 import { DashboardShell } from "./dashboard-shell";
+
+export const metadata: Metadata = { manifest: "/manifest.webmanifest" };
 
 /**
  * Replaces `src/proxy.ts` / `dashboard/route.tsx`'s `beforeLoad`. This is a

@@ -34,6 +34,13 @@ function makeQueryClient(): QueryClient {
         retry: (failureCount, error) =>
           error instanceof ApiUnauthorizedError ? false : failureCount < 3,
       },
+      /*
+       * The app is online-only: there is no offline queue to resume a paused
+       * mutation into. The default `networkMode: "online"` would pause one
+       * while the browser reports offline, leaving its spinner up forever;
+       * "always" lets it fail so `onError` can show the offline toast.
+       */
+      mutations: { networkMode: "always" },
     },
     queryCache: new QueryCache({
       onError: (error) => {

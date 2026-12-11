@@ -73,6 +73,7 @@
  * this ramp is the wrong tool and should be replaced rather than extended.
  */
 :root {
+  color-scheme: light;
   --background: oklch(0.985 0.004 78);
   --foreground: oklch(0.17 0.006 68);
   --card: oklch(1 0.001 78);
@@ -113,6 +114,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.155 0.005 75);
   --foreground: oklch(0.975 0.003 78);
   --card: oklch(0.205 0.006 75);
@@ -151,6 +153,19 @@
   --chart-3: oklch(0.7 0.13 245);
   --chart-4: oklch(0.68 0.14 270);
   --chart-5: oklch(0.66 0.13 290);
+}
+
+/*
+ * Rubber-banding is switched off only on dashboard screens of the installed
+ * app. Browser tabs keep it because pull-to-refresh is how a Public Report
+ * reader gets current data, and so does a Public Report opened inside the
+ * installed app: the manifest's scope is "/", so `/p/*` can land there too.
+ */
+@media (display-mode: standalone) {
+  html:has([data-app-shell]),
+  html:has([data-app-shell]) body {
+    overscroll-behavior-y: none;
+  }
 }
 
 @layer base {

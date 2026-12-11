@@ -14,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { isOffline } from "@/hooks/use-offline";
 
 /**
  * Works two ways.
@@ -66,8 +67,9 @@ export function ConfirmDialog({
     } catch (err) {
       // Previously a bare `finally`: a throwing onConfirm left the dialog open
       // with no explanation and no sign anything had gone wrong.
+      const message = err instanceof Error ? err.message : undefined;
       setError(
-        err instanceof Error && err.message ? err.message : t("confirm.failed")
+        isOffline() ? t("toast.offline") : message || t("confirm.failed")
       );
     } finally {
       setIsLoading(false);
