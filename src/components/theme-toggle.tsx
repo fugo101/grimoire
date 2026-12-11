@@ -30,8 +30,10 @@ const OPTIONS: { value: ThemePreference; Icon: typeof Sun }[] = [
  */
 export function ThemeToggle({
   themePreference,
+  buttonClassName,
 }: {
   themePreference: ThemePreference;
+  buttonClassName?: string;
 }) {
   const t = useTranslations("common.theme");
   const [preference, setPreference] =
@@ -48,6 +50,7 @@ export function ThemeToggle({
             type="button"
             variant={active ? "secondary" : "ghost"}
             size="icon"
+            className={buttonClassName}
             // aria-pressed rather than aria-current: these are toggle buttons,
             // and only one is pressed at a time.
             aria-pressed={active}

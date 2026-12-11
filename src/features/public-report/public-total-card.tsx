@@ -56,15 +56,15 @@ export function PublicTotalCard({
 
   return (
     <Card>
-      <CardContent className="space-y-2 py-4 text-center">
+      <CardContent className="@container space-y-2 py-4 text-center">
         <p className="text-muted-foreground">{tCommon("totalSpent")}</p>
-        <p className="text-4xl font-bold tracking-tight tabular-nums">
+        <p className="text-[clamp(1rem,10.5cqi,2.25rem)] font-bold tracking-tight wrap-anywhere tabular-nums">
           {formatVND(total)}
         </p>
         {comparison && (
           <p className={cn("flex items-center justify-center gap-1.5", tone)}>
             <Icon className="size-5 shrink-0" aria-hidden />
-            <span>{comparison}</span>
+            <span className="min-w-0 wrap-anywhere">{comparison}</span>
           </p>
         )}
         <p className="text-muted-foreground">{t("count", { count })}</p>

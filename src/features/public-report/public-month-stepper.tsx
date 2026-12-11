@@ -17,9 +17,11 @@ import { useFormatters } from "@/hooks/use-formatters";
  */
 export function PublicMonthStepper({
   month,
+  pending,
   onChange,
 }: {
   month: string | null;
+  pending: boolean;
   onChange: (month: string | null) => void;
 }) {
   const t = useTranslations();
@@ -28,50 +30,58 @@ export function PublicMonthStepper({
   const active = month ?? current;
   const atCurrent = active >= current;
 
+  /*
+   * Pending blocks a second step (a double tap must not jump two months) via
+   * aria-disabled and an ignored click rather than `disabled`: a disabled
+   * button drops keyboard focus to <body>, so a keyboard or screen-reader user
+   * would lose their place on every step. The page's own dimmed, aria-busy
+   * feedback is the visual cue.
+   */
+  const unlessPending = (step: () => void) => () => {
+    if (!pending) step();
+  };
+
   return (
     <div className="space-y-2">
-      <div className="flex items-stretch gap-2">
+      <div className="flex min-w-0 flex-wrap items-stretch gap-2">
         <Button
           variant="outline"
-          className="h-14 flex-1 flex-col gap-0 px-2"
-          onClick={() => onChange(addMonths(active, -1))}
+          className="h-auto min-h-14 min-w-0 flex-[1_1_6rem] px-2 py-2 wrap-anywhere whitespace-normal text-muted-foreground"
+          aria-disabled={pending}
+          onClick={unlessPending(() => onChange(addMonths(active, -1)))}
         >
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
-            <ChevronLeft className="size-4" />
-            {t("common.previousMonth")}
-          </span>
+          <ChevronLeft className="size-4" />
+          {t("common.previousMonth")}
         </Button>
 
         <div
           aria-live="polite"
-          className="flex h-14 flex-[1.4] items-center justify-center rounded-lg border border-input bg-muted/40 px-2 text-center font-semibold"
+          className="flex min-h-14 min-w-0 flex-[1.4_1_7rem] items-center justify-center rounded-lg border border-input bg-muted/40 px-2 py-2 text-center font-semibold wrap-anywhere"
         >
           {month ? formatMonthLabel(month) : t("common.allTime")}
         </div>
 
         <Button
           variant="outline"
-          className="h-14 flex-1 flex-col gap-0 px-2"
+          className="h-auto min-h-14 min-w-0 flex-[1_1_6rem] px-2 py-2 wrap-anywhere whitespace-normal text-muted-foreground"
           disabled={atCurrent && month !== null}
-          onClick={() => onChange(addMonths(active, 1))}
+          aria-disabled={pending}
+          onClick={unlessPending(() => onChange(addMonths(active, 1)))}
         >
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
-            {t("common.nextMonth")}
-            <ChevronRight className="size-4" />
-          </span>
+          {t("common.nextMonth")}
+          <ChevronRight className="size-4" />
         </Button>
       </div>
 
       <div className="text-center">
-        {month ? (
-          <Button variant="link" onClick={() => onChange(null)}>
-            {t("publicReport.showAllTime")}
-          </Button>
-        ) : (
-          <Button variant="link" onClick={() => onChange(current)}>
-            {t("publicReport.onlyThisMonth")}
-          </Button>
-        )}
+        <Button
+          variant="link"
+          className="h-auto min-h-11 max-w-full py-2 wrap-anywhere whitespace-normal"
+          aria-disabled={pending}
+          onClick={unlessPending(() => onChange(month ? null : current))}
+        >
+          {t(month ? "publicReport.showAllTime" : "publicReport.onlyThisMonth")}
+        </Button>
       </div>
     </div>
   );

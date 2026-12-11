@@ -187,6 +187,7 @@
       "count": "{count, plural, =0 {Không có khoản chi nào} other {# khoản chi}}"
     },
     "list": {
+      "showMore": "Xem thêm",
       "emptyTitle": "Chưa có khoản chi nào",
       "emptyDescription": "Không có khoản chi nào trong khoảng thời gian này."
     },

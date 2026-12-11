@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useTransition } from "react";
+import { useMemo, useOptimistic, useTransition } from "react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -12,7 +13,7 @@ import {
   FUNDING_SOURCE_COPY,
   PURPOSE_COPY,
 } from "@/features/dimensions/dimension-copy";
-import { ExpenseChart } from "@/features/transactions/expense-chart";
+import { ExpenseChartCard } from "@/features/transactions/expense-chart-card";
 import { PublicMonthStepper } from "@/features/public-report/public-month-stepper";
 import { PublicTotalCard } from "@/features/public-report/public-total-card";
 import { PublicTransactionList } from "@/features/public-report/public-transaction-list";
@@ -33,6 +34,25 @@ import type {
 import type { ThemePreference } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { PublicShell } from "./public-shell";
+
+const PublicExpenseChartPlot = dynamic(
+  () =>
+    import("@/features/transactions/expense-chart").then(
+      (module) => module.ExpenseChartPlot
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-hidden
+        className="h-[220px] rounded-md bg-muted motion-safe:animate-pulse sm:h-[280px]"
+      />
+    ),
+  }
+);
+
+const FILTER_CHIP_CLASS =
+  "h-auto min-h-12 max-w-full py-2 wrap-anywhere whitespace-normal md:h-auto md:min-h-11";
 
 function buildHref(code: string, next: Partial<PublicReportUrlSearch>): Route {
   const qs = toSearchString(next);
@@ -56,11 +76,6 @@ export function PublicReportView({
     publicReportQueryOptions(code, search)
   );
 
-  // The page's own `getPublicReport` call already resolves `notFound()` for
-  // a missing report before this component ever renders — this guard is for
-  // types, since `useSuspenseQuery`'s type is `PublicReport | null`.
-  if (!report) return null;
-
   // A single month is expressed as fromMonth === toMonth, which keeps the
   // URL contract unchanged and means the server needs no new search
   // parameter.
@@ -68,9 +83,19 @@ export function PublicReportView({
     search.fromMonth && search.fromMonth === search.toMonth
       ? search.fromMonth
       : null;
+  const [targetMonth, setTargetMonth] = useOptimistic(month);
 
-  function navigate(next: Partial<PublicReportUrlSearch>) {
+  // The page's own `getPublicReport` call already resolves `notFound()` for
+  // a missing report before this component ever renders — this guard is for
+  // types, since `useSuspenseQuery`'s type is `PublicReport | null`.
+  if (!report) return null;
+
+  function navigate(
+    next: Partial<PublicReportUrlSearch>,
+    nextMonth?: string | null
+  ) {
     startTransition(() => {
+      if (nextMonth !== undefined) setTargetMonth(nextMonth);
       router.push(buildHref(code, { ...search, ...next }), {
         scroll: false,
       });
@@ -99,13 +124,18 @@ export function PublicReportView({
         previousTotal={report.previousTotal}
         filterPurposes={report.filterPurposes}
         filterFundingSources={report.filterFundingSources}
-        month={month}
+        month={targetMonth}
         purpose={purpose}
         fundingSource={search.fundingSource}
+        transactionListKey={toSearchString(search)}
         themePreference={themePreference}
+        isPending={isPending}
         showPending={showPending}
         onMonthChange={(next) =>
-          navigate({ fromMonth: next ?? undefined, toMonth: next ?? undefined })
+          navigate(
+            { fromMonth: next ?? undefined, toMonth: next ?? undefined },
+            next
+          )
         }
         onPurposeChange={(next) => navigate({ purpose: next ?? undefined })}
         onFundingSourceChange={(next) =>
@@ -126,10 +156,12 @@ function ReportBody({
   month,
   purpose,
   fundingSource,
+  transactionListKey,
   onMonthChange,
   onPurposeChange,
   onFundingSourceChange,
   themePreference,
+  isPending,
   showPending,
 }: {
   linkName: string | null;
@@ -141,14 +173,14 @@ function ReportBody({
   month: string | null;
   purpose: string | undefined;
   fundingSource: string | undefined;
+  transactionListKey: string;
   onMonthChange: (month: string | null) => void;
   onPurposeChange: (purpose: string | null) => void;
   onFundingSourceChange: (fundingSource: string | null) => void;
   themePreference: ThemePreference;
+  isPending: boolean;
   showPending: boolean;
 }) {
-  // Collapsed on a phone, where an open chart pushes the entries off screen;
-  // open from md, where there is room for both.
   const t = useTranslations();
   const isWide = useMediaQuery("(min-width: 768px)");
 
@@ -174,24 +206,31 @@ function ReportBody({
         showPending && "opacity-60"
       )}
     >
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight break-words">
+          <h1 className="text-2xl font-bold tracking-tight wrap-anywhere">
             {linkName || t("publicReport.defaultTitle")}
           </h1>
           <p className="text-muted-foreground">
             {t("publicReport.sharedWithYou")}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="text-muted-foreground">
             {t("common.theme.label")}
           </span>
-          <ThemeToggle themePreference={themePreference} />
+          <ThemeToggle
+            themePreference={themePreference}
+            buttonClassName="md:size-11"
+          />
         </div>
       </header>
 
-      <PublicMonthStepper month={month} onChange={onMonthChange} />
+      <PublicMonthStepper
+        month={month}
+        pending={isPending}
+        onChange={onMonthChange}
+      />
 
       <PublicTotalCard
         total={total}
@@ -225,6 +264,7 @@ function ReportBody({
           value={purpose ?? null}
           onChange={onPurposeChange}
           copy={PURPOSE_COPY}
+          chipClassName={FILTER_CHIP_CLASS}
         />
       )}
       {(filterFundingSources.length > 1 || fundingSource) && (
@@ -233,28 +273,37 @@ function ReportBody({
           value={fundingSource ?? null}
           onChange={onFundingSourceChange}
           copy={FUNDING_SOURCE_COPY}
+          chipClassName={FILTER_CHIP_CLASS}
         />
       )}
 
       <div className="grid gap-6 md:grid-cols-2 md:items-start">
         <div className="min-w-0 space-y-6">
-          <PurposeBreakdown items={byPurpose} total={total} />
+          <PurposeBreakdown items={byPurpose} total={total} wrapNames />
 
           {/*
-           * One frame, not two. The chart card collapses itself on a phone —
-           * wrapping it in a separate collapsible produced a button and then
-           * a visibly separate card below it, and Recharts measured its
-           * width while that wrapper was still at zero height, which pushed
-           * the page sideways when it opened.
+           * Open from md, where there is room beside the list; closed on a
+           * phone, where an open chart pushes the entries off screen and its
+           * code (recharts) is only downloaded once the reader asks for it.
            */}
-          <ExpenseChart transactions={transactions} collapsible={!isWide} />
+          <ExpenseChartCard collapsible defaultOpen={isWide}>
+            {(granularity) => (
+              <PublicExpenseChartPlot
+                transactions={transactions}
+                granularity={granularity}
+              />
+            )}
+          </ExpenseChartCard>
         </div>
 
         <section className="min-w-0 space-y-3">
           <h2 className="font-semibold tracking-tight">
             {t("publicReport.transactionsHeading")}
           </h2>
-          <PublicTransactionList transactions={transactions} />
+          <PublicTransactionList
+            key={transactionListKey}
+            transactions={transactions}
+          />
         </section>
       </div>
     </div>
