@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
 import { useFormatters } from "@/hooks/use-formatters";
 import type { PurposeTotal } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 /**
  * What the money was spent on, ranked.
@@ -26,9 +27,11 @@ import type { PurposeTotal } from "@/lib/types";
 export function PurposeBreakdown({
   items,
   total,
+  wrapNames = false,
 }: {
   items: PurposeTotal[];
   total: number;
+  wrapNames?: boolean;
 }) {
   const t = useTranslations("overview.breakdown");
   const { formatVND } = useFormatters();
@@ -49,11 +52,28 @@ export function PurposeBreakdown({
               const pct = total > 0 ? (item.total / total) * 100 : 0;
               return (
                 <li key={item.id} className="space-y-1.5">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate font-medium">
+                  <div
+                    className={cn(
+                      "flex items-baseline justify-between gap-3",
+                      wrapNames && "flex-wrap gap-y-1"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "min-w-0 font-medium",
+                        wrapNames ? "flex-[1_1_8rem] wrap-anywhere" : "truncate"
+                      )}
+                    >
                       {item.name}
                     </span>
-                    <span className="shrink-0 tabular-nums">
+                    <span
+                      className={cn(
+                        "ml-auto tabular-nums",
+                        wrapNames
+                          ? "max-w-full min-w-0 wrap-anywhere"
+                          : "shrink-0"
+                      )}
+                    >
                       {formatVND(item.total)}
                     </span>
                   </div>
@@ -82,7 +102,12 @@ export function PurposeBreakdown({
                   {item.byFundingSource.length > 1 && (
                     <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
                       {item.byFundingSource.map((share) => (
-                        <li key={share.id}>
+                        <li
+                          key={share.id}
+                          className={
+                            wrapNames ? "min-w-0 wrap-anywhere" : undefined
+                          }
+                        >
                           {share.name}{" "}
                           <span className="tabular-nums">
                             {formatVND(share.total)}

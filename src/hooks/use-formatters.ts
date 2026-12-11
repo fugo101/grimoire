@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import {
+  formatCompactNumber,
   formatCompactVND,
   formatMonthLabel,
   formatRelativeDay,
@@ -17,6 +18,7 @@ export function useFormatters() {
 
   return {
     formatVND: (amount: number) => formatVND(amount, locale),
+    formatCompactNumber: (value: number) => formatCompactNumber(value, locale),
     formatCompactVND: (amount: number) => formatCompactVND(amount, locale),
     formatMonthLabel: (month: string) =>
       formatMonthLabel(month, (mon, year) =>

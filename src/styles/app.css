@@ -1,17 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/* Self-hosted Roboto, replacing next/font/google. index.css carries every
-   subset with its own unicode-range, so the browser fetches only what the
-   page needs — the Vietnamese range covers U+20AB (₫). */
-@import "@fontsource-variable/roboto";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Roboto Variable", sans-serif;
+  --font-sans: var(--font-roboto), var(--font-roboto-vietnamese), sans-serif;
   --font-mono:
     ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --color-brand: var(--brand);

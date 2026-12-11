@@ -79,6 +79,7 @@ export function DimensionChips({
   copy,
   required = false,
   className,
+  chipClassName,
 }: {
   options: DimensionOption[];
   /** The selected option's id, or `null` for everything / not yet chosen. */
@@ -88,6 +89,7 @@ export function DimensionChips({
   /** No "everything" chip; nothing is pressed until a choice is made. */
   required?: boolean;
   className?: string;
+  chipClassName?: string;
 }) {
   const labelId = useId();
   const t = useTranslations(copy.namespace);
@@ -122,16 +124,23 @@ export function DimensionChips({
         }}
         className="flex-wrap"
       >
-        {!required && <Chip value={EVERYTHING}>{tCommon("all")}</Chip>}
+        {!required && (
+          <Chip value={EVERYTHING} className={chipClassName}>
+            {tCommon("all")}
+          </Chip>
+        )}
         {options.map((option) => (
-          <Chip key={option.id} value={option.id}>
+          <Chip key={option.id} value={option.id} className={chipClassName}>
             {option.name}
           </Chip>
         ))}
         {isStale && (
           // Pressed, because it *is* the active value. Tapping it clears (in a
           // filter) — see `resolveSelection`.
-          <Chip value={STALE} className="text-muted-foreground">
+          <Chip
+            value={STALE}
+            className={cn("text-muted-foreground", chipClassName)}
+          >
             {t("unknown")}
           </Chip>
         )}

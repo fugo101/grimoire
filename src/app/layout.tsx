@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { cookies, headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -11,7 +12,41 @@ import {
   isThemePreference,
   themeChrome,
 } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 import { Providers } from "./providers";
+
+const roboto = localFont({
+  src: "../fonts/roboto-latin-wght-normal.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-roboto",
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+    },
+  ],
+});
+
+// Separate faces keep Fontsource's Unicode ranges and let the browser fetch
+// the Vietnamese file only when the page uses one of its glyphs.
+const robotoVietnamese = localFont({
+  src: "../fonts/roboto-vietnamese-wght-normal.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-roboto-vietnamese",
+  adjustFontFallback: false,
+  preload: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB",
+    },
+  ],
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("app.metadata");
@@ -74,9 +109,8 @@ export default async function RootLayout({
 
   return (
     /*
-     * An explicit preference is rendered here so SSR already carries it. The
-     * "system" default cannot be resolved on the server, so it renders bare and
-     * THEME_INIT_SCRIPT adds the class in <head> before first paint.
+     * The server adds "dark" for an explicit dark preference. For "system",
+     * THEME_INIT_SCRIPT resolves the theme in <head> before first paint.
      *
      * suppressHydrationWarning is required precisely because of that script: it
      * mutates this element's class between SSR and hydration, which React would
@@ -85,7 +119,11 @@ export default async function RootLayout({
      */
     <html
       lang={locale}
-      className={themePreference === "dark" ? "dark" : undefined}
+      className={cn(
+        roboto.variable,
+        robotoVietnamese.variable,
+        themePreference === "dark" && "dark"
+      )}
       suppressHydrationWarning
     >
       <head>

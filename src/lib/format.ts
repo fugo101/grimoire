@@ -9,6 +9,7 @@
  * the ₫ is never the locale's to change.
  */
 const groupingCache = new Map<string, Intl.NumberFormat>();
+const compactCache = new Map<string, Intl.NumberFormat>();
 const decimalCache = new Map<string, string>();
 
 function grouping(locale: string): Intl.NumberFormat {
@@ -75,6 +76,19 @@ export function formatCompactVND(amount: number, locale: string): string {
   if (abs >= 1_000_000) return `${sign}${fraction(abs / 1_000_000)}M`;
   if (abs >= 1_000) return `${sign}${fraction(abs / 1_000)}K`;
   return `${sign}${abs}`;
+}
+
+/** Locale-specific abbreviations keep tick labels short on the mobile chart. */
+export function formatCompactNumber(value: number, locale: string): string {
+  let format = compactCache.get(locale);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+    compactCache.set(locale, format);
+  }
+  return format.format(value);
 }
 
 export function formatDateTime(isoString: string): string {
