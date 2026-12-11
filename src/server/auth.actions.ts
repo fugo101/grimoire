@@ -4,6 +4,9 @@ import { cookies } from "next/headers";
 import {
   SESSION_COOKIE_NAME,
   createToken,
+  sessionCookieOptions,
+  sessionExpiry,
+  sessionTime,
   validateCredentials,
 } from "@/lib/auth";
 import {
@@ -12,7 +15,7 @@ import {
   recordLoginFailure,
 } from "@/lib/login-rate-limit";
 import { loginSchema, type LoginInput } from "@/lib/schemas";
-import { COOKIE_OPTIONS, requireAuthForAction } from "@/server/auth-guard";
+import { requireAuthForAction } from "@/server/auth-guard";
 import { getClientKey } from "@/server/request-ip";
 import { actionError } from "@/i18n/keys";
 import type { ActionState } from "@/lib/types";
@@ -58,10 +61,12 @@ export async function login(input: LoginInput): Promise<ActionState> {
   // Cleared before the session is minted: a crash in between leaves a stale
   // failure count, not a stale lockout.
   clearLoginAttempts(client);
-  (await cookies()).set(
+  const cookieStore = await cookies();
+  const now = sessionTime();
+  cookieStore.set(
     SESSION_COOKIE_NAME,
-    await createToken(),
-    COOKIE_OPTIONS
+    await createToken(now, now),
+    sessionCookieOptions(sessionExpiry(now, now), now)
   );
   return { success: true };
 }

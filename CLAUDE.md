@@ -89,7 +89,9 @@ Both dimensions reach into `["transactions"]` because their names render inside 
 
 ### Auth
 
-Single-admin JWT (HS256, 7-day expiry, `sub: "admin"`) in an httpOnly `session` cookie via `src/lib/auth.ts` (jose). Credentials from `ADMIN_USERNAME`/`ADMIN_PASSWORD`, secret from `AUTH_SECRET` (32+ chars).
+Single-admin JWT (HS256, `sub: "admin"`) in an httpOnly `session` cookie via `src/lib/auth.ts` (jose). Credentials from `ADMIN_USERNAME`/`ADMIN_PASSWORD`, secret from `AUTH_SECRET` (32+ chars).
+
+Sessions have a sliding seven-day lifetime. On GET navigations and HEAD requests, the proxy can renew a verified token once it has less than half its lifetime left. Expiry is capped at 90 days after the original sign-in (`auth_time`). Legacy tokens use `iat` as the original sign-in. For an emergency sign-out on every device, rotate `AUTH_SECRET`. [ADR-0008](docs/adr/0008-sliding-stateless-sessions-no-refresh-tokens.md)
 
 Two distinct layers, and the distinction matters:
 
