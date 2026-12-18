@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.1](https://github.com/fugo101/grimoire/compare/v2.7.0...v2.7.1) (2026-12-18)
+
+
+### Dependencies
+
+* bump the npm-production group with 6 updates ([#191](https://github.com/fugo101/grimoire/issues/191)) ([5ad9378](https://github.com/fugo101/grimoire/commit/5ad937851542eb43bb5d3dcb1cdb01e7c20c473a))
+
 ## [2.7.0](https://github.com/fugo101/grimoire/compare/v2.6.2...v2.7.0) (2026-12-11)
 
 
