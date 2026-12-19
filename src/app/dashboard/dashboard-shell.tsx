@@ -2,11 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LayoutGrid, LogOut, Receipt, Settings } from "lucide-react";
 import { NavLink } from "@/components/nav-link";
 import { SubmitButton } from "@/components/submit-button";
@@ -71,10 +67,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     },
     onError: () => showErrorToast(),
   });
-  const { data: purposes } = useSuspenseQuery(purposesQueryOptions());
-  const { data: fundingSources } = useSuspenseQuery(
-    fundingSourcesQueryOptions()
-  );
 
   return (
     <div data-app-shell className="min-h-dvh bg-background">
@@ -150,11 +142,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         className="fixed right-4 z-40 md:hidden"
         style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
       >
-        <AddTransactionButton
-          purposes={purposes}
-          fundingSources={fundingSources}
-          appearance="floating"
-        />
+        <FloatingAddTransaction />
       </div>
 
       <nav
@@ -182,5 +170,33 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </ul>
       </nav>
     </div>
+  );
+}
+
+/**
+ * The floating add button is the only part of the shell that reads data. It
+ * uses `useQuery`, not `useSuspenseQuery`, so the shell needs no Suspense
+ * boundary: the layout's hydrated cache always holds both dimensions on a real
+ * render, and in the one moment it does not — right after sign-out's
+ * `queryClient.removeQueries()`, while the shell is still mounted mid-redirect
+ * — the button simply is not drawn.
+ *
+ * A boundary here, or around the whole shell as the layout used to have, is
+ * not free even when nothing suspends. React's server renderer outlines a
+ * *completed* boundary of more than 500 bytes once the flushed HTML passes
+ * `progressiveChunkSize` (12.8 kB): its content goes out hidden and a script
+ * reveals it later. The shell's boundary had a `null` fallback, so every cold
+ * open painted a blank page until that script ran (#197).
+ */
+function FloatingAddTransaction() {
+  const { data: purposes } = useQuery(purposesQueryOptions());
+  const { data: fundingSources } = useQuery(fundingSourcesQueryOptions());
+  if (!purposes || !fundingSources) return null;
+  return (
+    <AddTransactionButton
+      purposes={purposes}
+      fundingSources={fundingSources}
+      appearance="floating"
+    />
   );
 }

@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { INSTALLED_APP_ICONS } from "@/lib/root-icons";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { manifest: "/manifest.webmanifest" };
+export const metadata: Metadata = {
+  manifest: "/manifest.webmanifest",
+  icons: INSTALLED_APP_ICONS,
+};
 
 // No data to prefetch and nothing route-specific to guard here — the root
 // layout's `export const dynamic = "force-dynamic"` (added in PR 7) already
