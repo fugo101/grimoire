@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.2](https://github.com/fugo101/grimoire/compare/v2.7.1...v2.7.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** bump next to 16.5.3 for security advisories ([#195](https://github.com/fugo101/grimoire/issues/195)) ([8882d5b](https://github.com/fugo101/grimoire/commit/8882d5b9f54956a1c7524363bf0d8fe915ddc22f))
+
 ## [2.7.1](https://github.com/fugo101/grimoire/compare/v2.7.0...v2.7.1) (2026-12-18)
 
 
