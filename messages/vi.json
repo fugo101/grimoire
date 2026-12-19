@@ -40,6 +40,10 @@
       "offline": "Mất kết nối mạng. Kiểm tra kết nối rồi thử lại.",
       "close": "Đóng thông báo"
     },
+    "newVersion": {
+      "title": "Đã có phiên bản mới",
+      "reload": "Tải lại"
+    },
     "theme": {
       "label": "Giao diện",
       "option": "Giao diện: {name}",
@@ -87,7 +91,8 @@
     "manage": {
       "title": "Quản lý",
       "nav": "Mục quản lý",
-      "links": "Link"
+      "links": "Link",
+      "version": "Grimoire v{version}"
     }
   },
   "overview": {

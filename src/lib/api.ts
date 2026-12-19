@@ -1,3 +1,6 @@
+import { VERSION_HEADER } from "@/lib/app-version";
+import { noteServerVersion } from "@/lib/version-skew";
+
 export class ApiUnauthorizedError extends Error {
   constructor() {
     super("Unauthorized");
@@ -16,6 +19,11 @@ export class ApiUnauthorizedError extends Error {
  * `params` comes from `search-params.ts`, never built inline: that module is
  * where each parameter's name is written, for this request and for the page
  * that reads the same URL.
+ *
+ * Every response's `X-App-Version` goes to `noteServerVersion` first — before
+ * the status checks, because an error response from the new build still says
+ * which build it is. This is the whole detection mechanism for a stale PWA:
+ * TanStack Query's refetch-on-focus makes the request, this reads the header.
  */
 export async function fetchJson<T>(
   path: string,
@@ -23,6 +31,7 @@ export async function fetchJson<T>(
 ): Promise<T> {
   const qs = params?.toString();
   const res = await fetch(qs ? `${path}?${qs}` : path);
+  noteServerVersion(res.headers.get(VERSION_HEADER));
   if (res.status === 401) throw new ApiUnauthorizedError();
   if (!res.ok) {
     throw new Error(`${path} responded with ${res.status}`);

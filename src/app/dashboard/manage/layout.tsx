@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { NavLink } from "@/components/nav-link";
+import { AppVersion } from "./app-version";
 import {
   FUNDING_SOURCE_COPY,
   PURPOSE_COPY,
@@ -76,6 +77,8 @@ export default function ManageLayout({
       </nav>
 
       {children}
+
+      <AppVersion />
     </div>
   );
 }

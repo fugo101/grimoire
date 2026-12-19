@@ -1,5 +1,24 @@
+import { readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { VERSION_HEADER } from "./src/lib/app-version";
+
+/** Next rejects anything but `[A-Za-z0-9_-]` in a `deploymentId`: "2.7.1" -> "2-7-1". */
+export function deploymentIdFor(version: string): string {
+  return version.replace(/[^A-Za-z0-9_-]/g, "-");
+}
+
+/**
+ * `package.json`'s `version` is the single source of the app's version:
+ * release-please bumps it in the release commit, so on a tagged image it is the
+ * release tag. It feeds three things below — `deploymentId`, the
+ * `X-App-Version` response header, and the copy the client bundle is built
+ * with (`env`). Read as a file rather than imported so the config loader needs
+ * no JSON-module support.
+ */
+const { version } = JSON.parse(
+  readFileSync(new URL("./package.json", import.meta.url), "utf8")
+) as { version: string };
 
 /**
  * next-intl is an exception to CLAUDE.md's TanStack → shadcn → Tailwind order:
@@ -22,6 +41,22 @@ const withNextIntl = createNextIntlPlugin({
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  /**
+   * Version skew: with a deployment ID Next hard-reloads instead of
+   * client-navigating whenever the client's ID differs from the server's, and
+   * stamps `data-dpl-id` on `<html>` and `?dpl=` on asset URLs. The version is
+   * the ID (dots swapped for hyphens — Next accepts only alphanumerics,
+   * hyphens and underscores), so every release is its own deployment. A service worker is not
+   * the answer here and does not exist (#180 chose online-only).
+   */
+  deploymentId: deploymentIdFor(version),
+  /**
+   * The client's own built-in version, inlined at build time. `fetchJson`
+   * compares it with the `X-App-Version` header of every response (see
+   * `src/lib/version-skew.ts`). `env` entries are always bundled, which is the
+   * point — it is public.
+   */
+  env: { NEXT_PUBLIC_APP_VERSION: version },
   /**
    * Enabled now rather than earlier because the codebase was already
    * compiler-clean: eslint-plugin-react-hooks@7's flat.recommended turns on the
@@ -123,6 +158,9 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
+          // Static, because the value is known at build time. Public on
+          // purpose: it also appears on every page as the Manage footer.
+          { key: VERSION_HEADER, value: version },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           {
