@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.8.1](https://github.com/fugo101/grimoire/compare/v2.8.0...v2.8.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* paint the dashboard shell at once and add iOS splash screens ([#207](https://github.com/fugo101/grimoire/issues/207)) ([0de4d7a](https://github.com/fugo101/grimoire/commit/0de4d7ae23908fe7657538beaa51d73053deb001))
+
+
+### Dependencies
+
+* regenerate pnpm-lock.yaml ([#208](https://github.com/fugo101/grimoire/issues/208)) ([49401a2](https://github.com/fugo101/grimoire/commit/49401a287ad9a8af4380ac22752612f9d402cc19))
+* upgrade pnpm to 12.29.0 ([#203](https://github.com/fugo101/grimoire/issues/203)) ([84b9f3b](https://github.com/fugo101/grimoire/commit/84b9f3baafe91310b75fef060efc277011ad105a))
+
 ## [2.8.0](https://github.com/fugo101/grimoire/compare/v2.7.2...v2.8.0) (2026-12-19)
 
 
