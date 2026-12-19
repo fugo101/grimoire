@@ -28,11 +28,10 @@ overrides:
   # fix is a minor within their own range.
   cross-spawn@<7.1.0: "^7.1.0"
 
-auditConfig:
-  ignoreGhsas:
-    # braces <=3.0.3 (deep-nesting DoS). No patched release exists yet — 3.0.3
-    # is the latest on npm — so neither a bump nor an override can clear it.
-    # Only reached through lint/CLI tooling (@next/eslint-plugin-next, shadcn)
-    # via fast-glob > micromatch, never at runtime. Remove this once braces
-    # ships a fix and add a `braces@<3.0.4` override in its place.
-    - GHSA-vfj7-8cjw-p6xm
+permissions:
+  # Lets TanStack Table link its agent skills (getting-started, table-state,
+  # migrate-v8-to-v9) into this project's .claude/skills/ on install. They are
+  # symlinks into node_modules, kept out of git by the .gitignore pnpm writes
+  # beside them; nothing is written outside the project.
+  "@tanstack/react-table":
+    skills: true
