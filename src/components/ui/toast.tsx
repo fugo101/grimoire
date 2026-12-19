@@ -30,7 +30,11 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
       className={cn(
-        "pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
+        // Above the dialog/drawer layer (z-50): the viewport portals earlier
+        // in the DOM than a popup, so at equal z-index a toast raised while a
+        // sheet is open sits underneath it, unseen and unclickable — and the
+        // "new version" toast is exactly the one meant for that moment.
+        "pointer-events-none fixed inset-x-4 bottom-4 z-[100] mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
         className
       )}
       {...props}

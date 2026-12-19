@@ -11,6 +11,7 @@ import { LayoutGrid, LogOut, Receipt, Settings } from "lucide-react";
 import { NavLink } from "@/components/nav-link";
 import { SubmitButton } from "@/components/submit-button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { UpdateWatcher } from "@/features/app-update/update-watcher";
 import { AddTransactionButton } from "@/features/transactions/add-transaction-button";
 import { useThemePreference } from "@/app/theme-context";
 import { useErrorToast } from "@/hooks/use-error-toast";
@@ -77,6 +78,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div data-app-shell className="min-h-dvh bg-background">
+      <UpdateWatcher />
       {/* Desktop: horizontal header. Hidden below md. */}
       <header className="sticky top-0 z-40 hidden border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 md:block">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">

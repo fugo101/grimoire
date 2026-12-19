@@ -7,11 +7,12 @@ import { getSqlite } from "@/lib/db";
  * executes inside the container with no cookie jar, and neither Traefik nor
  * `cloudflared` can hold one either.
  *
- * The response is therefore kept deliberately contentless: `{ ok: true }` and
- * nothing else. No version, no database path, no config — a monitor only needs
- * to know whether to restart the container, and every extra field is a
- * reconnaissance detail handed to anyone who reaches the endpoint through the
- * public hostname.
+ * The response is therefore kept contentless: `{ ok: true }` and nothing else.
+ * A monitor only needs to know whether to restart the container, so the caller
+ * needs nothing more. That is the whole reason — not secrecy: the version is
+ * public now (an `X-App-Version` header on every response, and "Grimoire
+ * v<version>" in the Manage area), so leaving it out hides nothing. No database
+ * path or config either; there is simply no consumer for them.
  */
 
 /**
