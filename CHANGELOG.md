@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.0](https://github.com/fugo101/grimoire/compare/v2.7.2...v2.8.0) (2026-12-19)
+
+
+### Features
+
+* reload the installed app into a new release and show the version ([#200](https://github.com/fugo101/grimoire/issues/200)) ([6e29478](https://github.com/fugo101/grimoire/commit/6e294784eeabdb2dc9c831b643749a9ec43f6c3e))
+
 ## [2.7.2](https://github.com/fugo101/grimoire/compare/v2.7.1...v2.7.2) (2026-12-19)
 
 
