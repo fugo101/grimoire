@@ -13,6 +13,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Don't offer a release until it has been out for a week (Dependabot's
+    # own default is 3 days), so a bad publish has time to be yanked or
+    # patched first. Version updates only: security updates ignore cooldown.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "deps"
       prefix-development: "chore(deps)"
