@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { INSTALLED_APP_ICONS } from "@/lib/root-icons";
 import { redirect } from "next/navigation";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { getFundingSources, getPurposes } from "@/lib/db/queries";
@@ -11,7 +11,10 @@ import {
 import { readSession } from "@/server/auth-guard";
 import { DashboardShell } from "./dashboard-shell";
 
-export const metadata: Metadata = { manifest: "/manifest.webmanifest" };
+export const metadata: Metadata = {
+  manifest: "/manifest.webmanifest",
+  icons: INSTALLED_APP_ICONS,
+};
 
 /**
  * Replaces `src/proxy.ts` / `dashboard/route.tsx`'s `beforeLoad`. This is a
@@ -43,15 +46,13 @@ export default async function DashboardLayout({
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       {/*
-       * `DashboardShell` reads both dimensions with `useSuspenseQuery`. The
-       * hydrated cache above always has fresh data by the time this renders,
-       * so this boundary should never actually suspend visibly — it exists
-       * so a cache miss (e.g. right after `queryClient.removeQueries()` on
-       * sign-out, mid-redirect) fails safely instead of an uncaught error.
+       * No Suspense boundary around the shell. React's server renderer
+       * outlines a completed boundary this large (past `progressiveChunkSize`)
+       * into hidden HTML revealed by a later script, and with a `null`
+       * fallback every cold open painted blank until then (#197). The shell
+       * reads its data without suspending — see `FloatingAddTransaction`.
        */}
-      <Suspense fallback={null}>
-        <DashboardShell>{children}</DashboardShell>
-      </Suspense>
+      <DashboardShell>{children}</DashboardShell>
     </HydrationBoundary>
   );
 }
