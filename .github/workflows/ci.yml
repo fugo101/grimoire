@@ -96,8 +96,11 @@ jobs:
         run: pnpm run format:check
 
       - name: Type-check
-        # `pnpm run typecheck` = `next typegen && tsc --noEmit`. The typegen
-        # half matters on its own: tsconfig.json's `include` covers
+        # `pnpm run typecheck` = `next typegen && tsc --noEmit --incremental
+        # false`. `--incremental false` keeps this gate off any
+        # `tsconfig.tsbuildinfo` that `clean: false` left behind: a stale one
+        # has hidden real errors before (#156). The typegen half matters on
+        # its own: tsconfig.json's `include` covers
         # `.next/types/**/*.ts`, which is what makes `redirect()`/
         # `router.push()`/`router.replace()` calls checked against real
         # routes. That directory is only ever written by `next build` or
