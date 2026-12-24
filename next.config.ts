@@ -110,9 +110,10 @@ const nextConfig: NextConfig = {
    *
    * Next's own type step resolves `typescript`, so it runs TS 6 through that
    * package's `bin/tsc6`. This used to need `experimental.useTypeScriptCli:
-   * false`, because Next 16.3 looked only for `bin/tsc`; 16.5.3 accepts a
-   * `tsc<major>` bin as well. If a Next upgrade ever fails with "do not have
-   * the required package(s) installed", that detection is the thing to check.
+   * false`, because Next before 16.3.4 looked only for `bin/tsc`; later
+   * releases accept a `tsc<major>` bin as well. If a Next upgrade ever fails
+   * with "do not have the required package(s) installed", that detection is
+   * the thing to check.
    */
   experimental: {
     /**
