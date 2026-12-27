@@ -55,7 +55,7 @@ export function OverviewView({ month }: { month: string }) {
     <div
       aria-busy={showPending}
       className={cn(
-        "items-start justify-between transition-opacity book:grid book:grid-cols-[44%_51%]",
+        "book:grid book:grid-cols-[44%_51%] items-start justify-between transition-opacity",
         showPending && "opacity-60"
       )}
     >
@@ -76,9 +76,9 @@ export function OverviewView({ month }: { month: string }) {
           total={data.total}
           previousTotal={data.previousTotal}
           noneLastMonth={t("total.noneLastMonth")}
-          className="text-sm book:text-[0.9375rem]"
+          className="book:text-[0.9375rem] text-sm"
         />
-        <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-muted-foreground book:text-[0.9375rem]">
+        <p className="book:text-[0.9375rem] mt-1.5 flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-muted-foreground">
           {t("perDay")}
           <Amount value={perDay} className="text-foreground" />
         </p>

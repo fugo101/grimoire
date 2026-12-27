@@ -43,7 +43,7 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
       data-slot="toast"
       swipeDirection={["up", "right"]}
       className={cn(
-        "group/toast pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top rounded-lg border border-l-3 border-l-current bg-popover wrap-anywhere text-popover-foreground will-change-transform select-none data-[type=error]:text-destructive",
+        "group/toast pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top rounded-lg border border-input bg-popover wrap-anywhere text-popover-foreground will-change-transform select-none data-[type=error]:text-destructive",
         // The registry's stack, mirrored to hang from the top: later toasts
         // peek out below the front one and spread downwards.
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)+var(--toast-index)*var(--gap)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
@@ -79,7 +79,7 @@ function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
     <ToastPrimitive.Title
       data-slot="toast-title"
       className={cn(
-        "font-sans text-[0.9375rem] leading-[1.55] font-bold tracking-normal",
+        "text-[0.9375rem] leading-[1.48] font-semibold tracking-normal reader:text-small",
         className
       )}
       {...props}
@@ -94,7 +94,7 @@ function ToastDescription({
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
-      className={cn("text-[0.9375rem]", className)}
+      className={cn("text-[0.9375rem] reader:text-small", className)}
       {...props}
     />
   );
@@ -102,14 +102,14 @@ function ToastDescription({
 
 function ToastAction({
   className,
-  render = <Button variant="link" />,
+  render = <Button variant="secondary" />,
   ...props
 }: ToastPrimitive.Action.Props) {
   return (
     <ToastPrimitive.Action
       data-slot="toast-action"
       render={render}
-      className={cn("-ml-1 self-start px-1 underline", className)}
+      className={cn("mt-1.5 self-start", className)}
       {...props}
     />
   );

@@ -67,22 +67,22 @@ export function DimensionList({
           {entries.map((entry) => (
             <li
               key={entry.id}
-              className="flex flex-wrap items-center gap-x-2 border-b py-1 book:gap-x-3 book:py-1.5"
+              className="book:gap-x-3 book:py-1.5 flex flex-wrap items-center gap-x-2 border-b py-1"
             >
               {entry.mark !== undefined && (
                 <PurposeFlower mark={entry.mark} className="size-7.5" />
               )}
-              <span className="min-w-0 flex-[1_1_7rem] font-figure text-lg leading-snug font-[540] tracking-figure wrap-anywhere">
+              <span className="font-figure tracking-figure min-w-0 flex-[1_1_7rem] text-lg leading-snug font-[540] wrap-anywhere">
                 {entry.name}
               </span>
 
               {/* Large text: the pair moves under the name, never past the edge. */}
-              <div className="ml-auto flex gap-2 book:gap-3">
+              <div className="book:gap-3 ml-auto flex gap-2">
                 <Button
                   variant="ghost"
                   aria-label={tCommon("editItem", { name: entry.name })}
                   onClick={() => setEditing(entry)}
-                  className="px-2 text-brand book:px-3"
+                  className="book:px-3 px-2 text-brand"
                 >
                   <Pencil className="max-book:hidden" />
                   {tCommon("edit")}
@@ -93,7 +93,7 @@ export function DimensionList({
                     <Button
                       variant="ghost"
                       aria-label={tCommon("deleteItem", { name: entry.name })}
-                      className="px-2 text-muted-foreground book:px-3"
+                      className="book:px-3 px-2 text-muted-foreground"
                     >
                       <Trash2 className="max-book:hidden" />
                       {tCommon("delete")}

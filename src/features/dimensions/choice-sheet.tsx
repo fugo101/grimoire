@@ -3,12 +3,11 @@ import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { ResponsiveModal } from "@/components/responsive-modal";
 import { Button } from "@/components/ui/button";
-import { PurposeFlower } from "@/features/dimensions/purpose-flower";
+import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import type { DimensionOption } from "@/lib/types";
 
 /** One line to choose in a sheet, pressed when it is the current choice. */
-export const CHOICE =
-  "h-auto min-h-12 w-full shrink justify-start gap-3 px-3 py-2 text-left text-[1.0625rem] wrap-anywhere whitespace-normal aria-pressed:bg-accent aria-pressed:font-bold aria-pressed:text-brand";
+export const CHOICE = "w-full justify-start text-left";
 
 /**
  * Every entry of one dimension, and "all", in a sheet that opens at the
@@ -17,13 +16,16 @@ export const CHOICE =
 export function ChoiceSheet({
   title,
   options,
+  marked = false,
   value,
   onChange,
   trigger,
   focusAfterChange,
 }: {
   title: string;
-  options: (DimensionOption & { mark?: number })[];
+  options: DimensionOption[];
+  /** Purposes carry their mark; Funding Sources never have one. */
+  marked?: boolean;
   value: string | undefined;
   onChange: (value: string | undefined) => void;
   trigger: React.ReactElement;
@@ -62,30 +64,26 @@ export function ChoiceSheet({
       }}
       trigger={trigger}
     >
-      <ul className="flex flex-col gap-0.5">
-        {[{ id: undefined, name: t("all"), mark: undefined }, ...options].map(
-          (option) => {
-            const isPressed = option.id === value;
-            return (
-              <li key={option.id ?? ""}>
-                <Button
-                  ref={isPressed ? pressed : undefined}
-                  variant="ghost"
-                  size="lg"
-                  aria-pressed={isPressed}
-                  className={CHOICE}
-                  onClick={() => choose(option.id)}
-                >
-                  {option.mark !== undefined && (
-                    <PurposeFlower mark={option.mark} />
-                  )}
-                  <span className="min-w-0">{option.name}</span>
-                  {isPressed && <Check className="ml-auto" />}
-                </Button>
-              </li>
-            );
-          }
-        )}
+      <ul className="flex flex-col gap-1.5">
+        {[{ id: undefined, name: t("all") }, ...options].map((option) => {
+          const isPressed = option.id === value;
+          return (
+            <li key={option.id ?? ""}>
+              <Button
+                ref={isPressed ? pressed : undefined}
+                aria-pressed={isPressed}
+                className={CHOICE}
+                onClick={() => choose(option.id)}
+              >
+                {marked && option.id !== undefined && (
+                  <PurposeMark id={option.id} className="mr-0.5" />
+                )}
+                <span className="min-w-0">{option.name}</span>
+                {isPressed && <Check aria-hidden className="ml-auto" />}
+              </Button>
+            </li>
+          );
+        })}
       </ul>
     </ResponsiveModal>
   );

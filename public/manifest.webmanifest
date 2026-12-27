@@ -7,8 +7,8 @@
   "id": "/dashboard",
   "start_url": "/dashboard",
   "scope": "/",
-  "background_color": "#faf6ff",
-  "theme_color": "#faf6ff",
+  "background_color": "#f2f1ee",
+  "theme_color": "#f2f1ee",
   "icons": [
     {
       "src": "/icons/icon-192.png",

@@ -18,7 +18,7 @@ export function SixMonths({
   const peak = Math.max(...series.map((point) => point.total), 1);
   return (
     <section className="@container mt-6.5 border-t-3 border-double pt-2.5">
-      <h2 className="flex min-h-11 items-center text-[1.1875rem] book:mb-1 book:text-xl">
+      <h2 className="book:mb-1 book:text-xl flex min-h-11 items-center text-[1.1875rem]">
         {t("title")}
       </h2>
       <ul className="grid grid-cols-[max-content_1fr_max-content] items-center gap-x-4 text-sm text-muted-foreground @max-[26rem]:gap-x-2.5 @max-[17rem]:grid-cols-[auto_1fr] @max-[17rem]:text-xs">

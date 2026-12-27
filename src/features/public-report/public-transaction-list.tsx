@@ -54,7 +54,7 @@ export function PublicTransactionList({
               tabIndex={isFirstNew ? -1 : undefined}
               className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 border-t py-4 outline-none @min-[60rem]/reader:grid @min-[60rem]/reader:grid-cols-[11rem_1.4fr_1.2fr_1fr_9.5rem] @min-[60rem]/reader:gap-x-4"
             >
-              <b className="min-w-0 flex-[1_1_9rem] font-figure text-lg leading-[1.55] font-[540] tracking-figure">
+              <b className="font-figure tracking-figure min-w-0 flex-[1_1_9rem] text-lg leading-[1.55] font-[540]">
                 {tx.note || t("common.noNote")}
               </b>
               <Amount

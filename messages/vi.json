@@ -3,9 +3,7 @@
     "format": {
       "monthLabel": "Tháng {month} / {year}",
       "today": "Hôm nay",
-      "yesterday": "Hôm qua",
-      "week": "T{week}",
-      "billion": "{value} tỷ"
+      "yesterday": "Hôm qua"
     },
     "all": "Tất cả",
     "allTime": "Tất cả thời gian",
@@ -19,14 +17,17 @@
     "editItem": "Sửa {name}",
     "deleteItem": "Xoá {name}",
     "loading": "Đang tải",
-    "loadingData": "Đang tải dữ liệu...",
+    "loadingData": "Đang tải dữ liệu…",
     "previousMonth": "Tháng trước",
     "nextMonth": "Tháng sau",
     "totalSpent": "Tổng chi",
     "noNote": "Không có ghi chú",
     "comparison": {
       "same": "Bằng đúng tháng trước",
-      "change": "{direction, select, more {Nhiều hơn} other {Ít hơn}} tháng trước <amount></amount> ({percent}%)"
+      "change": "{direction, select, more {Nhiều hơn} other {Ít hơn}} tháng trước ({by})",
+      "times": "gấp khoảng {times} lần",
+      "previous": "Cả tháng {month}",
+      "noneBefore": "Tháng trước không có khoản chi nào"
     },
     "confirm": {
       "title": "Xác nhận",
@@ -44,10 +45,8 @@
       "reload": "Tải lại"
     },
     "theme": {
-      "label": "Giao diện",
-      "light": "Sáng",
-      "dark": "Tối",
-      "system": "Hệ thống"
+      "toDark": "Nền tối",
+      "toLight": "Nền sáng"
     },
     "monthRange": {
       "thisYear": "Năm nay",
@@ -55,7 +54,14 @@
       "last6Months": "6 tháng gần đây",
       "last12Months": "12 tháng gần đây"
     },
-    "apply": "Áp dụng"
+    "apply": "Áp dụng",
+    "saving": "Đang lưu…",
+    "unsaved": {
+      "title": "Bỏ nội dung đang nhập?",
+      "description": "Những gì vừa nhập chưa được lưu.",
+      "stay": "Nhập tiếp",
+      "discard": "Bỏ"
+    }
   },
   "app": {
     "metadata": {
@@ -87,7 +93,7 @@
       "manage": "Quản lý"
     },
     "skipToContent": "Đến nội dung chính",
-    "preferences": "Giao diện và đăng xuất",
+    "preferences": "Tuỳ chọn",
     "signOut": "Đăng xuất",
     "signOutConfirm": "Đăng xuất?",
     "manage": {
@@ -100,22 +106,22 @@
   "overview": {
     "perDay": "Trung bình mỗi ngày",
     "total": {
-      "label": "Tổng chi tháng này",
-      "noneLastMonth": "Tháng trước chưa có chi tiêu nào",
+      "label": "Tổng chi",
+      "labelUntil": "Tổng chi đến {day}",
       "count": "{count, plural, other {# khoản chi}}"
     },
     "seal": {
       "label": "Tỷ lệ theo mục đích chi",
-      "strokeKey": "1 vạch ngoài = 1 khoản chi"
+      "open": "Xem mục đích chi"
     },
     "breakdown": {
-      "title": "Chi nhiều nhất cho gì",
-      "split": "Nguồn tiền, {name}",
-      "emptyDescription": "Thêm giao dịch để xem tháng này tiêu vào những nhóm nào."
+      "title": "Chi nhiều nhất cho gì?",
+      "split": "Nguồn tiền, {name}"
     },
     "trend": {
       "title": "6 tháng gần đây"
-    }
+    },
+    "empty": "Chưa có khoản chi nào"
   },
   "transactions": {
     "title": "Giao dịch",
@@ -138,12 +144,13 @@
       "note": "Ghi chú",
       "notePlaceholder": "Mua gì, ở đâu? (không bắt buộc)",
       "date": "Thời gian",
-      "changeDate": "Đổi",
+      "changeDate": "Thời gian · {when} · Đổi",
       "saveAndNext": "Lưu & nhập tiếp",
       "saved": "Đã lưu. Nhập tiếp khoản kế tiếp."
     },
     "chart": {
       "title": "Tổng chi theo thời gian",
+      "shortTitle": "Theo thời gian",
       "granularity": {
         "day": "Ngày",
         "week": "Tuần",
@@ -151,15 +158,14 @@
         "year": "Năm"
       },
       "unit": "Khoảng thời gian",
-      "count": {
-        "day": "{count, number} ngày",
-        "week": "{count, number} tuần",
-        "month": "{count, number} tháng",
-        "year": "{count, number} năm"
+      "peak": "Cao nhất · {period}",
+      "detail": {
+        "day": "Xem chi tiết theo ngày",
+        "week": "Xem chi tiết theo tuần",
+        "month": "Xem chi tiết theo tháng",
+        "year": "Xem chi tiết theo năm"
       },
-      "peak": "Cao nhất {period} <amount></amount>",
-      "peakLabel": "cao nhất {period}, {amount}",
-      "tooSmall": "Có chi dưới 2% mức cao nhất"
+      "range": "{start} – {end}"
     },
     "noMatch": "Không có giao dịch phù hợp",
     "openRecord": "Sửa, Xoá, {name}, {amount}",
@@ -172,14 +178,15 @@
       "range": "{from} – {to}",
       "noBound": "—"
     },
-    "sorted": "{column}, {direction, select, asc {tăng dần} other {giảm dần}}"
+    "sorted": "{column}, {direction, select, asc {tăng dần} other {giảm dần}}",
+    "totalFiltered": "Tổng cộng theo bộ lọc"
   },
   "shareLinks": {
     "createTitle": "Tạo link mới",
     "allLinks": "Tất cả link",
     "form": {
       "name": "Tên link",
-      "namePlaceholder": "Ví dụ: Chi tiêu gia đình",
+      "namePlaceholder": "Chi tiêu gia đình…",
       "code": "Mã link",
       "codePlaceholder": "Để trống = tự tạo",
       "purposes": "Mục đích chi được chia sẻ",
@@ -210,15 +217,16 @@
     "sharedWithYou": "Báo cáo được chia sẻ với bạn",
     "transactionsHeading": "Từng khoản chi",
     "showAllTime": "Xem tất cả thời gian",
-    "onlyThisMonth": "Chỉ xem tháng này",
+    "onlyThisMonth": "Chỉ xem tháng {month}",
     "total": {
-      "noneLastMonth": "Tháng trước không có khoản chi nào",
-      "count": "{count, plural, =0 {Không có khoản chi nào} other {# khoản chi}}"
+      "label": "Tổng chi",
+      "labelUntil": "Tổng chi đến {day}",
+      "labelFiltered": "Tổng chi theo bộ lọc",
+      "labelFilteredUntil": "Tổng chi theo bộ lọc đến {day}",
+      "count": "{count, plural, other {# khoản chi}}"
     },
     "list": {
-      "showMore": "Xem thêm",
-      "emptyTitle": "Chưa có khoản chi nào",
-      "emptyDescription": "Không có khoản chi nào trong khoảng thời gian này."
+      "showMore": "Xem thêm (còn {count, number} khoản chi)"
     },
     "notFound": {
       "title": "Không mở được liên kết này",
@@ -228,7 +236,13 @@
       "title": "Chưa tải được báo cáo",
       "description": "Có lỗi xảy ra khi tải dữ liệu. Bạn thử tải lại trang giúp nhé.",
       "reload": "Tải lại trang"
-    }
+    },
+    "filter": {
+      "applied": "{label} · {value}",
+      "clear": "Xoá bộ lọc"
+    },
+    "empty": "Chưa có khoản chi nào",
+    "noMatch": "Không có khoản chi phù hợp với bộ lọc"
   },
   "dimensions": {
     "purpose": {

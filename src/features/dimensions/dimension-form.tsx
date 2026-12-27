@@ -114,7 +114,7 @@ export function DimensionForm({
             <SubmitButton
               size="lg"
               variant="outline"
-              className="h-auto min-h-12 w-full border-brand py-2 text-[0.9375rem] whitespace-normal text-brand book:w-auto"
+              className="book:w-auto h-auto min-h-12 w-full border-brand py-2 text-[0.9375rem] whitespace-normal text-brand"
               isLoading={isSubmitting}
             >
               {!isSubmitting && <Plus />}

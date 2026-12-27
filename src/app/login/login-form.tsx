@@ -73,7 +73,7 @@ export function LoginForm() {
     <main className="mx-auto flex min-h-dvh w-full max-w-[30rem] flex-col justify-center px-4 py-8 max-[22rem]:px-2 max-[22rem]:py-3 [@media(max-height:44rem)]:py-3">
       <form
         ref={formRef}
-        className="relative border border-foil bg-cover px-[clamp(1.5rem,6vw,3rem)] py-10 wrap-anywhere before:pointer-events-none before:absolute before:inset-2 before:border-3 before:border-double before:border-foil [@media(max-height:44rem)]:py-6"
+        className="border-foil before:border-foil relative border bg-cover px-[clamp(1.5rem,6vw,3rem)] py-10 wrap-anywhere before:pointer-events-none before:absolute before:inset-2 before:border-3 before:border-double [@media(max-height:44rem)]:py-6"
         onSubmit={(e) => {
           e.preventDefault();
           setServerError(null);

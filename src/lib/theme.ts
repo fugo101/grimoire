@@ -3,7 +3,7 @@ export const THEME_COOKIE_NAME = "theme";
 /** What the user picked. "system" defers to the OS setting at render time. */
 export type ThemePreference = "light" | "dark" | "system";
 
-export const THEME_PREFERENCES = ["light", "dark", "system"] as const;
+const THEME_PREFERENCES = ["light", "dark", "system"] as const;
 
 export const DEFAULT_THEME_PREFERENCE: ThemePreference = "system";
 
@@ -17,8 +17,8 @@ const LIGHT_MEDIA_QUERY = "(prefers-color-scheme: light)";
 
 // The --background tokens in app.css. `theme.test.ts` reads them from there.
 export const THEME_BACKGROUND = {
-  light: "#faf6ff",
-  dark: "#191427",
+  light: "#f2f1ee",
+  dark: "#141617",
 } as const;
 
 export function themeChrome(preference: ThemePreference) {
@@ -93,4 +93,30 @@ export function persistTheme(preference: ThemePreference) {
     "dark",
     resolveTheme(preference) === "dark"
   );
+}
+
+/**
+ * The one switch there is: to the other theme. Choosing what the device already
+ * uses stores "system", so whoever tries the button and taps back is following
+ * their phone again without having to know that such a choice exists.
+ */
+export function toggleTheme() {
+  const dark = !document.documentElement.classList.contains("dark");
+  const deviceIsDark = window.matchMedia(DARK_MEDIA_QUERY).matches;
+  persistTheme(dark === deviceIsDark ? "system" : dark ? "dark" : "light");
+}
+
+/**
+ * Keeps an open page with its device when that changes at dusk, unless a theme
+ * was chosen. Reads the cookie THEME_INIT_SCRIPT reads. Returns the cleanup.
+ */
+export function followDeviceTheme(): () => void {
+  const media = window.matchMedia(DARK_MEDIA_QUERY);
+  const apply = () => {
+    const stored = /(?:^|;\s*)theme=(light|dark)/.exec(document.cookie);
+    if (!stored)
+      document.documentElement.classList.toggle("dark", media.matches);
+  };
+  media.addEventListener("change", apply);
+  return () => media.removeEventListener("change", apply);
 }

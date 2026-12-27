@@ -41,7 +41,7 @@ export function DimensionManager({
   const t = useTranslations(copy.namespace);
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 book:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] book:gap-[clamp(2rem,4vw,4rem)]">
+    <div className="book:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] book:gap-[clamp(2rem,4vw,4rem)] grid grid-cols-1 items-start gap-6">
       <section>
         {/* With nothing to count, the empty list says all there is to say. */}
         {entries.length > 0 && (

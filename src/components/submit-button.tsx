@@ -14,19 +14,27 @@ import { Spinner } from "@/components/ui/spinner";
 export function SubmitButton({
   children,
   isLoading,
+  loadingText,
   disabled,
+  variant = "default",
   ...props
 }: React.ComponentProps<typeof Button> & {
   isLoading: boolean;
+  /** Said instead of the label while it is busy. */
+  loadingText?: string;
   /** Required: a default label would be text outside the catalog. */
   children: React.ReactNode;
 }) {
   return (
-    <Button type="submit" disabled={isLoading || disabled} {...props}>
-      {/* No margin here — Button already applies `gap-1.5` between children,
-          and the old `mr-2` stacked on top of it for 14px of dead space. */}
+    <Button
+      type="submit"
+      variant={variant}
+      disabled={isLoading || disabled}
+      aria-busy={isLoading || undefined}
+      {...props}
+    >
       {isLoading && <Spinner />}
-      {children}
+      {(isLoading && loadingText) || children}
     </Button>
   );
 }

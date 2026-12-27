@@ -130,7 +130,7 @@ export function MonthSeal({
   return (
     <figure
       aria-label={t("seal.label")}
-      className="@container relative mx-auto my-2.5 w-full max-w-88 book:mt-4 book:mb-3.5 book:max-w-108"
+      className="book:mt-4 book:mb-3.5 book:max-w-108 @container relative mx-auto my-2.5 w-full max-w-88"
     >
       {count > 0 ? (
         <button
@@ -153,8 +153,8 @@ export function MonthSeal({
       )}
 
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-        <Ornament className="mb-2 h-5.5 w-20 text-brand book:mb-3 @max-[17rem]:hidden" />
-        <p className="text-sm text-muted-foreground book:text-[0.9375rem] @max-[18rem]:absolute @max-[18rem]:bottom-full @max-[18rem]:text-xs">
+        <Ornament className="book:mb-3 mb-2 h-5.5 w-20 text-brand @max-[17rem]:hidden" />
+        <p className="book:text-[0.9375rem] text-sm text-muted-foreground @max-[18rem]:absolute @max-[18rem]:bottom-full @max-[18rem]:text-xs">
           {t("total.label")}
         </p>
         <Amount
@@ -168,11 +168,11 @@ export function MonthSeal({
                 : "text-[max(0.75rem,min(2.375rem,8.7cqi))]"
           )}
         />
-        <p className="mt-0.5 text-sm book:mt-1.5 book:text-[0.9375rem] @max-[18rem]:text-xs">
+        <p className="book:mt-1.5 book:text-[0.9375rem] mt-0.5 text-sm @max-[18rem]:text-xs">
           {t("total.count", { count })}
         </p>
         {count > 0 && (
-          <p className="text-xs leading-snug text-muted-foreground book:text-[0.8125rem] @max-[18rem]:absolute @max-[18rem]:top-full">
+          <p className="book:text-[0.8125rem] text-xs leading-snug text-muted-foreground @max-[18rem]:absolute @max-[18rem]:top-full">
             {t("seal.strokeKey")}
           </p>
         )}

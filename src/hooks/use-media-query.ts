@@ -1,7 +1,7 @@
 import { useSyncExternalStore, useCallback } from "react";
 
-/** The `book` breakpoint in app.css, where the shell stops being a phone's. */
-export const BOOK_QUERY = "(min-width: 54rem)";
+/** Where a sheet from the bottom gives way to a dialog in the middle. */
+export const DIALOG_QUERY = "(min-width: 36.0625rem)";
 
 export function useMediaQuery(query: string): boolean {
   const subscribe = useCallback(

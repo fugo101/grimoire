@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef } from "react";
 import { FieldError } from "@/components/field-error";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 const GROUPING = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
@@ -42,7 +43,8 @@ export function AmountField({
   const text = value ? GROUPING.format(value) : "";
   const digits = countDigits(text);
   const invalid = meta.errors.length > 0;
-  const errorId = useId();
+  const id = useId();
+  const errorId = `${id}-error`;
 
   const digitsAfterCaret = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -57,16 +59,11 @@ export function AmountField({
 
   return (
     <div>
-      <label
-        className={cn(
-          "flex items-baseline gap-1.5 border-b border-input pb-1.5 text-sm font-bold transition-[border-color,box-shadow] focus-within:border-brand focus-within:shadow-[0_2px_var(--brand)] forced-colors:focus-within:outline-3",
-          invalid &&
-            "border-destructive focus-within:border-destructive focus-within:shadow-[0_2px_var(--destructive)]"
-        )}
-      >
-        {label}
+      <Label htmlFor={id}>{label}</Label>
+      <div className="relative">
         <Input
           ref={ref}
+          id={id}
           name={field.name}
           type="text"
           inputMode="numeric"
@@ -92,18 +89,22 @@ export function AmountField({
           aria-invalid={invalid}
           aria-describedby={invalid ? errorId : undefined}
           className={cn(
-            "flex-1 border-0 py-0 text-right font-figure leading-[1.45] font-[590] tracking-[-0.038em] focus:shadow-none aria-invalid:focus:shadow-none forced-colors:focus:outline-0",
+            "min-h-14.5 py-1 pr-10 font-[675] tracking-[-0.025em]",
+            // The figure steps down before it could run out of the field.
             digits > 9
-              ? "text-[max(1rem,min(1.75rem,6cqi))]"
+              ? "text-[max(1rem,min(1.25rem,6.5cqi))]"
               : digits > 7
-                ? "text-[max(1rem,min(2rem,7cqi))]"
-                : "text-[min(2.5rem,10.5cqi)]"
+                ? "text-[max(1rem,min(1.625rem,8cqi))]"
+                : "text-[min(2rem,10cqi)]"
           )}
         />
-        <span aria-hidden className="font-figure text-2xl font-[560]">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xl text-muted-foreground"
+        >
           ₫
         </span>
-      </label>
+      </div>
       <FieldError id={errorId} errors={meta.errors} />
     </div>
   );

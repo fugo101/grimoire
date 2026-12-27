@@ -55,17 +55,17 @@ export default function ManageLayout({
   const t = useTranslations();
   return (
     <div className="mx-auto max-w-[62rem]">
-      <h1 className="text-center text-2xl book:text-left book:text-[1.75rem]">
+      <h1 className="book:text-left book:text-[1.75rem] text-center text-2xl">
         {t("dashboard.manage.title")}
       </h1>
 
       <nav aria-label={t("dashboard.manage.nav")} className="mt-3.5 mb-5">
-        <ul className="flex border-b book:gap-7">
+        <ul className="book:gap-7 flex border-b">
           {TABS.map((tab) => (
-            <li key={tab.href} className="flex-auto book:flex-none">
+            <li key={tab.href} className="book:flex-none flex-auto">
               <NavLink
                 href={tab.href}
-                className="-mb-px flex min-h-11 items-center justify-center border-b-3 border-transparent px-1 pt-1 text-center text-sm font-semibold text-muted-foreground hover:bg-accent book:text-[0.9375rem] forced-colors:mb-0 forced-colors:border-[Canvas]"
+                className="book:text-[0.9375rem] -mb-px flex min-h-11 items-center justify-center border-b-3 border-transparent px-1 pt-1 text-center text-sm font-semibold text-muted-foreground hover:bg-accent forced-colors:mb-0 forced-colors:border-[Canvas]"
                 activeClassName="border-brand font-extrabold text-brand forced-colors:border-[LinkText]"
               >
                 {t(tab.label)}

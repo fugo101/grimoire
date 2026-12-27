@@ -1,4 +1,4 @@
-/** Opens a ruled list: its name, how many it holds, and a double line. */
+/** Opens a list: its name and how many it holds. */
 export function SectionHeading({
   title,
   count,
@@ -10,10 +10,10 @@ export function SectionHeading({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-12 flex-wrap items-center gap-2.5 border-b-3 border-double pb-2">
-      <h2 className="text-xl">{title}</h2>
+    <div className="mb-3.5 flex flex-wrap items-center gap-2">
+      <h2>{title}</h2>
       {count !== undefined && (
-        <span className="text-base text-muted-foreground">{count}</span>
+        <span className="text-small text-muted-foreground">{count}</span>
       )}
       {children && <div className="ml-auto">{children}</div>}
     </div>

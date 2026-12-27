@@ -4,21 +4,19 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, ReceiptText, Settings2 } from "lucide-react";
-import { Logo } from "@/components/logo";
 import { NavLink } from "@/components/nav-link";
 import { PreferencesMenu } from "@/components/preferences-menu";
 import { UpdateWatcher } from "@/features/app-update/update-watcher";
 import { AddTransactionButton } from "@/features/transactions/add-transaction-button";
-import { useThemePreference } from "@/app/theme-context";
+import { buttonVariants } from "@/components/ui/button";
 import { useErrorToast } from "@/hooks/use-error-toast";
+import { cn } from "@/lib/utils";
 import { logout } from "@/server/auth.actions";
 
 const NAV: {
   href: "/dashboard" | "/dashboard/transactions" | "/dashboard/manage";
   /** Under `dashboard.nav` in the catalog. */
   label: "overview" | "transactions" | "manage";
-  Icon: typeof BookOpen;
   /**
    * "/dashboard" must match exactly or it stays highlighted on every child
    * route. "/dashboard/manage" must NOT, so it stays highlighted while on
@@ -26,23 +24,23 @@ const NAV: {
    */
   exact?: boolean;
 }[] = [
-  { href: "/dashboard", label: "overview", Icon: BookOpen, exact: true },
-  { href: "/dashboard/transactions", label: "transactions", Icon: ReceiptText },
-  { href: "/dashboard/manage", label: "manage", Icon: Settings2 },
+  { href: "/dashboard", label: "overview", exact: true },
+  { href: "/dashboard/transactions", label: "transactions" },
+  { href: "/dashboard/manage", label: "manage" },
 ];
 
 /**
- * One set of markup in three shapes, all by CSS: a title row and a bottom bar
- * on a phone, a narrow rail from `book` up, a labelled rail from `spread` up.
- * Not `useMediaQuery` — its `getServerSnapshot` returns false, so it would SSR
- * the phone's navigation everywhere and visibly jump to the rail on hydration.
+ * One set of markup in two shapes, both by CSS: a title row and a bottom bar
+ * on a phone, one row at the top from `desk` up. Not `useMediaQuery` — its
+ * `getServerSnapshot` returns false, so it would SSR the phone's navigation
+ * everywhere and visibly jump on hydration. The three screens are words, with
+ * no icons to learn.
  *
  * The bottom bar is opaque and the header scrolls away with the page: nothing
  * translucent moves over the figures.
  */
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("dashboard");
-  const themePreference = useThemePreference();
   const router = useRouter();
   const queryClient = useQueryClient();
   const showErrorToast = useErrorToast();
@@ -70,64 +68,60 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       data-app-shell
-      className="min-h-dvh [--rail:0rem] book:[--rail:6rem] spread:[--rail:13rem]"
+      className="mx-auto min-h-dvh max-w-[73rem] pr-[max(var(--gutter),env(safe-area-inset-right))] pl-[max(var(--gutter),env(safe-area-inset-left))]"
     >
       <UpdateWatcher />
       <a
         href="#main"
-        className="sr-only z-50 rounded-br-lg bg-card p-4 focus:not-sr-only focus:fixed focus:top-0 focus:left-0 focus:p-4"
+        className="sr-only z-50 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:rounded-lg focus:bg-secondary focus:p-3 focus:font-semibold focus:text-brand"
       >
         {t("skipToContent")}
       </a>
 
-      <header className="book:fixed book:inset-y-0 book:left-0 book:z-40 book:w-(--rail) book:border-r book:bg-cover">
-        <div className="flex h-13 items-center justify-between gap-2 px-4 book:h-full book:flex-col book:items-stretch book:gap-8 book:overflow-y-auto book:px-1 book:py-7 spread:px-3.5">
-          <Link
-            href="/dashboard"
-            translate="no"
-            className="flex min-h-11 items-center gap-2 rounded-lg font-figure text-xl font-[630] tracking-[-0.05em] text-brand book:flex-col book:justify-center book:gap-1.5 book:text-[0.9375rem] spread:flex-row spread:gap-2 spread:text-2xl"
-          >
-            <Logo className="size-7.5 shrink-0 spread:size-8.5" />
-            Grimoire
-          </Link>
+      <header className="flex items-center gap-3 py-1 max-desk:justify-between desk:py-4 print:hidden">
+        <Link
+          href="/dashboard"
+          translate="no"
+          className="flex min-h-hit items-center rounded-lg text-xl font-[735] tracking-[-0.04em] desk:text-[1.375rem]"
+        >
+          Grimoire
+        </Link>
 
-          <nav
-            aria-label={t("nav.label")}
-            className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pt-2.5 pr-20 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pl-2.5 max-[24rem]:pr-18 max-[24rem]:pl-1 book:static book:mt-6 book:border-0 book:bg-transparent book:p-0"
-          >
-            <ul className="flex gap-0.5 book:flex-col book:gap-2">
-              {NAV.map(({ href, label, Icon, exact }) => (
-                <li key={href} className="min-w-0 flex-1 book:flex-none">
-                  <NavLink
-                    href={href}
-                    exact={exact}
-                    className="flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1.5 text-center text-xs leading-snug font-bold text-muted-foreground hover:bg-accent active:shadow-[inset_0_0_0_0.1rem_var(--brand)] book:rounded-2xl book:py-2.5 spread:min-h-11 spread:flex-row spread:justify-start spread:gap-3.5 spread:rounded-full spread:px-4 spread:py-0 spread:text-[0.9375rem]"
-                    activeClassName="bg-accent font-extrabold text-brand"
-                  >
-                    <Icon className="size-5 shrink-0" strokeWidth={1.8} />
-                    {t(`nav.${label}`)}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
+        <nav
+          aria-label={t("nav.label")}
+          className="max-desk:fixed max-desk:inset-x-0 max-desk:bottom-0 max-desk:z-40 max-desk:border-t max-desk:bg-card max-desk:pt-2 max-desk:pr-[calc(4.25rem+env(safe-area-inset-right))] max-desk:pb-[calc(0.5rem+env(safe-area-inset-bottom))] max-desk:pl-[max(0.4rem,env(safe-area-inset-left))] desk:mr-auto"
+        >
+          <ul className="flex gap-1">
+            {NAV.map(({ href, label, exact }) => (
+              <li key={href} className="flex max-desk:flex-auto">
+                <NavLink
+                  href={href}
+                  exact={exact}
+                  className={cn(
+                    buttonVariants({ variant: "ghost" }),
+                    "text-[clamp(0.8125rem,3.6vw,0.9375rem)] font-[520] text-muted-foreground max-desk:w-full max-desk:px-0.5 desk:text-small"
+                  )}
+                >
+                  {t(`nav.${label}`)}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-          <AddTransactionButton />
+        <AddTransactionButton />
 
-          <PreferencesMenu
-            themePreference={themePreference}
-            onSignOut={() => signOut.mutateAsync().catch(() => {})}
-            className="text-muted-foreground book:mt-auto book:self-center"
-          />
-        </div>
+        <PreferencesMenu
+          onSignOut={() => signOut.mutateAsync().catch(() => {})}
+          className="bg-card"
+        />
       </header>
 
-      {/* The bottom padding clears the phone's bar; the rail needs none. Past
-          82rem the page is centred in what the rail leaves. */}
+      {/* The bottom padding clears the phone's bar. */}
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-[min(100%-2rem,38rem)] pt-1 pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none max-[24rem]:w-[calc(100%-1.5rem)] book:mr-0 book:ml-[max(var(--rail),(100%+var(--rail)-82rem)/2)] book:w-[min(82rem,100%-var(--rail))] book:px-[clamp(1.5rem,3.4vw,3.5rem)] book:pt-8 book:pb-12"
+        className="pb-8 outline-none max-desk:pb-[calc(6rem+env(safe-area-inset-bottom))]"
       >
         {children}
       </main>

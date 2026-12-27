@@ -50,7 +50,7 @@ export function PublicRanking({
             <li key={item.id} className="border-t pt-3.5 pb-3.5">
               <div
                 className={cn(
-                  "grid items-center gap-x-2.5 gap-y-1.5 pb-1.5 font-figure text-[1.1875rem] tracking-figure @max-[27rem]:gap-x-1.5 @max-[27rem]:text-lg",
+                  "font-figure tracking-figure grid items-center gap-x-2.5 gap-y-1.5 pb-1.5 text-[1.1875rem] @max-[27rem]:gap-x-1.5 @max-[27rem]:text-lg",
                   stacked
                     ? "grid-cols-[auto_1fr_auto]"
                     : "grid-cols-[auto_1fr_auto_auto] @max-[21rem]:grid-cols-[auto_1fr_auto]"

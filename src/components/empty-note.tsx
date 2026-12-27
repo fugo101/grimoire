@@ -1,9 +1,18 @@
-/** What a list says while it has nothing to show. */
-export function EmptyNote({ title, text }: { title: string; text: string }) {
+/** What a list says while it has nothing to show, and what to do about it. */
+export function EmptyNote({
+  title,
+  text,
+  children,
+}: {
+  title: string;
+  text?: string;
+  children?: React.ReactNode;
+}) {
   return (
-    <div className="border-t px-4 py-8 text-center text-balance">
-      <h2 className="text-xl">{title}</h2>
-      <p className="mt-2 text-muted-foreground">{text}</p>
+    <div>
+      <h2>{title}</h2>
+      {text && <p className="mt-2 text-muted-foreground">{text}</p>}
+      {children && <div className="mt-3">{children}</div>}
     </div>
   );
 }

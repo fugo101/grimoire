@@ -66,30 +66,30 @@ export function TransactionsView({
       className={cn("transition-opacity", showPending && "opacity-60")}
     >
       <div className="book:grid book:grid-cols-[48%_49%] book:items-start book:justify-between book:gap-y-4 spread:grid-cols-[45%_50%]">
-        <div className="@container text-center book:text-left">
-          <h1 className="mb-1.5 text-2xl book:mb-3 book:text-[1.75rem]">
+        <div className="book:text-left @container text-center">
+          <h1 className="book:mb-3 book:text-[1.75rem] mb-1.5 text-2xl">
             {t("title")}
           </h1>
           <div aria-live="polite">
-            <p className="inline-flex items-center gap-2.5 text-sm text-muted-foreground book:text-[0.9375rem]">
+            <p className="book:text-[0.9375rem] inline-flex items-center gap-2.5 text-sm text-muted-foreground">
               {t("total")}
-              <Ornament className="h-4 w-13 text-brand max-book:hidden" />
+              <Ornament className="max-book:hidden h-4 w-13 text-brand" />
             </p>
             <Amount
               value={total}
               className={cn(
                 "block leading-[1.32] font-semibold tracking-[-0.038em] text-brand",
                 total >= 1e9
-                  ? "text-[min(2.75rem,10.5cqi)] book:text-[min(2.375rem,11cqi)]"
+                  ? "book:text-[min(2.375rem,11cqi)] text-[min(2.75rem,10.5cqi)]"
                   : total >= 1e8
-                    ? "text-[min(3rem,11.5cqi)] book:text-[min(2.5rem,12cqi)]"
-                    : "text-[min(3rem,11.5cqi)] book:text-[min(2.75rem,13cqi)]"
+                    ? "book:text-[min(2.5rem,12cqi)] text-[min(3rem,11.5cqi)]"
+                    : "book:text-[min(2.75rem,13cqi)] text-[min(3rem,11.5cqi)]"
               )}
             />
           </div>
         </div>
 
-        <div className="mt-4 mb-1.5 book:col-start-1 book:m-0">
+        <div className="book:col-start-1 book:m-0 mt-4 mb-1.5">
           <TransactionFilters
             search={search}
             purposes={purposes}
@@ -118,7 +118,7 @@ export function TransactionsView({
           fundingSources={fundingSources}
         />
       ) : (
-        <Empty className="mt-3.5 rounded-none border-t border-solid py-8 book:mt-4.5">
+        <Empty className="book:mt-4.5 mt-3.5 rounded-none border-t border-solid py-8">
           <EmptyHeader>
             <EmptyTitle>{t(firstMonth ? "noMatch" : "emptyTitle")}</EmptyTitle>
             {!firstMonth && (

@@ -80,10 +80,10 @@ export function ShareLinkList({
           return (
             <li
               key={link.id}
-              className="items-center gap-x-4 border-b pt-4 pb-2 book:flex book:py-4.5"
+              className="book:flex book:py-4.5 items-center gap-x-4 border-b pt-4 pb-2"
             >
               <div className="min-w-0 flex-1">
-                <h3 className="font-figure text-lg leading-snug font-[540] tracking-figure wrap-anywhere">
+                <h3 className="font-figure tracking-figure text-lg leading-snug font-[540] wrap-anywhere">
                   {name}
                 </h3>
                 <p className="text-[0.9375rem] break-all text-muted-foreground select-all">
@@ -106,7 +106,7 @@ export function ShareLinkList({
                 </ul>
               </div>
 
-              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-0.5 book:mt-0 book:gap-1.5">
+              <div className="book:mt-0 book:gap-1.5 mt-1.5 flex flex-wrap items-center justify-between gap-0.5">
                 <label className="flex min-h-11 min-w-27 cursor-pointer items-center gap-2 text-sm font-bold max-[23rem]:min-w-24 max-[23rem]:gap-1.5 max-[23rem]:text-[0.8125rem]">
                   <Switch
                     checked={link.enabled}

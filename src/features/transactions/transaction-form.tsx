@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarClock } from "lucide-react";
 import { AmountField } from "@/components/amount-field";
+import { useUnsavedGuard } from "@/components/responsive-modal";
 import { SaveBar } from "@/components/save-bar";
 import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
@@ -24,8 +24,8 @@ import { useErrorToast } from "@/hooks/use-error-toast";
 import { useFormatters } from "@/hooks/use-formatters";
 import type { ActionError } from "@/i18n/keys";
 import { toastSuccess } from "@/lib/toast";
-import type { FundingSource } from "@/lib/db/schema";
-import type { PurposeListItem } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import type { FundingSource, Purpose } from "@/lib/db/schema";
 
 function nowLocalString() {
   const now = new Date();
@@ -35,7 +35,7 @@ function nowLocalString() {
 }
 
 type TransactionFormProps = {
-  purposes: PurposeListItem[];
+  purposes: Purpose[];
   fundingSources: FundingSource[];
   defaultValues?: {
     id: string;
@@ -97,13 +97,18 @@ export function TransactionForm({
    */
   const keepOpen = useRef(false);
 
-  const emptyValues = {
-    amount: 0,
-    note: "",
-    date: nowLocalString(),
-    purposeId: "",
-    fundingSourceId: "",
-  };
+  /**
+   * What the form started from, and starts from again after "save and next".
+   * State rather than worked out on each render, where "now" would move under
+   * it and make an untouched form look edited a minute later.
+   */
+  const [start, setStart] = useState(() => ({
+    amount: defaultValues?.amount ?? 0,
+    note: defaultValues?.note ?? "",
+    date: defaultValues?.date?.slice(0, 16) ?? nowLocalString(),
+    purposeId: defaultValues?.purposeId ?? "",
+    fundingSourceId: defaultValues?.fundingSourceId ?? "",
+  }));
 
   const invalidate = () =>
     Promise.all([
@@ -112,13 +117,7 @@ export function TransactionForm({
     ]);
 
   const form = useForm({
-    defaultValues: {
-      amount: defaultValues?.amount ?? 0,
-      note: defaultValues?.note ?? "",
-      date: defaultValues?.date?.slice(0, 16) ?? nowLocalString(),
-      purposeId: defaultValues?.purposeId ?? "",
-      fundingSourceId: defaultValues?.fundingSourceId ?? "",
-    },
+    defaultValues: start,
     validators: { onSubmit: transactionSchema },
     onSubmitInvalid: () => focusFirstInvalid(formRef.current),
     onSubmit: async ({ value }) => {
@@ -137,19 +136,21 @@ export function TransactionForm({
         // Keep both dimensions and the time, clear what changes per entry,
         // and stay open.
         // Entering a run of receipts is one flow, not N.
-        form.setFieldValue("amount", 0);
-        form.setFieldValue("note", "");
+        const next = { ...value, amount: 0, note: "" };
+        setStart(next);
+        form.reset(next);
         setSavedOne(true);
         amountRef.current?.focus({ preventScroll: true });
         formRef.current?.scrollIntoView({ block: "start" });
         return;
       }
 
-      form.reset(emptyValues);
       toastSuccess(t("common.saved"));
       onSuccess?.();
     },
   });
+
+  useUnsavedGuard(useStore(form.store, (state) => !state.isDefaultValue));
 
   const submit = (thenNext: boolean) => {
     keepOpen.current = thenNext;
@@ -162,7 +163,7 @@ export function TransactionForm({
     <form
       ref={formRef}
       noValidate
-      className="@container/form space-y-3.5"
+      className="@container/form"
       onSubmit={(e) => {
         e.preventDefault();
         submit(false);
@@ -172,101 +173,102 @@ export function TransactionForm({
           already knows. */}
       <p
         role="status"
-        className="text-[0.9375rem] font-semibold text-muted-foreground empty:mb-0"
+        className="mb-3.5 rounded-lg bg-secondary px-3.5 py-2.5 text-small font-semibold text-brand empty:hidden"
       >
         {savedOne && t("transactions.form.saved")}
       </p>
 
-      <form.Field name="amount">
-        {(field) => (
-          <AmountField
-            field={field}
-            label={t("transactions.form.amount")}
-            ref={amountRef}
-          />
+      <div
+        className={cn(
+          "pb-3",
+          purposes.length > 9 ? "space-y-2" : "space-y-3.5"
         )}
-      </form.Field>
+      >
+        <form.Field name="amount">
+          {(field) => (
+            <AmountField
+              field={field}
+              label={t("transactions.form.amount")}
+              ref={amountRef}
+            />
+          )}
+        </form.Field>
 
-      <form.Field name="note">
-        {(field) => (
-          <TextField
-            field={field}
-            label={t("transactions.form.note")}
-            autoComplete="off"
-            // Not "what was it spent on?" — that is the Purpose question right
-            // below, and asking it twice in a row, once for free text and once
-            // for a choice, would be a distinction without a difference.
-            placeholder={t("transactions.form.notePlaceholder")}
-          />
-        )}
-      </form.Field>
-
-      {/*
-       * Two independent choices, in the order they are usually known: what the
-       * money went on, then which pot it came out of. Neither constrains the
-       * other — that independence is the entire point of the model (ADR-0001).
-       */}
-      <form.Field name="purposeId">
-        {(field) => (
-          <PurposePicker
-            options={purposes}
-            value={field.state.value}
-            onChange={field.handleChange}
-            errors={field.state.meta.errors}
-          />
-        )}
-      </form.Field>
-
-      <form.Field name="fundingSourceId">
-        {(field) => (
-          <FundingSourcePicker
-            options={fundingSources}
-            value={field.state.value}
-            onChange={field.handleChange}
-            errors={field.state.meta.errors}
-          />
-        )}
-      </form.Field>
-
-      <form.Field name="date">
-        {(field) =>
-          showDate || isEdit ? (
+        <form.Field name="note">
+          {(field) => (
             <TextField
               field={field}
-              label={t("transactions.form.date")}
-              type="datetime-local"
+              label={t("transactions.form.note")}
+              grows
+              autoComplete="off"
+              // Not "what was it spent on?" — that is the Purpose question right
+              // below, and asking it twice in a row, once for free text and once
+              // for a choice, would be a distinction without a difference.
+              placeholder={t("transactions.form.notePlaceholder")}
             />
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowDate(true)}
-              className="flex min-h-11 w-full items-center gap-1.5 rounded-lg text-left text-[0.9375rem] text-muted-foreground hover:bg-accent"
-            >
-              <CalendarClock className="size-5 shrink-0" />
-              <span>
-                {formatRelativeDay(field.state.value)},{" "}
-                {formatTime(field.state.value)}
-                {" · "}
-                <span className="font-bold text-brand underline underline-offset-[0.2em]">
-                  {t("transactions.form.changeDate")}
-                </span>
-              </span>
-            </button>
-          )
-        }
-      </form.Field>
+          )}
+        </form.Field>
+
+        {/*
+         * Two independent choices, in the order they are usually known: what the
+         * money went on, then which pot it came out of. Neither constrains the
+         * other — that independence is the entire point of the model (ADR-0001).
+         */}
+        <form.Field name="purposeId">
+          {(field) => (
+            <PurposePicker
+              options={purposes}
+              value={field.state.value}
+              onChange={field.handleChange}
+              errors={field.state.meta.errors}
+            />
+          )}
+        </form.Field>
+
+        <form.Field name="fundingSourceId">
+          {(field) => (
+            <FundingSourcePicker
+              options={fundingSources}
+              value={field.state.value}
+              onChange={field.handleChange}
+              errors={field.state.meta.errors}
+            />
+          )}
+        </form.Field>
+
+        <form.Field name="date">
+          {(field) =>
+            showDate || isEdit ? (
+              <TextField
+                field={field}
+                label={t("transactions.form.date")}
+                type="datetime-local"
+                // Only once asked for: the button that had the focus is gone.
+                autoFocus={!isEdit}
+              />
+            ) : (
+              <Button className="w-full" onClick={() => setShowDate(true)}>
+                {t("transactions.form.changeDate", {
+                  when: `${formatRelativeDay(field.state.value)}, ${formatTime(field.state.value)}`,
+                })}
+              </Button>
+            )
+          }
+        </form.Field>
+      </div>
 
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) => (
           <SaveBar error={serverError && errorMessage(serverError)}>
-            <SubmitButton isLoading={isSubmitting}>
+            <SubmitButton
+              isLoading={isSubmitting}
+              loadingText={t("common.saving")}
+            >
               {isEdit ? t("common.update") : t("common.save")}
             </SubmitButton>
             {!isEdit && (
               <Button
-                type="button"
-                variant="outline"
-                className="border-brand text-brand"
+                className="flex-[1.4]!"
                 disabled={isSubmitting}
                 onClick={() => submit(true)}
               >

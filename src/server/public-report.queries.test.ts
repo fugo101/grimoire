@@ -7,7 +7,6 @@ import {
   shareLinks,
   transactions,
 } from "@/lib/db/schema";
-import { getPurposes } from "@/lib/db/queries";
 import { getPublicReport } from "@/server/public-report.queries";
 import {
   FUNDING,
@@ -243,28 +242,14 @@ describe("getPublicReport", () => {
     const report = await getPublicReport({ code: SHARE_CODE });
 
     expect(report!.filterPurposes).toEqual([
-      { id: PURPOSE.x, name: "Mục X", mark: 0 },
-      { id: PURPOSE.y, name: "Mục Y", mark: 1 },
+      { id: PURPOSE.x, name: "Mục X" },
+      { id: PURPOSE.y, name: "Mục Y" },
     ]);
     // No hierarchy to re-parent, and no out-of-scope name to leak.
     expect(report!.filterPurposes.map((p) => p.id)).not.toContain(PURPOSE.z);
     for (const purpose of report!.filterPurposes) {
-      expect(Object.keys(purpose).sort()).toEqual(["id", "mark", "name"]);
+      expect(Object.keys(purpose).sort()).toEqual(["id", "name"]);
     }
-  });
-
-  it("counts marks within the link, so none hints at a Purpose left out", async () => {
-    await db
-      .delete(shareLinkPurposes)
-      .where(eq(shareLinkPurposes.purposeId, PURPOSE.x));
-    const report = await getPublicReport({ code: SHARE_CODE });
-
-    expect(report!.filterPurposes).toEqual([
-      { id: PURPOSE.y, name: "Mục Y", mark: 0 },
-    ]);
-    // The control: on the dashboard the same Purpose is not the first.
-    const own = (await getPurposes()).find((p) => p.id === PURPOSE.y);
-    expect(own!.mark).toBeGreaterThan(0);
   });
 
   it("names both dimensions on every row it ships", async () => {

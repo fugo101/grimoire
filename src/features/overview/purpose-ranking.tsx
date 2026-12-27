@@ -36,8 +36,8 @@ export function PurposeRanking({
 }) {
   const t = useTranslations("overview.breakdown");
   return (
-    <section className="@container mt-6.5 book:mt-0">
-      <h2 className="flex min-h-11 items-center text-[1.1875rem] book:mb-1 book:text-xl">
+    <section className="book:mt-0 @container mt-6.5">
+      <h2 className="book:mb-1 book:text-xl flex min-h-11 items-center text-[1.1875rem]">
         {t("title")}
       </h2>
       {items.length === 0 ? (
@@ -104,7 +104,7 @@ function RankingLine({
           <PurposeFlower mark={mark} className="size-7 @max-[26rem]:size-6" />
           <span
             className={cn(
-              "font-figure text-lg font-[540] tracking-figure wrap-anywhere underline-offset-4 group-hover/line:text-brand group-hover/line:underline @max-[26rem]:text-[1.025rem]",
+              "font-figure tracking-figure text-lg font-[540] wrap-anywhere underline-offset-4 group-hover/line:text-brand group-hover/line:underline @max-[26rem]:text-[1.025rem]",
               stacked ? "col-span-2" : "@max-[21rem]:col-span-2",
               "@max-[17rem]:col-span-1"
             )}

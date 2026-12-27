@@ -71,11 +71,11 @@ export function Ledger({
   return (
     <section
       aria-label={t("transactions.title")}
-      className="@container mt-3.5 border-t book:mt-4.5"
+      className="book:mt-4.5 @container mt-3.5 border-t"
     >
       <div
         className={cn(
-          "hidden flex-wrap items-center justify-between gap-x-3 border-b-3 border-double book:flex book:@min-[43rem]:grid",
+          "book:flex book:@min-[43rem]:grid hidden flex-wrap items-center justify-between gap-x-3 border-b-3 border-double",
           LEDGER_GRID
         )}
       >

@@ -41,7 +41,7 @@ export function MonthStepper({
       </Button>
       <h1
         aria-live="polite"
-        className="text-center text-lg book:text-[1.375rem]"
+        className="book:text-[1.375rem] text-center text-lg"
       >
         <span className="sr-only">{tNav("overview")} </span>
         {formatMonthLabel(month)}

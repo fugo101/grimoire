@@ -1,14 +1,10 @@
 import type { ActionError } from "@/i18n/keys";
-import type { Purpose } from "@/lib/db/schema";
 
 export type ActionState = {
   success: boolean;
   /** A catalog key, never prose — see `ActionError` and ADR-0004. */
   error?: ActionError;
 };
-
-/** A Purpose as every list ships it: the row and its mark. */
-export type PurposeListItem = Purpose & { mark: number };
 
 /** The two dimensions of a transaction, as every read path returns them. */
 export type TransactionRow = {
@@ -72,9 +68,6 @@ export type OverviewData = {
  */
 export type DimensionOption = { id: string; name: string };
 
-/** A Purpose as the public report ships it; `mark` counts within the link. */
-export type PurposeOption = DimensionOption & { mark: number };
-
 export type PublicReport = {
   linkName: string | null;
   transactions: TransactionTableRow[];
@@ -96,7 +89,7 @@ export type PublicReport = {
    * was never granted. With no hierarchy there is nothing to re-parent and no
    * ancestor to hide.
    */
-  filterPurposes: PurposeOption[];
+  filterPurposes: DimensionOption[];
   /**
    * Every Funding Source that paid for any of the link's Purposes, so the
    * reader can look at one pot at a time. A view filter, not scope — see the

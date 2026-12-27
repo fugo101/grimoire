@@ -1,11 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { z } from "zod";
 import { getQueryClient } from "@/lib/query-client";
 import { Toaster } from "@/components/ui/toast";
-import { ThemePreferenceProvider } from "./theme-context";
-import type { ThemePreference } from "@/lib/theme";
+import { followDeviceTheme } from "@/lib/theme";
 
 /**
  * Zod probes for JIT support by running `new Function("")` inside a try/catch.
@@ -26,20 +26,13 @@ import type { ThemePreference } from "@/lib/theme";
  */
 z.config({ jitless: true });
 
-export function Providers({
-  themePreference,
-  children,
-}: {
-  themePreference: ThemePreference;
-  children: React.ReactNode;
-}) {
+export function Providers({ children }: { children: React.ReactNode }) {
   const queryClient = getQueryClient();
+  useEffect(followDeviceTheme, []);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemePreferenceProvider value={themePreference}>
-        <Toaster>{children}</Toaster>
-      </ThemePreferenceProvider>
+      <Toaster>{children}</Toaster>
     </QueryClientProvider>
   );
 }

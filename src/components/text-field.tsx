@@ -1,7 +1,8 @@
 import { useId } from "react";
 import { FieldError } from "@/components/field-error";
-import { Input } from "@/components/ui/input";
+import { FIELD, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 /** What a text field needs of a TanStack Form field, whatever its form. */
 type TextFieldApi = {
@@ -15,14 +16,17 @@ type TextFieldApi = {
   handleChange: (value: string) => void;
 };
 
-/** A labelled line to write on, and its error, wired to one form field. */
+/** A labelled box to write in, and its error, wired to one form field. */
 export function TextField({
   field,
   label,
+  grows = false,
   ...props
 }: {
   field: TextFieldApi;
   label: string;
+  /** Takes another line rather than hide the start of a long text. */
+  grows?: boolean;
 } & Omit<
   React.ComponentProps<typeof Input>,
   "id" | "name" | "value" | "onChange" | "onBlur"
@@ -32,19 +36,40 @@ export function TextField({
   // create and once in a sheet to edit.
   const id = useId();
   const errorId = `${id}-error`;
+  const control = {
+    id,
+    name: field.name,
+    value: field.state.value ?? "",
+    onBlur: field.handleBlur,
+    "aria-invalid": invalid,
+    "aria-describedby": invalid ? errorId : undefined,
+  };
   return (
     <div>
       <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        name={field.name}
-        value={field.state.value ?? ""}
-        onBlur={field.handleBlur}
-        onChange={(e) => field.handleChange(e.target.value)}
-        aria-invalid={invalid}
-        aria-describedby={invalid ? errorId : undefined}
-        {...props}
-      />
+      {grows ? (
+        <textarea
+          {...control}
+          rows={1}
+          autoComplete={props.autoComplete}
+          placeholder={props.placeholder}
+          className={cn(FIELD, "field-sizing-content resize-none", "block")}
+          onChange={(e) => field.handleChange(e.target.value)}
+          onKeyDown={(e) => {
+            // Still one line of text, so Enter saves as it does in any field.
+            // Not while Telex is composing a letter, when it ends that instead.
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
+          }}
+        />
+      ) : (
+        <Input
+          {...control}
+          onChange={(e) => field.handleChange(e.target.value)}
+          {...props}
+        />
+      )}
       <FieldError id={errorId} errors={field.state.meta.errors} />
     </div>
   );

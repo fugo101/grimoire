@@ -37,7 +37,7 @@ export function LinksView() {
             <Button
               size="lg"
               variant="outline"
-              className="border-brand px-3 text-sm text-brand book:px-4 book:text-[0.9375rem]"
+              className="book:px-4 book:text-[0.9375rem] border-brand px-3 text-sm text-brand"
             >
               <Plus />
               {t("createTitle")}

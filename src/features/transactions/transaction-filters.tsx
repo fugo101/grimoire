@@ -39,7 +39,7 @@ export function TransactionFilters({
   const tFunding = useTranslations("dimensions.fundingSource");
 
   return (
-    <div className="flex flex-wrap items-stretch gap-1 max-[19.5rem]:flex-col book:min-[64rem]:gap-1.5">
+    <div className="book:min-[64rem]:gap-1.5 flex flex-wrap items-stretch gap-1 max-[19.5rem]:flex-col">
       <RangeFilter
         ref={rangeRef}
         fromMonth={search.fromMonth}
@@ -84,10 +84,10 @@ function FilterButton({
       variant="outline"
       aria-label={t("label", { label, value })}
       className={cn(
-        "h-auto min-h-11 max-w-full min-w-0 flex-1 gap-1 rounded-full border-border px-1.5 py-1.5 text-[0.8125rem] wrap-anywhere whitespace-normal max-[24rem]:text-xs book:flex-none book:text-left book:max-[64rem]:px-1.75 book:min-[64rem]:gap-2 book:min-[64rem]:px-3 book:min-[64rem]:text-sm",
+        "book:flex-none book:text-left book:max-[64rem]:px-1.75 book:min-[64rem]:gap-2 book:min-[64rem]:px-3 book:min-[64rem]:text-sm h-auto min-h-11 max-w-full min-w-0 flex-1 gap-1 rounded-full border-border px-1.5 py-1.5 text-[0.8125rem] wrap-anywhere whitespace-normal max-[24rem]:text-xs",
         // A long value gets a line of its own on a phone.
         value.length > 16 &&
-          "basis-full justify-between rounded-2xl px-3 text-left book:basis-auto book:rounded-full",
+          "book:basis-auto book:rounded-full basis-full justify-between rounded-2xl px-3 text-left",
         active && "bg-accent font-bold text-brand",
         className
       )}
@@ -135,7 +135,7 @@ function ChoiceFilter({
             selected?.mark !== undefined && (
               <PurposeFlower
                 mark={selected.mark}
-                className="size-5 max-book:hidden"
+                className="max-book:hidden size-5"
               />
             )
           }
