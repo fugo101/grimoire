@@ -7,9 +7,14 @@ import {
   type PublicReportUrlSearch,
   type TransactionSearch,
 } from "@/lib/search-params";
-import type { FundingSource, Purpose } from "@/lib/db/schema";
+import type { FundingSource } from "@/lib/db/schema";
 import type { ShareLinkWithPurposes } from "@/lib/db/queries";
-import type { OverviewData, PublicReport, TransactionRow } from "@/lib/types";
+import type {
+  OverviewData,
+  PublicReport,
+  PurposeListItem,
+  TransactionRow,
+} from "@/lib/types";
 
 /**
  * Query keys double as the invalidation map that replaces revalidatePath.
@@ -34,7 +39,7 @@ import type { OverviewData, PublicReport, TransactionRow } from "@/lib/types";
 export const purposesQueryOptions = () =>
   queryOptions({
     queryKey: ["purposes"] as const,
-    queryFn: () => fetchJson<Purpose[]>("/api/purposes"),
+    queryFn: () => fetchJson<PurposeListItem[]>("/api/purposes"),
   });
 
 /** The second dimension. Independent of Purposes, and keyed separately. */

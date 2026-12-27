@@ -24,6 +24,8 @@ type ResponsiveModalProps = {
   onOpenChange: (open: boolean) => void;
   title: string;
   trigger?: React.ReactElement;
+  /** What to focus on opening; `true` keeps the usual first control. */
+  initialFocus?: () => HTMLElement | true;
   children: React.ReactNode;
 };
 
@@ -32,6 +34,7 @@ export function ResponsiveModal({
   onOpenChange,
   title,
   trigger,
+  initialFocus,
   children,
 }: ResponsiveModalProps) {
   const t = useTranslations("common");
@@ -41,7 +44,7 @@ export function ResponsiveModal({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         {trigger && <DialogTrigger render={trigger} />}
-        <DialogContent>
+        <DialogContent initialFocus={initialFocus}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
@@ -60,7 +63,7 @@ export function ResponsiveModal({
     <Drawer open={open} onOpenChange={onOpenChange} showSwipeHandle>
       {trigger && <DrawerTrigger render={trigger} />}
       <DrawerVirtualKeyboardProvider>
-        <DrawerContent>
+        <DrawerContent initialFocus={initialFocus}>
           <DrawerHeader className="mx-5 mb-4 flex-row items-center justify-between gap-2 border-b p-0 pb-2">
             <DrawerTitle className="min-w-0 wrap-anywhere">{title}</DrawerTitle>
             <DrawerClose

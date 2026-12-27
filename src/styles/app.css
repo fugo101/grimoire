@@ -55,6 +55,18 @@
 @theme {
   --breakpoint-book: 54rem;
   --breakpoint-spread: 76rem;
+
+  /* The seal settling after a step to another month: the bands first, the
+     count strokes a little later. `--seal-from` is set to the side it came
+     from. */
+  --animate-seal-bands: seal-settle 460ms cubic-bezier(0.22, 0.7, 0.22, 1);
+  --animate-seal-strokes: seal-settle 620ms cubic-bezier(0.22, 0.7, 0.22, 1);
+  @keyframes seal-settle {
+    from {
+      transform: rotate(var(--seal-from)) scale(0.965);
+      opacity: 0.68;
+    }
+  }
 }
 
 /*
@@ -108,7 +120,27 @@
   --bar: #81639f;
   /* Behind a dialog or a sheet. */
   --veil: #24133766;
+  /* The centre of the seal, fading out before its bands. */
+  --glow: #fffdfd;
   --chart-1: var(--bar);
+  /* A Purpose's own hue, by its mark (see `lib/purpose-marks.ts`). */
+  --p0: #7343ba;
+  --p1: #b03650;
+  --p2: #2b61ad;
+  --p3: #a52479;
+  --p4: #006d60;
+  --p5: #ac411e;
+  --p6: #5757a6;
+  --p7: #295379;
+  --p8: #9e390f;
+  --p9: #286749;
+  --p10: #863d89;
+  --p11: #046a85;
+  --p12: #5d6920;
+  --p13: #a02d3c;
+  --p14: #5942aa;
+  --p15: #216a72;
+  --p16: #665476;
   --radius: 0.75rem;
 }
 
@@ -133,6 +165,24 @@
   --foil: #c89967;
   --bar: #b59ad9;
   --veil: #0f081cc2;
+  --glow: #36244270;
+  --p0: #c2a1ff;
+  --p1: #ffa28e;
+  --p2: #8bc4ff;
+  --p3: #ff9bca;
+  --p4: #78daca;
+  --p5: #ffb383;
+  --p6: #abaeff;
+  --p7: #97d3ef;
+  --p8: #f9b69e;
+  --p9: #aada9d;
+  --p10: #eda5ee;
+  --p11: #83d6e9;
+  --p12: #ccda89;
+  --p13: #ff91a5;
+  --p14: #a39aff;
+  --p15: #94ddd9;
+  --p16: #d7c2de;
 }
 
 /*

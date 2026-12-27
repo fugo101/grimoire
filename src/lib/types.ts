@@ -1,10 +1,14 @@
 import type { ActionError } from "@/i18n/keys";
+import type { Purpose } from "@/lib/db/schema";
 
 export type ActionState = {
   success: boolean;
   /** A catalog key, never prose — see `ActionError` and ADR-0004. */
   error?: ActionError;
 };
+
+/** A Purpose as every list ships it: the row and its mark. */
+export type PurposeListItem = Purpose & { mark: number };
 
 /** The two dimensions of a transaction, as every read path returns them. */
 export type TransactionRow = {

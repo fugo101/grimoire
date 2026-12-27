@@ -1,28 +1,46 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { PurposeBreakdown } from "@/features/overview/purpose-breakdown";
+import { Amount } from "@/components/amount";
+import { MonthComparison } from "@/components/month-comparison";
+import { MonthSeal } from "@/features/overview/month-seal";
 import { MonthStepper } from "@/features/overview/month-stepper";
-import { MonthlyTrendChart } from "@/features/overview/monthly-trend-chart";
-import { StatTile, TotalCard } from "@/features/overview/summary-cards";
+import { PurposeRanking } from "@/features/overview/purpose-ranking";
+import { SixMonths } from "@/features/overview/six-months";
 import { useDelayedPending } from "@/hooks/use-delayed-pending";
-import { useFormatters } from "@/hooks/use-formatters";
-import { overviewQueryOptions } from "@/lib/query-options";
+import { markLookup } from "@/lib/purpose-marks";
+import {
+  overviewQueryOptions,
+  purposesQueryOptions,
+} from "@/lib/query-options";
 import { cn } from "@/lib/utils";
+
+/** Past this many Purposes the ranking starts compact and goes last. */
+const SHORT_RANKING = 6;
 
 export function OverviewView({ month }: { month: string }) {
   const t = useTranslations("overview");
-  const { formatVND } = useFormatters();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const showPending = useDelayedPending(isPending);
   const { data } = useSuspenseQuery(overviewQueryOptions(month));
+  const { data: purposes } = useSuspenseQuery(purposesQueryOptions());
+  const markOf = markLookup(purposes);
+
+  // Which way the last step went, for the seal to settle from that side. State
+  // set while rendering, React's way of keeping what the previous props were.
+  const [shown, setShown] = useState({ month, turnFrom: 0 });
+  if (shown.month !== month) {
+    setShown({ month, turnFrom: month < shown.month ? -18 : 18 });
+  }
 
   const daysElapsed = daysToCountFor(month);
   const perDay = daysElapsed > 0 ? Math.round(data.total / daysElapsed) : 0;
+  const isLong = data.byPurpose.length > SHORT_RANKING;
+  const sixMonths = <SixMonths series={data.monthlySeries} />;
 
   // Non-shallow: App Router has no shallow-routing primitive that also
   // re-renders the server tree, so a real `router.push` is what reconstructs
@@ -37,31 +55,46 @@ export function OverviewView({ month }: { month: string }) {
     <div
       aria-busy={showPending}
       className={cn(
-        "space-y-4 transition-opacity",
+        "items-start justify-between transition-opacity book:grid book:grid-cols-[44%_51%]",
         showPending && "opacity-60"
       )}
     >
-      <MonthStepper month={month} onChange={navigateToMonth} />
-
-      {/* One column on a phone; the summary row goes horizontal as soon as
-          there is width for it, so desktop is not a stretched phone. */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="md:col-span-2">
-          <TotalCard
-            total={data.total}
-            previousTotal={data.previousTotal}
-            count={data.count}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-1">
-          <StatTile label={t("perDay")} value={formatVND(perDay)} />
-          <StatTile label={t("count")} value={String(data.count)} />
-        </div>
+      {/* Stays in view beside a long ranking, where the window has the height
+          to show all of it. */}
+      <div className="book:[@media(min-height:46rem)]:sticky book:[@media(min-height:46rem)]:top-4">
+        <MonthStepper month={month} onChange={navigateToMonth} />
+        <MonthSeal
+          key={month}
+          month={month}
+          total={data.total}
+          count={data.count}
+          items={data.byPurpose}
+          markOf={markOf}
+          turnFrom={shown.turnFrom}
+        />
+        <MonthComparison
+          total={data.total}
+          previousTotal={data.previousTotal}
+          noneLastMonth={t("total.noneLastMonth")}
+          className="text-sm book:text-[0.9375rem]"
+        />
+        <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-muted-foreground book:text-[0.9375rem]">
+          {t("perDay")}
+          <Amount value={perDay} className="text-foreground" />
+        </p>
+        {isLong && sixMonths}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <PurposeBreakdown items={data.byPurpose} total={data.total} />
-        <MonthlyTrendChart series={data.monthlySeries} />
+      <div>
+        <PurposeRanking
+          key={month}
+          month={month}
+          items={data.byPurpose}
+          total={data.total}
+          markOf={markOf}
+          openFirst={!isLong}
+        />
+        {!isLong && sixMonths}
       </div>
     </div>
   );

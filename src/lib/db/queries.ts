@@ -9,14 +9,25 @@ import {
 } from "@/lib/db/schema";
 import { eq, and, gte, lt, desc, sql, inArray } from "drizzle-orm";
 import type { ShareLink } from "@/lib/db/schema";
+import { withMarks } from "@/lib/purpose-marks";
 import type { TransactionSearch } from "@/lib/search-params";
+import type { PurposeListItem } from "@/lib/types";
 
-export async function getPurposes() {
-  return db.select().from(purposes).orderBy(purposes.name);
+/**
+ * By name, the way a Vietnamese reader sorts them. SQLite compares bytes, which
+ * puts every name starting with "Ă" or "Đ" after "Z", so this is done here
+ * rather than in an `ORDER BY`.
+ */
+function byName(a: { name: string }, b: { name: string }): number {
+  return a.name.localeCompare(b.name, "vi");
+}
+
+export async function getPurposes(): Promise<PurposeListItem[]> {
+  return withMarks(await db.select().from(purposes)).sort(byName);
 }
 
 export async function getFundingSources() {
-  return db.select().from(fundingSources).orderBy(fundingSources.name);
+  return (await db.select().from(fundingSources)).sort(byName);
 }
 
 function nextMonthStart(month: string): string {
@@ -236,15 +247,15 @@ export async function getFundingSourcesForPurposes(
 ): Promise<{ id: string; name: string }[]> {
   if (ids.length === 0) return [];
 
-  return db
+  const rows = await db
     .selectDistinct({ id: fundingSources.id, name: fundingSources.name })
     .from(transactions)
     .innerJoin(
       fundingSources,
       eq(fundingSources.id, transactions.fundingSourceId)
     )
-    .where(inArray(transactions.purposeId, ids))
-    .orderBy(fundingSources.name);
+    .where(inArray(transactions.purposeId, ids));
+  return rows.sort(byName);
 }
 
 export async function getTotalForPurposes(

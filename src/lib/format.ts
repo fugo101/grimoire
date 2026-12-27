@@ -78,6 +78,17 @@ export function formatCompactVND(amount: number, locale: string): string {
   return `${sign}${abs}`;
 }
 
+/**
+ * A share of a whole as a rounded percentage. The ends are said rather than
+ * rounded away: something that is there is never "0%", and something that is
+ * not everything is never "100%".
+ */
+export function formatShare(share: number): string {
+  if (share > 0 && share < 0.01) return "<1%";
+  if (share > 0.99 && share < 1) return ">99%";
+  return `${Math.round(share * 100)}%`;
+}
+
 /** Locale-specific abbreviations keep tick labels short on the mobile chart. */
 export function formatCompactNumber(value: number, locale: string): string {
   let format = compactCache.get(locale);

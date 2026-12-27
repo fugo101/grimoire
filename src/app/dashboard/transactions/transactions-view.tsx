@@ -1,7 +1,6 @@
 "use client";
 
 import { useTransition } from "react";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -15,17 +14,8 @@ import {
   purposesQueryOptions,
   transactionsQueryOptions,
 } from "@/lib/query-options";
-import { toSearchString, type TransactionSearch } from "@/lib/search-params";
+import { transactionsHref, type TransactionSearch } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
-
-function buildHref(next: Partial<TransactionSearch>): Route {
-  const qs = toSearchString(next);
-  // Non-literal string: typedRoutes can't validate a query-string-bearing
-  // href against its route table, so this is the documented escape hatch.
-  return (
-    qs ? `/dashboard/transactions?${qs}` : "/dashboard/transactions"
-  ) as Route;
-}
 
 export function TransactionsView({ search }: { search: TransactionSearch }) {
   const t = useTranslations("transactions");
@@ -49,7 +39,7 @@ export function TransactionsView({ search }: { search: TransactionSearch }) {
   // that.
   function navigate(next: Partial<TransactionSearch>) {
     startTransition(() => {
-      router.push(buildHref({ ...search, ...next }), { scroll: false });
+      router.push(transactionsHref({ ...search, ...next }), { scroll: false });
     });
   }
 

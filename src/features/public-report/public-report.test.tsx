@@ -58,7 +58,7 @@ describe("PublicTotalCard", () => {
         />
       )
     );
-    expect(html).toContain("1.200.000 ₫");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("1.200.000 ₫");
     expect(html).toContain("120 khoản chi");
   });
 });

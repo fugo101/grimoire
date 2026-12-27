@@ -3,6 +3,7 @@ import {
   formatCompactVND,
   formatMonthLabel,
   formatRelativeDay,
+  formatShare,
   formatVND,
 } from "@/lib/format";
 
@@ -77,5 +78,19 @@ describe("formatRelativeDay", () => {
 
   it("returns an unparseable value as-is", () => {
     expect(formatRelativeDay("not-a-date", words, now)).toBe("not-a-date");
+  });
+});
+
+describe("formatShare", () => {
+  it("rounds, but never to nothing or to everything", () => {
+    expect([0, 0.0001, 0.01, 0.336, 0.99, 0.9999, 1].map(formatShare)).toEqual([
+      "0%",
+      "<1%",
+      "1%",
+      "34%",
+      "99%",
+      ">99%",
+      "100%",
+    ]);
   });
 });
