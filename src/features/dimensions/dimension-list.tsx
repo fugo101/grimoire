@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Pencil, Trash2 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { EmptyNote } from "@/components/empty-note";
@@ -14,12 +13,9 @@ import type {
   DimensionCopy,
   DimensionSchema,
 } from "@/features/dimensions/dimension-copy";
-import { PurposeFlower } from "@/features/dimensions/purpose-flower";
+import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { useLast } from "@/hooks/use-last";
-import type { ActionState } from "@/lib/types";
-
-/** `mark` is what a Purpose has and a Funding Source never does. */
-export type DimensionEntry = { id: string; name: string; mark?: number };
+import type { ActionState, DimensionOption } from "@/lib/types";
 
 /**
  * A flat list of one dimension's entries, each renameable and deletable.
@@ -37,65 +33,87 @@ export function DimensionList({
   create,
   update,
   remove,
+  onNoneAfter,
 }: {
-  entries: DimensionEntry[];
+  entries: DimensionOption[];
   copy: DimensionCopy;
   schema: DimensionSchema;
   create: (input: { name: string }) => Promise<ActionState>;
   update: (id: string, input: { name: string }) => Promise<ActionState>;
   remove: (id: string) => Promise<ActionState>;
+  /** Where focus goes when the deleted line had none after it. */
+  onNoneAfter: () => void;
 }) {
-  const [editing, setEditing] = useState<DimensionEntry | null>(null);
+  const [editing, setEditing] = useState<DimensionOption | null>(null);
   const edited = useLast(editing);
   const queryClient = useQueryClient();
   const t = useTranslations(copy.namespace);
   const tCommon = useTranslations("common");
+  const listRef = useRef<HTMLUListElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  /** The place of a deleted line, until the list no longer has it. */
+  const deletedAt = useRef<number | null>(null);
+  // A Funding Source never has a mark.
+  const marked = copy.queryKey === "purposes";
 
   const deleteEntry = useMutation({
     mutationFn: (id: string) => remove(id),
-    onSuccess: async (result) => {
-      if (result.success) await invalidateDimension(queryClient, copy);
+    onSuccess: async (result, id) => {
+      if (!result.success) return;
+      deletedAt.current = entries.findIndex((entry) => entry.id === id);
+      await invalidateDimension(queryClient, copy);
     },
   });
+
+  // The button that was pressed leaves with its line: focus takes the next
+  // line's. A frame later, after the question has closed.
+  useEffect(() => {
+    const at = deletedAt.current;
+    if (at === null) return;
+    deletedAt.current = null;
+    requestAnimationFrame(() => {
+      const next =
+        listRef.current?.querySelectorAll<HTMLElement>("[data-delete]")[at];
+      if (next) next.focus();
+      else onNoneAfter();
+    });
+  }, [entries, onNoneAfter]);
 
   return (
     <>
       {entries.length === 0 ? (
         <EmptyNote title={t("emptyTitle")} text={t("emptyDescription")} />
       ) : (
-        <ul>
+        <ul ref={listRef}>
           {entries.map((entry) => (
             <li
               key={entry.id}
-              className="book:gap-x-3 book:py-1.5 flex flex-wrap items-center gap-x-2 border-b py-1"
+              className="flex flex-wrap items-center gap-2 border-t py-1 last:pb-0"
             >
-              {entry.mark !== undefined && (
-                <PurposeFlower mark={entry.mark} className="size-7.5" />
-              )}
-              <span className="font-figure tracking-figure min-w-0 flex-[1_1_7rem] text-lg leading-snug font-[540] wrap-anywhere">
-                {entry.name}
+              {/* Flex, so the mark stays beside the first line of any name. */}
+              <span className="flex min-w-0 flex-[1_0_40%] items-baseline font-[550] wrap-anywhere @max-[15rem]/manage:basis-[70%]">
+                {marked && <PurposeMark id={entry.id} />}
+                <span className="min-w-0">{entry.name}</span>
               </span>
 
               {/* Large text: the pair moves under the name, never past the edge. */}
-              <div className="book:gap-3 ml-auto flex gap-2">
+              <div className="ml-auto flex flex-wrap gap-2">
                 <Button
-                  variant="ghost"
                   aria-label={tCommon("editItem", { name: entry.name })}
                   onClick={() => setEditing(entry)}
-                  className="book:px-3 px-2 text-brand"
+                  className="@max-[21rem]/manage:px-[0.55rem]"
                 >
-                  <Pencil className="max-book:hidden" />
                   {tCommon("edit")}
                 </Button>
 
                 <ConfirmDialog
                   trigger={
                     <Button
-                      variant="ghost"
+                      variant="danger"
+                      data-delete=""
                       aria-label={tCommon("deleteItem", { name: entry.name })}
-                      className="book:px-3 px-2 text-muted-foreground"
+                      className="@max-[21rem]/manage:px-[0.55rem]"
                     >
-                      <Trash2 className="max-book:hidden" />
                       {tCommon("delete")}
                     </Button>
                   }
@@ -119,17 +137,20 @@ export function DimensionList({
         onOpenChange={(open) => !open && setEditing(null)}
         title={t("editTitle")}
         kind="form"
+        initialFocus={() => sheetRef.current?.querySelector("input") ?? true}
       >
         {edited && (
-          <DimensionForm
-            key={edited.id}
-            copy={copy}
-            schema={schema}
-            create={create}
-            update={update}
-            defaultValues={edited}
-            onSuccess={() => setEditing(null)}
-          />
+          <div ref={sheetRef}>
+            <DimensionForm
+              key={edited.id}
+              copy={copy}
+              schema={schema}
+              create={create}
+              update={update}
+              defaultValues={edited}
+              onSuccess={() => setEditing(null)}
+            />
+          </div>
         )}
       </ResponsiveModal>
     </>

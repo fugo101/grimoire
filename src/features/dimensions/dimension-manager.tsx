@@ -1,22 +1,20 @@
 "use client";
 
+import { useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { SectionHeading } from "@/components/section-heading";
-import {
-  DimensionList,
-  type DimensionEntry,
-} from "@/features/dimensions/dimension-list";
+import { DimensionList } from "@/features/dimensions/dimension-list";
 import { DimensionForm } from "@/features/dimensions/dimension-form";
 import type {
   DimensionCopy,
   DimensionSchema,
 } from "@/features/dimensions/dimension-copy";
-import type { ActionState } from "@/lib/types";
+import type { ActionState, DimensionOption } from "@/lib/types";
 
 /**
- * One dimension's management screen: the list, which is what one comes to look
- * at, then the line to add to it. On a wide screen the line stands beside the
- * list and stays in view.
+ * One dimension's management screen: the line to add an entry, then the list.
+ * With room for two columns the list takes the left one and the line stands
+ * beside it and stays in view.
  *
  * The two dimensions get their own route each rather than two tabs of one
  * screen, so nothing about the layout invites reading a Funding Source as a
@@ -31,7 +29,7 @@ export function DimensionManager({
   update,
   remove,
 }: {
-  entries: DimensionEntry[];
+  entries: DimensionOption[];
   copy: DimensionCopy;
   schema: DimensionSchema;
   create: (input: { name: string }) => Promise<ActionState>;
@@ -39,10 +37,27 @@ export function DimensionManager({
   remove: (id: string) => Promise<ActionState>;
 }) {
   const t = useTranslations(copy.namespace);
+  const createRef = useRef<HTMLDivElement>(null);
+  const focusNewName = useCallback(
+    () => createRef.current?.querySelector("input")?.focus(),
+    []
+  );
 
   return (
-    <div className="book:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] book:gap-[clamp(2rem,4vw,4rem)] grid grid-cols-1 items-start gap-6">
-      <section>
+    <div className="grid items-start gap-4 @min-[43rem]/manage:grid-cols-[minmax(0,1fr)_19rem]">
+      {/* First in the DOM as on a phone; the grid moves it to the right. */}
+      <div
+        ref={createRef}
+        className="panel @min-[43rem]/manage:sticky @min-[43rem]/manage:top-4 @min-[43rem]/manage:col-start-2 @min-[43rem]/manage:row-start-1"
+      >
+        <DimensionForm
+          copy={copy}
+          schema={schema}
+          create={create}
+          update={update}
+        />
+      </div>
+      <section className="panel @min-[43rem]/manage:col-start-1 @min-[43rem]/manage:row-start-1">
         {/* With nothing to count, the empty list says all there is to say. */}
         {entries.length > 0 && (
           <SectionHeading title={t("plural")} count={entries.length} />
@@ -54,16 +69,9 @@ export function DimensionManager({
           create={create}
           update={update}
           remove={remove}
+          onNoneAfter={focusNewName}
         />
       </section>
-      <div className="book:sticky book:top-6">
-        <DimensionForm
-          copy={copy}
-          schema={schema}
-          create={create}
-          update={update}
-        />
-      </div>
     </div>
   );
 }

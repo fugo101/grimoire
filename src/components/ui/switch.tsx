@@ -2,27 +2,37 @@ import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * The whole control is the switch: a track with its thumb and, as `children`,
+ * the state in words, as tall as any button. The thumb's side says on or off
+ * without colour, and both parts stay drawn in forced colours.
+ */
 function Switch({
   className,
-  size = "default",
+  children,
   ...props
-}: SwitchPrimitive.Root.Props & {
-  size?: "sm" | "default";
-}) {
+}: Omit<SwitchPrimitive.Root.Props, "className"> & { className?: string }) {
   return (
     <SwitchPrimitive.Root
       data-slot="switch"
-      data-size={size}
+      nativeButton
+      render={<button type="button" />}
       className={cn(
-        "peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-transparent transition-all outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=default]:h-5 data-[size=default]:w-9 data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 forced-colors:border-[ButtonText] data-checked:bg-primary data-unchecked:bg-muted-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        "group/switch inline-flex min-h-hit max-w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-lg border border-transparent bg-field px-2 py-1.5 text-small leading-[1.4] font-semibold wrap-anywhere text-foreground select-none hover:border-current active:outline-2 active:-outline-offset-4 active:outline-current",
         className
       )}
       {...props}
     >
-      <SwitchPrimitive.Thumb
-        data-slot="switch-thumb"
-        className="pointer-events-none block rounded-full bg-background ring-0 transition-transform group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 forced-colors:bg-[ButtonText]! group-data-[size=default]/switch:data-checked:translate-x-[1.0625rem] group-data-[size=sm]/switch:data-checked:translate-x-[calc(100%-2px)] dark:data-checked:bg-primary-foreground group-data-[size=default]/switch:data-unchecked:translate-x-px group-data-[size=sm]/switch:data-unchecked:translate-x-0"
-      />
+      <span
+        aria-hidden="true"
+        className="flex w-8 shrink-0 rounded-full border border-input p-0.5 group-data-checked/switch:justify-end group-data-checked/switch:border-brand group-data-checked/switch:bg-brand"
+      >
+        <SwitchPrimitive.Thumb
+          data-slot="switch-thumb"
+          className="block size-3 rounded-full bg-muted-foreground forced-colors:bg-[CanvasText]! forced-colors:forced-color-adjust-none data-checked:bg-primary-foreground"
+        />
+      </span>
+      {children}
     </SwitchPrimitive.Root>
   );
 }

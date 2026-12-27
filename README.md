@@ -173,7 +173,7 @@ src/
 │   ├── login/
 │   ├── p/[code]/                  # Public shared report (own not-found/error)
 │   ├── layout.tsx                 # Root layout, force-dynamic, theme cookie
-│   └── providers.tsx, theme-context.tsx, error.tsx, not-found.tsx, global-error.tsx
+│   └── providers.tsx, error.tsx, not-found.tsx, global-error.tsx
 ├── server/
 │   ├── *.actions.ts               # Server Actions (mutations)
 │   ├── *.queries.ts               # Plain read functions (overview, public-report)
@@ -181,11 +181,11 @@ src/
 ├── features/
 │   └── transactions/, dimensions/, share-links/, overview/, public-report/
 ├── components/
-│   ├── ui/                        # Base UI components (dialog, select, button, etc.)
+│   ├── ui/                        # Base UI components (dialog, drawer, button, etc.)
 │   ├── responsive-modal.tsx       # Desktop dialog / mobile drawer
 │   ├── nav-link.tsx               # Active-link matching via usePathname()
 │   ├── submit-button.tsx          # Loading state button
-│   └── currency-input.tsx         # VND formatted input
+│   └── amount-field.tsx           # VND formatted input
 ├── hooks/                         # Custom React hooks
 ├── lib/
 │   ├── db/                        # Schema, queries & migrations (Drizzle ORM)

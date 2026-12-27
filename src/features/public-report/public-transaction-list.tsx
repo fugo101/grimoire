@@ -2,15 +2,32 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Amount } from "@/components/amount";
 import { Button } from "@/components/ui/button";
-import { PurposeFlower } from "@/features/dimensions/purpose-flower";
-import { formatDateTime } from "@/lib/format";
+import { PurposeMark } from "@/features/dimensions/purpose-mark";
+import { formatDay } from "@/lib/format";
 import type { TransactionTableRow } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 50;
 
+/** Past this many letters the two names each take a line. */
+const LONG_NAME = 24;
+
+/** Rows already sorted by date, cut wherever the day changes. */
+function groupByDay(rows: TransactionTableRow[]) {
+  const days: { day: string; rows: TransactionTableRow[] }[] = [];
+  for (const row of rows) {
+    const day = row.date.slice(0, 10);
+    const last = days.at(-1);
+    if (last?.day === day) last.rows.push(row);
+    else days.push({ day, rows: [row] });
+  }
+  return days;
+}
+
 /**
- * The shared report's list of individual entries: a line each where there is
- * room, otherwise the note and amount over the rest.
+ * The shared report's individual entries under the day they were paid. The
+ * day's heading stays in view while its entries scroll past, so none of them
+ * is ever on screen without a date.
  *
  * Not the dashboard's list, and not virtualized: virtualization would cost
  * the browser's own find-on-page, a real tool for someone scanning for one
@@ -25,71 +42,101 @@ const PAGE_SIZE = 50;
  */
 export function PublicTransactionList({
   transactions,
-  markOf,
 }: {
   transactions: TransactionTableRow[];
-  markOf: (id: string) => number;
 }) {
   const t = useTranslations();
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const firstNew = useRef<HTMLLIElement>(null);
+  const firstNewId =
+    visibleCount > PAGE_SIZE
+      ? transactions[visibleCount - PAGE_SIZE]?.id
+      : undefined;
 
   // The button moves down or goes away, so the keyboard carries on from the
-  // first row it added.
+  // first row it added, scrolled clear of the day heading above it.
   useEffect(() => {
-    if (visibleCount > PAGE_SIZE) {
-      firstNew.current?.focus({ preventScroll: true });
-    }
+    if (visibleCount === PAGE_SIZE) return;
+    firstNew.current?.focus({ preventScroll: true });
+    firstNew.current?.scrollIntoView({ block: "nearest" });
   }, [visibleCount]);
 
   return (
     <>
-      <ul>
-        {transactions.slice(0, visibleCount).map((tx, i) => {
-          const isFirstNew = i === visibleCount - PAGE_SIZE && i > 0;
-          return (
-            <li
-              key={tx.id}
-              ref={isFirstNew ? firstNew : undefined}
-              tabIndex={isFirstNew ? -1 : undefined}
-              className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 border-t py-4 outline-none @min-[60rem]/reader:grid @min-[60rem]/reader:grid-cols-[11rem_1.4fr_1.2fr_1fr_9.5rem] @min-[60rem]/reader:gap-x-4"
-            >
-              <b className="font-figure tracking-figure min-w-0 flex-[1_1_9rem] text-lg leading-[1.55] font-[540]">
-                {tx.note || t("common.noNote")}
-              </b>
-              <Amount
-                value={tx.amount}
-                className="ml-auto text-lg font-semibold @min-[60rem]/reader:order-last"
-              />
-              <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 @min-[60rem]/reader:contents">
-                <span className="flex min-w-0 items-baseline gap-2">
-                  <PurposeFlower
-                    mark={markOf(tx.purposeId)}
-                    className="size-7 self-center"
-                  />
-                  <span className="min-w-0">{tx.purposeName}</span>
-                </span>
-                <span className="min-w-0 border-l border-input pl-3 text-muted-foreground @max-[20rem]/reader:w-full @max-[20rem]/reader:border-0 @max-[20rem]/reader:pl-0 @min-[60rem]/reader:border-0 @min-[60rem]/reader:pl-0">
-                  {tx.fundingSourceName}
-                </span>
-              </span>
-              <time
-                dateTime={tx.date}
-                className="w-full pl-9 text-muted-foreground @max-[20rem]/reader:pl-0 @min-[60rem]/reader:order-first @min-[60rem]/reader:pl-0"
-              >
-                {formatDateTime(tx.date).replace(" ", " · ")}
-              </time>
-            </li>
-          );
-        })}
-      </ul>
+      {groupByDay(transactions.slice(0, visibleCount)).map(({ day, rows }) => (
+        <div key={day}>
+          <h3 className="sticky top-0 z-10 border-b bg-card pt-3 pb-1.5 print:static">
+            {formatDay(day)}
+          </h3>
+          <ul>
+            {rows.map((tx) => {
+              const stacked =
+                tx.purposeName.length > LONG_NAME ||
+                tx.fundingSourceName.length > LONG_NAME;
+              return (
+                <li
+                  key={tx.id}
+                  ref={tx.id === firstNewId ? firstNew : undefined}
+                  tabIndex={tx.id === firstNewId ? -1 : undefined}
+                  className="scroll-mt-16 border-t py-3 outline-offset-4 first:border-t-0 @min-[36rem]:grid @min-[36rem]:grid-cols-[4rem_1fr] @min-[36rem]:items-baseline @min-[36rem]:gap-x-4"
+                >
+                  <time
+                    dateTime={tx.date}
+                    className="block text-small text-muted-foreground @min-[36rem]:row-span-2"
+                  >
+                    <span className="sr-only">{formatDay(day)}, </span>
+                    {tx.date.slice(11, 16)}
+                  </time>
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span className="min-w-0 flex-[1_0_48%] font-medium wrap-anywhere">
+                      {tx.note || t("common.noNote")}
+                    </span>
+                    <Amount
+                      value={tx.amount}
+                      className="ml-auto font-[675] @max-[16rem]:text-[min(1em,10.4cqi)]"
+                    />
+                  </p>
+                  {/* The two answers bare: the mark tells them apart. */}
+                  <p
+                    className={cn(
+                      "mt-0.5 flex flex-wrap gap-x-3 text-small text-muted-foreground",
+                      stacked && "flex-col"
+                    )}
+                  >
+                    <span className="min-w-0 wrap-anywhere">
+                      <span className="sr-only">
+                        {t("dimensions.purpose.plural")}:{" "}
+                      </span>
+                      <PurposeMark id={tx.purposeId} />
+                      {tx.purposeName}
+                    </span>
+                    <span
+                      className={cn(
+                        "min-w-0 wrap-anywhere",
+                        !stacked &&
+                          "border-l pl-3 @max-[18rem]:border-0 @max-[18rem]:pl-0"
+                      )}
+                    >
+                      <span className="sr-only">
+                        {t("dimensions.fundingSource.plural")}:{" "}
+                      </span>
+                      {tx.fundingSourceName}
+                    </span>
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
       {visibleCount < transactions.length && (
         <Button
-          variant="outline"
-          className="mx-auto mt-4 flex h-auto min-h-12 border-input px-7 text-[1.0625rem] text-brand"
+          className="mt-3 w-full print:hidden"
           onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
         >
-          {t("publicReport.list.showMore")}
+          {t("publicReport.list.showMore", {
+            count: transactions.length - visibleCount,
+          })}
         </Button>
       )}
     </>

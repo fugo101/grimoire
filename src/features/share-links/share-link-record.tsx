@@ -1,14 +1,15 @@
+import { useCallback } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ResponsiveModal } from "@/components/responsive-modal";
 import { Button } from "@/components/ui/button";
+import { CHOICE } from "@/features/dimensions/choice-sheet";
 import { ShareLinkForm } from "@/features/share-links/share-link-form";
 import { useLast } from "@/hooks/use-last";
 import { useOpenState } from "@/hooks/use-open-state";
 import type { ShareLinkWithPurposes } from "@/lib/db/queries";
-import type { ActionState, PurposeListItem } from "@/lib/types";
+import type { ActionState, DimensionOption } from "@/lib/types";
 import {
   deleteShareLink,
   rotateShareLinkCode,
@@ -22,14 +23,23 @@ export function ShareLinkRecord({
   link: openLink,
   purposes,
   onClose,
+  onDeleted,
+  finalFocus,
 }: {
   link: ShareLinkWithPurposes | null;
-  purposes: PurposeListItem[];
+  purposes: DimensionOption[];
   onClose: () => void;
+  onDeleted: () => void;
+  finalFocus: () => HTMLElement | true;
 }) {
   const t = useTranslations();
   const link = useLast(openLink);
   const [isEditing, setIsEditing] = useOpenState(openLink !== null, false);
+  // The button that was pressed is gone, so focus moves into the form. Stable,
+  // or every render would pull the focus back to the name.
+  const focusName = useCallback((form: HTMLDivElement | null) => {
+    form?.querySelector("input")?.focus({ preventScroll: true });
+  }, []);
 
   const queryClient = useQueryClient();
   // A failure is left to the question that asked: it stays open and says so.
@@ -47,12 +57,14 @@ export function ShareLinkRecord({
   });
   const remove = useMutation({
     mutationFn: (id: string) => deleteShareLink(id),
-    onSuccess,
+    onSuccess: async (result) => {
+      if (result.success) onDeleted();
+      await onSuccess(result);
+    },
   });
 
   if (!link) return null;
   const name = link.name || link.code;
-  const row = "justify-start px-3";
 
   return (
     <ResponsiveModal
@@ -60,14 +72,10 @@ export function ShareLinkRecord({
       onOpenChange={(open) => !open && onClose()}
       title={isEditing ? t("shareLinks.list.editTitle") : name}
       kind={isEditing ? "form" : "plain"}
+      finalFocus={finalFocus}
     >
       {isEditing ? (
-        // The button that was pressed is gone, so focus moves into the form.
-        <div
-          tabIndex={-1}
-          className="outline-none"
-          ref={(el) => el?.focus({ preventScroll: true })}
-        >
+        <div ref={focusName}>
           <ShareLinkForm
             purposes={purposes}
             defaultValues={link}
@@ -75,22 +83,13 @@ export function ShareLinkRecord({
           />
         </div>
       ) : (
-        <div className="flex flex-col gap-1">
-          <Button
-            variant="ghost"
-            size="lg"
-            className={row}
-            onClick={() => setIsEditing(true)}
-          >
-            <Pencil />
+        <div className="flex flex-col gap-1.5">
+          <Button className={CHOICE} onClick={() => setIsEditing(true)}>
             {t("common.edit")}
           </Button>
           <ConfirmDialog
             trigger={
-              <Button variant="ghost" size="lg" className={row}>
-                <RefreshCw />
-                {t("shareLinks.list.rotate")}
-              </Button>
+              <Button className={CHOICE}>{t("shareLinks.list.rotate")}</Button>
             }
             title={t("shareLinks.list.rotate")}
             description={t("shareLinks.list.rotateConfirm")}
@@ -99,15 +98,10 @@ export function ShareLinkRecord({
             variant="default"
             onConfirm={() => rotate.mutateAsync(link.id)}
           />
-          <hr className="my-2" />
+          <hr className="my-1.5" />
           <ConfirmDialog
             trigger={
-              <Button
-                variant="ghost"
-                size="lg"
-                className={`${row} text-destructive`}
-              >
-                <Trash2 />
+              <Button variant="danger" className={CHOICE}>
                 {t("common.delete")}
               </Button>
             }

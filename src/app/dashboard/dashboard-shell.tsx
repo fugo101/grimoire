@@ -89,9 +89,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
         <nav
           aria-label={t("nav.label")}
-          className="max-desk:fixed max-desk:inset-x-0 max-desk:bottom-0 max-desk:z-40 max-desk:border-t max-desk:bg-card max-desk:pt-2 max-desk:pr-[calc(4.25rem+env(safe-area-inset-right))] max-desk:pb-[calc(0.5rem+env(safe-area-inset-bottom))] max-desk:pl-[max(0.4rem,env(safe-area-inset-left))] desk:mr-auto"
+          className="max-desk:@container/nav max-desk:fixed max-desk:inset-x-0 max-desk:bottom-0 max-desk:z-40 max-desk:border-t max-desk:bg-card desk:mr-auto"
         >
-          <ul className="flex gap-1">
+          {/* Three equal columns, where large text leaves no room for a row. */}
+          <ul className="flex gap-1 max-desk:pt-2 max-desk:pr-[calc(4.25rem+env(safe-area-inset-right))] max-desk:pb-[calc(0.5rem+env(safe-area-inset-bottom))] max-desk:pl-[max(0.4rem,env(safe-area-inset-left))] @max-[15rem]/nav:grid @max-[15rem]/nav:grid-cols-3 @max-[15rem]/nav:gap-0 @max-[15rem]/nav:pr-[calc(3.8rem+env(safe-area-inset-right))] @max-[15rem]/nav:pl-0.5">
             {NAV.map(({ href, label, exact }) => (
               <li key={href} className="flex max-desk:flex-auto">
                 <NavLink
@@ -99,7 +100,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   exact={exact}
                   className={cn(
                     buttonVariants({ variant: "ghost" }),
-                    "text-[clamp(0.8125rem,3.6vw,0.9375rem)] font-[520] text-muted-foreground max-desk:w-full max-desk:px-0.5 desk:text-small"
+                    "text-[clamp(0.8125rem,3.6vw,0.9375rem)] font-[520] text-muted-foreground max-desk:w-full max-desk:px-0.5 desk:text-small @max-[15rem]/nav:px-0 @max-[15rem]/nav:text-[0.8125rem] @max-[15rem]/nav:leading-[1.23] @max-[11rem]/nav:text-[0.7rem]"
                   )}
                 >
                   {t(`nav.${label}`)}

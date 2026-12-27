@@ -4,19 +4,27 @@ import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 import { Amount } from "@/components/amount";
 import { Button } from "@/components/ui/button";
+import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { FundingSplit } from "@/features/overview/funding-split";
-import { PurposeFlower } from "@/features/dimensions/purpose-flower";
-import { formatShare } from "@/lib/format";
-import { markTone } from "@/lib/purpose-marks";
+import { useFormatters } from "@/hooks/use-formatters";
 import { transactionsHref } from "@/lib/search-params";
 import type { PurposeTotal } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+/** Where the ring sends focus. */
+export function rankLineId(purposeId: string): string {
+  return `rank-${purposeId}`;
+}
+
 /**
  * What the money was spent on, largest first: the exact figures behind the
- * seal. Each line goes to its transactions, and its Funding split opens under
+ * ring. Each line goes to its transactions, and its Funding split opens under
  * it. The split partitions exactly the rows the line sums, so its parts always
  * add back up to the figure above them.
+ *
+ * The list is one grid and every line borrows its columns, so shares and
+ * amounts stay one under the other whatever the names do. A name that needs
+ * the room takes a line to itself and the two figures go under it.
  *
  * `openFirst` shows the first line's split from the start, which is how a
  * reader learns the arrow is there; a long ranking starts compact instead.
@@ -25,39 +33,36 @@ export function PurposeRanking({
   month,
   items,
   total,
-  markOf,
   openFirst,
 }: {
   month: string;
   items: PurposeTotal[];
   total: number;
-  markOf: (id: string) => number;
   openFirst: boolean;
 }) {
   const t = useTranslations("overview.breakdown");
+  const headingId = useId();
+  // Nine digits leave a phone's name column too little to be read in.
+  const wideAmounts = items.some((item) => item.total >= 1e8);
+
   return (
-    <section className="book:mt-0 @container mt-6.5">
-      <h2 className="book:mb-1 book:text-xl flex min-h-11 items-center text-[1.1875rem]">
+    <section aria-labelledby={headingId} className="@container panel">
+      <h2 id={headingId} className="pb-3">
         {t("title")}
       </h2>
-      {items.length === 0 ? (
-        <p className="border-t px-4 py-8 text-center text-balance">
-          {t("emptyDescription")}
-        </p>
-      ) : (
-        <ul>
-          {items.map((item, i) => (
-            <RankingLine
-              key={item.id}
-              month={month}
-              item={item}
-              share={item.total / total}
-              mark={markOf(item.id)}
-              startOpen={openFirst && i === 0}
-            />
-          ))}
-        </ul>
-      )}
+      <ol className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-2 @max-[15rem]:block">
+        {items.map((item, i) => (
+          <RankingLine
+            key={item.id}
+            month={month}
+            item={item}
+            share={item.total / total}
+            fine={items.length > 6}
+            wideAmounts={wideAmounts}
+            startOpen={openFirst && i === 0}
+          />
+        ))}
+      </ol>
     </section>
   );
 }
@@ -66,86 +71,81 @@ function RankingLine({
   month,
   item,
   share,
-  mark,
+  fine,
+  wideAmounts,
   startOpen,
 }: {
   month: string;
   item: PurposeTotal;
   share: number;
-  mark: number;
+  fine: boolean;
+  wideAmounts: boolean;
   startOpen: boolean;
 }) {
   const t = useTranslations("overview.breakdown");
+  const { formatShare } = useFormatters();
   const splitId = useId();
   const [open, setOpen] = useState(startOpen);
   // One source would only restate the figure above it.
   const hasSplit = item.byFundingSource.length > 1;
-  // A long name or amount takes the line to itself, the rest goes under it.
-  const stacked = item.name.length > 15 || item.total >= 1e8;
 
   return (
-    <li className="border-t">
-      <div className={cn("flex items-center gap-1", !hasSplit && "pr-12")}>
-        <Link
-          href={transactionsHref({
-            fromMonth: month,
-            toMonth: month,
-            purpose: item.id,
-          })}
-          prefetch={false}
+    <li
+      id={rankLineId(item.id)}
+      tabIndex={-1}
+      className="col-span-4 grid scroll-my-4 grid-cols-subgrid items-center border-t py-1.5 focus:rounded-lg focus:bg-secondary focus:outline-2 focus:outline-offset-4 focus:outline-ring @max-[15rem]:flex @max-[15rem]:flex-col @max-[15rem]:items-stretch forced-colors:focus:outline-[Highlight]"
+    >
+      {hasSplit && (
+        <Button
+          size="icon"
+          className="col-start-1 row-start-1 @max-[15rem]:self-start print:hidden"
+          aria-label={t("split", { name: item.name })}
+          title={t("split", { name: item.name })}
+          aria-expanded={open}
+          aria-controls={splitId}
+          onClick={() => setOpen(!open)}
+        >
+          <ChevronDown aria-hidden className={cn(open && "rotate-180")} />
+        </Button>
+      )}
+      <Link
+        href={transactionsHref({
+          fromMonth: month,
+          toMonth: month,
+          purpose: item.id,
+        })}
+        prefetch={false}
+        className="group/line col-span-3 col-start-2 row-start-1 grid min-h-hit grid-cols-subgrid items-baseline gap-y-0.5 rounded-lg py-2.5 font-[650] desk:text-[1.0625rem] @max-[15rem]:flex @max-[15rem]:flex-wrap @max-[15rem]:gap-x-2"
+      >
+        <span
           className={cn(
-            "group/line grid min-h-13.5 min-w-0 flex-1 items-center gap-x-2.5 py-2 hover:bg-accent active:shadow-[inset_0_0_0_0.1rem_var(--brand)] @max-[26rem]:gap-x-2",
-            stacked
-              ? "grid-cols-[auto_1fr_auto]"
-              : "grid-cols-[auto_auto_1fr_auto] @max-[21rem]:grid-cols-[auto_1fr_auto]",
-            "@max-[17rem]:grid-cols-[auto_1fr]"
+            "col-start-1 flex min-w-0 items-baseline text-brand underline-offset-4 group-hover/line:underline @max-[20rem]:col-span-3 @max-[15rem]:basis-full",
+            item.name.length > 20 && "@max-[27rem]:col-span-3",
+            wideAmounts && "@max-[24rem]:col-span-3"
           )}
         >
-          <PurposeFlower mark={mark} className="size-7 @max-[26rem]:size-6" />
-          <span
-            className={cn(
-              "font-figure tracking-figure text-lg font-[540] wrap-anywhere underline-offset-4 group-hover/line:text-brand group-hover/line:underline @max-[26rem]:text-[1.025rem]",
-              stacked ? "col-span-2" : "@max-[21rem]:col-span-2",
-              "@max-[17rem]:col-span-1"
-            )}
-          >
-            {item.name}
-          </span>
-          <span
-            className={cn(
-              "text-sm font-bold @max-[26rem]:text-[0.8125rem]",
-              stacked ? "col-start-2" : "@max-[21rem]:col-start-2"
-            )}
-            style={{ color: markTone(mark) }}
-          >
-            {formatShare(share)}
-          </span>
-          <Amount
-            value={item.total}
-            className="justify-self-end text-lg @max-[26rem]:text-base @max-[17rem]:col-span-2 @max-[17rem]:justify-self-start @max-[17rem]:text-sm"
-          />
-        </Link>
-        {hasSplit && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-accent"
-            aria-label={t("split", { name: item.name })}
-            title={t("split", { name: item.name })}
-            aria-expanded={open}
-            aria-controls={splitId}
-            onClick={() => setOpen(!open)}
-          >
-            <ChevronDown className={cn("size-4.5", open && "rotate-180")} />
-          </Button>
-        )}
-      </div>
+          {/* Beside the name, never alone above a long unbroken one. */}
+          <PurposeMark id={item.id} />
+          <span className="min-w-0 wrap-anywhere">{item.name}</span>
+        </span>
+        <span className="col-start-2 justify-self-end text-small font-medium whitespace-nowrap text-muted-foreground">
+          {formatShare(share, { fine })}
+        </span>
+        <Amount
+          value={item.total}
+          className="col-start-3 justify-self-end @max-[15rem]:ml-auto @max-[15rem]:text-[min(1em,10.4cqi)]"
+        />
+      </Link>
       {hasSplit && (
         <FundingSplit
           id={splitId}
-          hidden={!open}
+          heading={t("sources")}
           parts={item.byFundingSource}
-          className="mr-12 mb-3.5 ml-9.5 text-sm @max-[26rem]:ml-8 @max-[26rem]:text-[0.8125rem] @max-[21rem]:mr-0 @max-[17rem]:ml-0"
+          // Closed by class, not `hidden`, so paper can show every split.
+          className={cn(
+            "col-span-3 col-start-2 mt-0.5 mb-1.5 ml-5 @max-[15rem]:ml-0",
+            !open && "hidden print:block"
+          )}
         />
       )}
     </li>

@@ -1,18 +1,17 @@
 import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ResponsiveModal } from "@/components/responsive-modal";
 import { Button } from "@/components/ui/button";
-import { PurposeFlower } from "@/features/dimensions/purpose-flower";
+import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { TransactionForm } from "@/features/transactions/transaction-form";
 import { useFormatters } from "@/hooks/use-formatters";
 import { useLast } from "@/hooks/use-last";
 import { useOpenState } from "@/hooks/use-open-state";
-import type { FundingSource } from "@/lib/db/schema";
+import type { FundingSource, Purpose } from "@/lib/db/schema";
 import { formatTime } from "@/lib/format";
-import { markLookup } from "@/lib/purpose-marks";
-import type { PurposeListItem, TransactionTableRow } from "@/lib/types";
+import { toastSuccess } from "@/lib/toast";
+import type { TransactionTableRow } from "@/lib/types";
 import { deleteTransaction } from "@/server/transactions.actions";
 
 /**
@@ -24,11 +23,16 @@ export function TransactionRecord({
   purposes,
   fundingSources,
   onClose,
+  onChanged,
+  finalFocus,
 }: {
   row: TransactionTableRow | null;
-  purposes: PurposeListItem[];
+  purposes: Purpose[];
   fundingSources: FundingSource[];
   onClose: () => void;
+  /** It was saved or removed, and the sheet is done with. */
+  onChanged: (deleted: boolean) => void;
+  finalFocus: () => HTMLElement | true;
 }) {
   const t = useTranslations();
   const { formatRelativeDay, formatVND } = useFormatters();
@@ -40,22 +44,21 @@ export function TransactionRecord({
     mutationFn: (id: string) => deleteTransaction(id),
     onSuccess: async (result) => {
       if (!result.success) return;
-      onClose();
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["transactions"] }),
         queryClient.invalidateQueries({ queryKey: ["overview"] }),
       ]);
+      toastSuccess(t("transactions.deleted"));
+      onChanged(true);
     },
   });
 
   if (!row) return null;
   const amount = formatVND(row.amount);
   const field = (label: string, value: React.ReactNode) => (
-    <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="flex items-center gap-2 text-base wrap-anywhere">
-        {value}
-      </dd>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-t py-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="ml-auto text-right font-[550]">{value}</dd>
     </div>
   );
 
@@ -63,8 +66,28 @@ export function TransactionRecord({
     <ResponsiveModal
       open={openRow !== null}
       onOpenChange={(open) => !open && onClose()}
-      title={isEditing ? t("transactions.editTitle") : amount}
+      title={
+        isEditing ? (
+          t("transactions.editTitle")
+        ) : (
+          // As wide as the header leaves it, so the figure can be sized to fit:
+          // large, on one line, whatever the digits and the text size.
+          <span className="@container block w-screen max-w-full">
+            {/* A digit is about 0.6em wide, so the longer the figure the
+                smaller the share of the width each size step may take. */}
+            <span
+              className="block leading-[1.23] font-[715] tracking-[-0.04em] whitespace-nowrap"
+              style={{
+                fontSize: `min(1.75rem, ${160 / formatVND(row.amount).length}cqi)`,
+              }}
+            >
+              {formatVND(row.amount)}
+            </span>
+          </span>
+        )
+      }
       kind={isEditing ? "form" : "plain"}
+      finalFocus={finalFocus}
     >
       {isEditing ? (
         // The button that was pressed is gone, so focus moves into the form.
@@ -84,45 +107,38 @@ export function TransactionRecord({
               purposeId: row.purposeId,
               fundingSourceId: row.fundingSourceId,
             }}
-            onSuccess={onClose}
+            onSuccess={() => onChanged(false)}
           />
         </div>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-muted-foreground">
             {formatRelativeDay(row.date)}, {formatTime(row.date)}
           </p>
-          <p className="my-3 text-base wrap-anywhere whitespace-pre-line">
+          <p className="my-3 text-lg font-[550] whitespace-pre-line">
             {row.note || t("common.noNote")}
           </p>
-          <dl className="space-y-3">
+          <dl className="mb-2">
             {field(
               t("dimensions.purpose.plural"),
               <>
-                <PurposeFlower mark={markLookup(purposes)(row.purposeId)} />
-                <span className="min-w-0">{row.purposeName}</span>
+                <PurposeMark id={row.purposeId} />
+                {row.purposeName}
               </>
             )}
             {field(t("dimensions.fundingSource.plural"), row.fundingSourceName)}
           </dl>
-          <div className="mt-4 flex flex-col gap-1 border-t pt-2.5">
+          <div className="flex flex-wrap gap-2">
             <Button
-              variant="ghost"
-              size="lg"
-              className="justify-start px-3"
+              variant="default"
+              className="flex-[1_1_8rem]"
               onClick={() => setIsEditing(true)}
             >
-              <Pencil />
               {t("common.edit")}
             </Button>
             <ConfirmDialog
               trigger={
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  className="justify-start px-3 text-destructive"
-                >
-                  <Trash2 />
+                <Button variant="danger" className="flex-[1_1_8rem]">
                   {t("common.delete")}
                 </Button>
               }

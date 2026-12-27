@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
@@ -24,33 +24,55 @@ export function LinksView() {
   const { data: purposes } = useSuspenseQuery(purposesQueryOptions());
   const { data: links } = useSuspenseQuery(shareLinksQueryOptions());
   const [creating, setCreating] = useState(false);
+  const createButton = useRef<HTMLButtonElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLElement>(null);
+  /** The links there were when the form opened. */
+  const known = useRef(new Set<string>());
+
+  /** The menu button of the link just made, if one was. */
+  const newLinkButton = () =>
+    Array.from(
+      listRef.current?.querySelectorAll<HTMLElement>("[data-link]") ?? []
+    )
+      .find((card) => !known.current.has(card.dataset.link ?? ""))
+      ?.querySelector<HTMLElement>("[data-more]");
 
   return (
-    <section>
-      <SectionHeading title={t("allLinks")} count={links.length || undefined}>
-        <ResponsiveModal
-          open={creating}
-          onOpenChange={setCreating}
-          title={t("createTitle")}
-          kind="form"
-          trigger={
-            <Button
-              size="lg"
-              variant="outline"
-              className="book:px-4 book:text-[0.9375rem] border-brand px-3 text-sm text-brand"
-            >
-              <Plus />
-              {t("createTitle")}
-            </Button>
-          }
-        >
-          <ShareLinkForm
-            purposes={purposes}
-            onSuccess={() => setCreating(false)}
-          />
-        </ResponsiveModal>
-      </SectionHeading>
-      <ShareLinkList links={links} purposes={purposes} />
+    <section ref={listRef}>
+      <div className="pl-inset">
+        <SectionHeading title={t("allLinks")} count={links.length || undefined}>
+          <ResponsiveModal
+            open={creating}
+            onOpenChange={(open) => {
+              if (open) known.current = new Set(links.map((link) => link.id));
+              setCreating(open);
+            }}
+            title={t("createTitle")}
+            kind="form"
+            initialFocus={() => formRef.current?.querySelector("input") ?? true}
+            finalFocus={() => newLinkButton() ?? true}
+            trigger={
+              <Button ref={createButton} variant="default">
+                <Plus aria-hidden />
+                {t("createTitle")}
+              </Button>
+            }
+          >
+            <div ref={formRef}>
+              <ShareLinkForm
+                purposes={purposes}
+                onSuccess={() => setCreating(false)}
+              />
+            </div>
+          </ResponsiveModal>
+        </SectionHeading>
+      </div>
+      <ShareLinkList
+        links={links}
+        purposes={purposes}
+        afterDelete={createButton}
+      />
     </section>
   );
 }

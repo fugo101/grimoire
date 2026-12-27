@@ -1,10 +1,12 @@
 import { useTranslations } from "next-intl";
 import { NavLink } from "@/components/nav-link";
+import { buttonVariants } from "@/components/ui/button";
 import { AppVersion } from "./app-version";
 import {
   FUNDING_SOURCE_COPY,
   PURPOSE_COPY,
 } from "@/features/dimensions/dimension-copy";
+import { cn } from "@/lib/utils";
 
 /**
  * Each tab's label is a catalog key. The two dimension tabs reuse the
@@ -28,19 +30,15 @@ const TABS = [
  * they share a tab rather than each taking a slot in the bottom bar next to
  * the two screens used daily.
  *
- * Three tabs now rather than two, and the Vietnamese for these dimensions is
- * longer than the word it replaces — "Link công khai" is shortened to "Link"
- * to buy the room back. The tabs are `flex-auto`, not `flex-1`: three equal
- * thirds of a 360px phone leave ~82px of text room each, and "Mục đích chi"
- * needs ~85px, so it wrapped onto two lines (seen at 360px under #138). Growing from content width instead, the long tab takes what
- * it needs and "Link" gives it up — all three fit one line at 360px.
+ * The tabs grow from their content (`flex-auto`) rather than taking a third
+ * each: equal thirds of a 360px phone leave "Mục đích chi" wrapping while
+ * "Link" has room to spare (#138). Under 15rem of width they stack.
  *
  * Built from plain nav links rather than the Tabs component on purpose.
  * Tabs is a tab-*panel* widget: it owns the selected value and pairs each
  * `role="tab"` with a `tabpanel` in the same document. These switch routes,
  * so the URL is the selected value and there is no panel — `<nav>` with
- * `aria-current="page"` is the honest markup, and it keeps the targets at
- * 44px instead of Tabs' 32px.
+ * `aria-current="page"` is the honest markup.
  *
  * No data to prefetch here, so unlike the pages below this is a plain
  * server component with no HydrationBoundary — it just composes markup
@@ -54,19 +52,20 @@ export default function ManageLayout({
 }) {
   const t = useTranslations();
   return (
-    <div className="mx-auto max-w-[62rem]">
-      <h1 className="book:text-left book:text-[1.75rem] text-center text-2xl">
-        {t("dashboard.manage.title")}
-      </h1>
+    // The container every screen under here lays itself out by.
+    <div className="@container/manage mx-auto max-w-[58rem]">
+      <h1 className="mx-inset mt-2 mb-3.5">{t("dashboard.manage.title")}</h1>
 
-      <nav aria-label={t("dashboard.manage.nav")} className="mt-3.5 mb-5">
-        <ul className="book:gap-7 flex border-b">
+      <nav aria-label={t("dashboard.manage.nav")} className="mb-3.5">
+        <ul className="flex flex-wrap gap-2 @max-[21rem]/manage:gap-1 @max-[15rem]/manage:grid">
           {TABS.map((tab) => (
-            <li key={tab.href} className="book:flex-none flex-auto">
+            <li key={tab.href} className="flex flex-auto">
               <NavLink
                 href={tab.href}
-                className="book:text-[0.9375rem] -mb-px flex min-h-11 items-center justify-center border-b-3 border-transparent px-1 pt-1 text-center text-sm font-semibold text-muted-foreground hover:bg-accent forced-colors:mb-0 forced-colors:border-[Canvas]"
-                activeClassName="border-brand font-extrabold text-brand forced-colors:border-[LinkText]"
+                className={cn(
+                  buttonVariants(),
+                  "w-full px-2 text-center @max-[21rem]/manage:px-1 @max-[21rem]/manage:text-[0.8125rem]"
+                )}
               >
                 {t(tab.label)}
               </NavLink>

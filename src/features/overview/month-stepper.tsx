@@ -13,6 +13,8 @@ import { useFormatters } from "@/hooks/use-formatters";
  * empty screen reads as a bug rather than as "the future has no spending yet".
  * The button stays focusable when that happens, so stepping back to today from
  * the keyboard does not drop focus.
+ *
+ * Where the three do not fit in a line, the month goes above the arrows.
  */
 export function MonthStepper({
   month,
@@ -24,39 +26,35 @@ export function MonthStepper({
   const t = useTranslations("common");
   const tNav = useTranslations("dashboard.nav");
   const { formatMonthLabel } = useFormatters();
-  const step =
-    "border-border data-disabled:cursor-default data-disabled:border-dashed data-disabled:text-muted-foreground data-disabled:hover:bg-transparent";
 
   return (
-    <div className="mx-auto flex max-w-84 items-center justify-between gap-2">
+    <div className="flex items-center justify-between gap-2 @max-[17rem]:flex-wrap">
       <Button
-        variant="outline"
         size="icon"
-        className={step}
+        className="@max-[17rem]:flex-auto print:hidden"
         aria-label={t("previousMonth")}
         title={t("previousMonth")}
         onClick={() => onChange(addMonths(month, -1))}
       >
-        <ChevronLeft className="size-5" />
+        <ChevronLeft aria-hidden />
       </Button>
       <h1
         aria-live="polite"
-        className="book:text-[1.375rem] text-center text-lg"
+        className="text-center text-[1.3125rem] desk:text-2xl @max-[20rem]:text-[1.125rem] @max-[17rem]:-order-1 @max-[17rem]:w-full"
       >
         <span className="sr-only">{tNav("overview")} </span>
         {formatMonthLabel(month)}
       </h1>
       <Button
-        variant="outline"
         size="icon"
-        className={step}
+        className="@max-[17rem]:flex-auto print:hidden"
         aria-label={t("nextMonth")}
         title={t("nextMonth")}
         disabled={month >= getCurrentMonth()}
         focusableWhenDisabled
         onClick={() => onChange(addMonths(month, 1))}
       >
-        <ChevronRight className="size-5" />
+        <ChevronRight aria-hidden />
       </Button>
     </div>
   );

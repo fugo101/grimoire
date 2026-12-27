@@ -12,7 +12,7 @@ export function AppVersion() {
   const version = getAppVersion();
   if (!version) return null;
   return (
-    <p className="before:border-foil after:border-foil mt-11 flex items-center justify-center gap-2 text-[0.8125rem] text-muted-foreground before:w-7 before:border-b after:w-7 after:border-b">
+    <p className="mx-inset my-4 text-small text-muted-foreground">
       {t("version", { version })}
     </p>
   );

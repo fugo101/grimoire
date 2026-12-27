@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
+import { useUnsavedGuard } from "@/components/responsive-modal";
 import { SaveBar } from "@/components/save-bar";
 import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
@@ -69,16 +70,29 @@ export function DimensionForm({
 
       await invalidateDimension(queryClient, copy);
       // Renaming closes its sheet, which still shows the name on the way out.
-      if (!defaultValues) form.reset({ name: "" });
+      // Adding stays on the page, ready for the next name.
+      if (!defaultValues) {
+        form.reset({ name: "" });
+        formRef.current?.querySelector("input")?.focus();
+      }
       toastSuccess(tCommon("saved"));
       onSuccess?.();
     },
   });
 
+  // Only the rename sheet has something to lose by closing.
+  useUnsavedGuard(
+    useStore(
+      form.store,
+      (state) =>
+        defaultValues !== undefined && state.values.name !== defaultValues.name
+    )
+  );
+
   return (
     <form
       ref={formRef}
-      className="space-y-4"
+      className={defaultValues ? "space-y-4" : undefined}
       onSubmit={(e) => {
         e.preventDefault();
         setServerError(null);
@@ -96,9 +110,13 @@ export function DimensionForm({
         )}
       </form.Field>
 
-      {serverError && !defaultValues && (
-        <p role="alert" className="text-sm font-semibold text-destructive">
-          {errorMessage(serverError)}
+      {/* Mounted while empty, so a screen reader hears the words arrive. */}
+      {!defaultValues && (
+        <p
+          role="alert"
+          className="font-semibold text-destructive not-empty:mt-2"
+        >
+          {serverError && errorMessage(serverError)}
         </p>
       )}
 
@@ -111,12 +129,7 @@ export function DimensionForm({
               </SubmitButton>
             </SaveBar>
           ) : (
-            <SubmitButton
-              size="lg"
-              variant="outline"
-              className="book:w-auto h-auto min-h-12 w-full border-brand py-2 text-[0.9375rem] whitespace-normal text-brand"
-              isLoading={isSubmitting}
-            >
+            <SubmitButton className="mt-3 w-full" isLoading={isSubmitting}>
               {!isSubmitting && <Plus />}
               {t("createLabel")}
             </SubmitButton>

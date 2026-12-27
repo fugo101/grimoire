@@ -185,6 +185,17 @@
   * {
     @apply border-border outline-ring;
   }
+  /* Clear of the edge, so a field in error keeps showing its red one. */
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* What is chosen has an outline of its own there, drawn inside. */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-offset: 2px !important;
+    }
+  }
   html {
     @apply font-sans;
     -webkit-tap-highlight-color: transparent;

@@ -6,19 +6,16 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Amount } from "@/components/amount";
 import { MonthComparison } from "@/components/month-comparison";
-import { MonthSeal } from "@/features/overview/month-seal";
+import { monthSoFar, useToday } from "@/features/overview/month-days";
+import { MonthRing } from "@/features/overview/month-ring";
 import { MonthStepper } from "@/features/overview/month-stepper";
 import { PurposeRanking } from "@/features/overview/purpose-ranking";
 import { SixMonths } from "@/features/overview/six-months";
 import { useDelayedPending } from "@/hooks/use-delayed-pending";
-import { markLookup } from "@/lib/purpose-marks";
-import {
-  overviewQueryOptions,
-  purposesQueryOptions,
-} from "@/lib/query-options";
+import { overviewQueryOptions } from "@/lib/query-options";
 import { cn } from "@/lib/utils";
 
-/** Past this many Purposes the ranking starts compact and goes last. */
+/** Past this many Purposes the ranking starts compact and outgrows the page. */
 const SHORT_RANKING = 6;
 
 export function OverviewView({ month }: { month: string }) {
@@ -27,20 +24,19 @@ export function OverviewView({ month }: { month: string }) {
   const [isPending, startTransition] = useTransition();
   const showPending = useDelayedPending(isPending);
   const { data } = useSuspenseQuery(overviewQueryOptions(month));
-  const { data: purposes } = useSuspenseQuery(purposesQueryOptions());
-  const markOf = markLookup(purposes);
+  const { days, until } = monthSoFar(month, useToday());
 
-  // Which way the last step went, for the seal to settle from that side. State
-  // set while rendering, React's way of keeping what the previous props were.
-  const [shown, setShown] = useState({ month, turnFrom: 0 });
-  if (shown.month !== month) {
-    setShown({ month, turnFrom: month < shown.month ? -18 : 18 });
-  }
+  // Whether the month has been stepped since the page opened, for the ring to
+  // settle then and not on arrival. State set while rendering, React's way of
+  // keeping what the previous props were.
+  const [shown, setShown] = useState({ month, stepped: false });
+  if (shown.month !== month) setShown({ month, stepped: true });
 
-  const daysElapsed = daysToCountFor(month);
-  const perDay = daysElapsed > 0 ? Math.round(data.total / daysElapsed) : 0;
-  const isLong = data.byPurpose.length > SHORT_RANKING;
-  const sixMonths = <SixMonths series={data.monthlySeries} />;
+  const perDay = Math.round(data.total / days);
+  const ranks = data.byPurpose.length;
+  const isLong = ranks > SHORT_RANKING;
+  // Enough lines beside it that the ring's group can fill their height.
+  const fills = ranks >= 4 && !isLong;
 
   // Non-shallow: App Router has no shallow-routing primitive that also
   // re-renders the server tree, so a real `router.push` is what reconstructs
@@ -55,61 +51,73 @@ export function OverviewView({ month }: { month: string }) {
     <div
       aria-busy={showPending}
       className={cn(
-        "book:grid book:grid-cols-[44%_51%] items-start justify-between transition-opacity",
+        "grid items-start gap-gap transition-opacity desk:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] desk:gap-6",
         showPending && "opacity-60"
       )}
     >
-      {/* Stays in view beside a long ranking, where the window has the height
-          to show all of it. */}
-      <div className="book:[@media(min-height:46rem)]:sticky book:[@media(min-height:46rem)]:top-4">
-        <MonthStepper month={month} onChange={navigateToMonth} />
-        <MonthSeal
-          key={month}
-          month={month}
-          total={data.total}
-          count={data.count}
-          items={data.byPurpose}
-          markOf={markOf}
-          turnFrom={shown.turnFrom}
-        />
-        <MonthComparison
-          total={data.total}
-          previousTotal={data.previousTotal}
-          noneLastMonth={t("total.noneLastMonth")}
-          className="book:text-[0.9375rem] text-sm"
-        />
-        <p className="book:text-[0.9375rem] mt-1.5 flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-muted-foreground">
-          {t("perDay")}
-          <Amount value={perDay} className="text-foreground" />
-        </p>
-        {isLong && sixMonths}
+      {/* The negative `top` lets a column taller than the window scroll to
+          its end before it stays. */}
+      <div
+        className={cn(
+          "flex flex-col gap-gap desk:gap-6",
+          fills && "desk:max-h-[49rem] desk:self-stretch",
+          isLong && "desk:sticky desk:top-[min(1rem,100dvh-59rem)]"
+        )}
+      >
+        <section
+          className={cn("@container flex flex-col panel", fills && "grow")}
+        >
+          <MonthStepper month={month} onChange={navigateToMonth} />
+          <div className="my-auto py-3 desk:py-4">
+            <MonthRing
+              month={month}
+              until={until}
+              total={data.total}
+              count={data.count}
+              items={data.byPurpose}
+              settle={shown.stepped}
+              className={cn(
+                "max-w-87",
+                isLong ? "desk:max-w-104" : "desk:max-w-112"
+              )}
+            />
+          </div>
+          {data.total === 0 && (
+            <p className="mb-3 text-center text-small">{t("empty")}</p>
+          )}
+          <MonthComparison
+            month={month}
+            total={data.total}
+            previousTotal={data.previousTotal}
+            className="text-[0.9375rem] desk:text-base"
+          />
+          <p className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-[0.9375rem] desk:text-base">
+            {t("perDay")}
+            <Amount value={perDay} className="ml-auto font-semibold" />
+          </p>
+        </section>
+        {/* A long ranking leaves room under the ring on a wide screen. The
+            copy after the ranking is the one a phone shows, in its order. */}
+        {isLong && (
+          <SixMonths series={data.monthlySeries} className="max-desk:hidden" />
+        )}
       </div>
 
-      <div>
-        <PurposeRanking
-          key={month}
-          month={month}
-          items={data.byPurpose}
-          total={data.total}
-          markOf={markOf}
-          openFirst={!isLong}
+      <div className="flex flex-col gap-gap desk:gap-6">
+        {ranks > 0 && (
+          <PurposeRanking
+            key={month}
+            month={month}
+            items={data.byPurpose}
+            total={data.total}
+            openFirst={!isLong}
+          />
+        )}
+        <SixMonths
+          series={data.monthlySeries}
+          className={cn(isLong && "desk:hidden")}
         />
-        {!isLong && sixMonths}
       </div>
     </div>
   );
-}
-
-/**
- * Days to divide by for the daily average.
- *
- * For a past month that is the whole month; for the current one it is only
- * the days that have happened. Dividing this month's spending by 31 on the
- * 3rd would report an average that is wrong by an order of magnitude.
- */
-function daysToCountFor(month: string, now = new Date()): number {
-  const [year, mon] = month.split("-").map(Number);
-  const daysInMonth = new Date(year, mon, 0).getDate();
-  const isCurrent = now.getFullYear() === year && now.getMonth() + 1 === mon;
-  return isCurrent ? now.getDate() : daysInMonth;
 }

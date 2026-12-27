@@ -46,12 +46,13 @@ export function addMonths(month: string, delta: number): string {
  *
  * Negative amounts render as −1.234 ₫ with a real minus sign rather than a
  * hyphen, so they line up with digits instead of sitting half a pixel high.
+ * The space before the ₫ never breaks, so running text cannot split an amount.
  */
 export function formatVND(amount: number, locale: string): string {
   const value = Number(amount);
-  if (!Number.isFinite(value)) return "0 ₫";
+  if (!Number.isFinite(value)) return "0\u00a0₫";
   const sign = value < 0 ? "−" : "";
-  return `${sign}${grouping(locale).format(Math.abs(value))} ₫`;
+  return `${sign}${grouping(locale).format(Math.abs(value))}\u00a0₫`;
 }
 
 /**

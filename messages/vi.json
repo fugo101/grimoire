@@ -116,7 +116,8 @@
     },
     "breakdown": {
       "title": "Chi nhiều nhất cho gì?",
-      "split": "Nguồn tiền, {name}"
+      "split": "Nguồn tiền, {name}",
+      "sources": "Nguồn tiền"
     },
     "trend": {
       "title": "6 tháng gần đây"
@@ -129,6 +130,7 @@
     "add": "Thêm giao dịch",
     "editTitle": "Sửa giao dịch",
     "deleteTitle": "Xoá giao dịch",
+    "deleted": "Đã xoá giao dịch",
     "deleteAmount": "Xoá khoản {amount}? Không thể hoàn tác.",
     "deleteAmountWithNote": "Xoá khoản {amount} — {note}? Không thể hoàn tác.",
     "emptyTitle": "Chưa có giao dịch",
@@ -168,7 +170,7 @@
       "range": "{start} – {end}"
     },
     "noMatch": "Không có giao dịch phù hợp",
-    "openRecord": "Sửa, Xoá, {name}, {amount}",
+    "openRecord": "Sửa, Xoá",
     "filter": {
       "label": "{label}, {value}",
       "from": "Từ",
@@ -200,9 +202,11 @@
       "disabled": "Đã tắt",
       "copy": "Sao chép",
       "copied": "Đã chép",
-      "copyItem": "Sao chép link {name}",
+      "copyItem": "Sao chép, {name}",
+      "copiedItem": "Đã chép, {name}",
       "openShort": "Mở",
-      "open": "Mở {name} trong tab mới",
+      "open": "Mở, {name}, trong tab mới",
+      "toggleItem": "{state}, {name}",
       "more": "Tuỳ chọn khác cho {name}",
       "rotate": "Đổi mã link",
       "rotateConfirm": "Mã mới sẽ được tạo tự động. Link cũ sẽ không còn hoạt động. Bạn có chắc chắn?",
@@ -218,6 +222,11 @@
     "transactionsHeading": "Từng khoản chi",
     "showAllTime": "Xem tất cả thời gian",
     "onlyThisMonth": "Chỉ xem tháng {month}",
+    "period": {
+      "range": "{from} – {to}",
+      "since": "Từ {month}",
+      "until": "Đến {month}"
+    },
     "total": {
       "label": "Tổng chi",
       "labelUntil": "Tổng chi đến {day}",
@@ -238,7 +247,7 @@
       "reload": "Tải lại trang"
     },
     "filter": {
-      "applied": "{label} · {value}",
+      "applied": "{label} · <mark></mark>{value}",
       "clear": "Xoá bộ lọc"
     },
     "empty": "Chưa có khoản chi nào",

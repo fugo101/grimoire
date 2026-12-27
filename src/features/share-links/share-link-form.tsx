@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUnsavedGuard } from "@/components/responsive-modal";
 import { SaveBar } from "@/components/save-bar";
 import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
@@ -13,7 +14,7 @@ import { createShareLink, updateShareLink } from "@/server/share-links.actions";
 import { shareLinkSchema, type ShareLinkFormValues } from "@/lib/schemas";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { toastSuccess } from "@/lib/toast";
-import type { PurposeListItem } from "@/lib/types";
+import type { DimensionOption } from "@/lib/types";
 
 interface ShareLinkFormDefaults {
   id: string;
@@ -22,12 +23,38 @@ interface ShareLinkFormDefaults {
   purposeIds: string[];
 }
 
+/** Ticking a Purpose off and on again is no edit, whatever order it leaves. */
+export function isLinkEdited(
+  value: ShareLinkFormValues,
+  initial: ShareLinkFormValues
+): boolean {
+  return (
+    value.name !== initial.name ||
+    value.code !== initial.code ||
+    value.purposeIds.length !== initial.purposeIds.length ||
+    value.purposeIds.some((id) => !initial.purposeIds.includes(id))
+  );
+}
+
+/**
+ * A refusal that is about one field belongs at that field; any other is said
+ * by the save bar.
+ */
+export function placeRefusal(error: ActionError | null): {
+  code: ActionError | null;
+  bar: ActionError | null;
+} {
+  return error?.key === "errors.shareLinks.codeTaken"
+    ? { code: error, bar: null }
+    : { code: null, bar: error };
+}
+
 export function ShareLinkForm({
   purposes,
   defaultValues,
   onSuccess,
 }: {
-  purposes: PurposeListItem[];
+  purposes: DimensionOption[];
   defaultValues?: ShareLinkFormDefaults;
   onSuccess?: () => void;
 }) {
@@ -55,6 +82,9 @@ export function ShareLinkForm({
 
       if (!result.success) {
         setServerError(result.error ?? null);
+        if (placeRefusal(result.error ?? null).code) {
+          focusFirstInvalid(formRef.current);
+        }
         return;
       }
 
@@ -63,6 +93,11 @@ export function ShareLinkForm({
       onSuccess?.();
     },
   });
+
+  useUnsavedGuard(
+    useStore(form.store, (state) => isLinkEdited(state.values, initialValues))
+  );
+  const refusal = placeRefusal(serverError);
 
   return (
     <form
@@ -87,7 +122,23 @@ export function ShareLinkForm({
       <form.Field name="code">
         {(field) => (
           <TextField
-            field={field}
+            field={{
+              name: field.name,
+              state: {
+                value: field.state.value,
+                meta: {
+                  errors: refusal.code
+                    ? [{ message: refusal.code.key }]
+                    : field.state.meta.errors,
+                },
+              },
+              handleBlur: field.handleBlur,
+              handleChange: (value) => {
+                // The refusal was of the code as it stood.
+                if (refusal.code) setServerError(null);
+                field.handleChange(value);
+              },
+            }}
             label={t("shareLinks.form.code")}
             placeholder={t("shareLinks.form.codePlaceholder")}
             autoComplete="off"
@@ -123,7 +174,7 @@ export function ShareLinkForm({
 
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) => (
-          <SaveBar error={serverError && errorMessage(serverError)}>
+          <SaveBar error={refusal.bar && errorMessage(refusal.bar)}>
             <SubmitButton isLoading={isSubmitting}>
               {defaultValues ? t("common.update") : t("shareLinks.form.create")}
             </SubmitButton>

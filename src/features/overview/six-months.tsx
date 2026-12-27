@@ -1,5 +1,8 @@
+import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { Amount } from "@/components/amount";
+import { Meter } from "@/components/meter";
+import { useFormatters } from "@/hooks/use-formatters";
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,50 +14,42 @@ import { cn } from "@/lib/utils";
  */
 export function SixMonths({
   series,
+  className,
 }: {
   series: { month: string; total: number }[];
+  className?: string;
 }) {
   const t = useTranslations("overview.trend");
+  const { formatMonth } = useFormatters();
+  const headingId = useId();
   const peak = Math.max(...series.map((point) => point.total), 1);
+
   return (
-    <section className="@container mt-6.5 border-t-3 border-double pt-2.5">
-      <h2 className="book:mb-1 book:text-xl flex min-h-11 items-center text-[1.1875rem]">
-        {t("title")}
-      </h2>
-      <ul className="grid grid-cols-[max-content_1fr_max-content] items-center gap-x-4 text-sm text-muted-foreground @max-[26rem]:gap-x-2.5 @max-[17rem]:grid-cols-[auto_1fr] @max-[17rem]:text-xs">
-        {series.map(({ month, total }, i) => {
-          const current = i === series.length - 1;
-          const [year, mon] = month.split("-");
-          return (
-            <li
-              key={month}
-              className={cn("contents", current && "font-bold text-brand")}
-            >
-              <span>{`${mon}/${year}`}</span>
-              <span
-                aria-hidden
-                className="flex h-8 items-center border-l border-muted-foreground @max-[17rem]:order-1 @max-[17rem]:col-span-2 @max-[17rem]:h-5"
-              >
-                <span
-                  className={cn(
-                    "rounded-r-[0.1rem]",
-                    current
-                      ? "h-3 bg-brand forced-colors:bg-[Highlight]"
-                      : "h-2 bg-bar forced-colors:bg-[CanvasText]"
-                  )}
-                  style={{ width: `${(100 * total) / peak}%` }}
-                />
-              </span>
-              <Amount
-                value={total}
-                className={cn(
-                  "justify-self-end text-[0.9375rem] @max-[26rem]:text-sm @max-[17rem]:text-xs",
-                  current ? "font-bold" : "text-foreground"
-                )}
-              />
-            </li>
-          );
-        })}
+    <section
+      aria-labelledby={headingId}
+      className={cn("@container panel", className)}
+    >
+      <h2 id={headingId}>{t("title")}</h2>
+      <ul className="mt-3 grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-2.5 gap-y-2.5 text-small desk:gap-y-2 desk:text-base @max-[17rem]:gap-y-3.5">
+        {series.map(({ month, total }, i) => (
+          <li
+            key={month}
+            className={cn(
+              "col-span-3 grid grid-cols-subgrid items-center gap-y-1 @max-[17rem]:flex @max-[17rem]:flex-wrap",
+              i === series.length - 1 && "font-[650]"
+            )}
+          >
+            <span>{formatMonth(month)}</span>
+            <Meter
+              ratio={total / peak}
+              className="@max-[17rem]:order-1 @max-[17rem]:w-full"
+            />
+            <Amount
+              value={total}
+              className="justify-self-end @max-[17rem]:ml-auto @max-[17rem]:text-[min(1em,10.4cqi)]"
+            />
+          </li>
+        ))}
       </ul>
     </section>
   );

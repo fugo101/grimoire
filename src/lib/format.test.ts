@@ -17,20 +17,20 @@ import {
  */
 describe("formatVND", () => {
   it("groups with dots and suffixes ₫ in Vietnamese", () => {
-    expect(formatVND(1_234_567, "vi")).toBe("1.234.567 ₫");
-    expect(formatVND(0, "vi")).toBe("0 ₫");
+    expect(formatVND(1_234_567, "vi")).toBe("1.234.567\u00a0₫");
+    expect(formatVND(0, "vi")).toBe("0\u00a0₫");
   });
 
   it("uses a real minus sign, not a hyphen", () => {
-    expect(formatVND(-1_234, "vi")).toBe("−1.234 ₫");
+    expect(formatVND(-1_234, "vi")).toBe("−1.234\u00a0₫");
   });
 
   it("falls back to zero for a non-finite amount", () => {
-    expect(formatVND(Number.NaN, "vi")).toBe("0 ₫");
+    expect(formatVND(Number.NaN, "vi")).toBe("0\u00a0₫");
   });
 
   it("changes only the grouping with the locale, never the currency", () => {
-    expect(formatVND(1_234_567, "en")).toBe("1,234,567 ₫");
+    expect(formatVND(1_234_567, "en")).toBe("1,234,567\u00a0₫");
   });
 });
 

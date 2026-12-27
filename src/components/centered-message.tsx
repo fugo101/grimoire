@@ -16,7 +16,7 @@ export function CenteredMessage({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="px-gutter">
+    <div className="px-gutter in-data-reader:px-0">
       <div className="mx-auto my-[clamp(1rem,10vh,7rem)] max-w-[32rem] panel wrap-anywhere">
         <h1>{title}</h1>
         <p className="mt-3 text-muted-foreground">{text}</p>

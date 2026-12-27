@@ -4,16 +4,9 @@ import { useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Amount } from "@/components/amount";
-import { Ornament } from "@/components/ornament";
+import { HeadlineAmount } from "@/components/amount";
+import { EmptyNote } from "@/components/empty-note";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Ledger } from "@/features/transactions/ledger";
 import { PeriodChart } from "@/features/transactions/period-chart";
 import { TransactionFilters } from "@/features/transactions/transaction-filters";
@@ -60,36 +53,34 @@ export function TransactionsView({
     });
   }
 
+  const isNarrowed = Boolean(search.purpose || search.fundingSource);
+
   return (
     <div
       aria-busy={showPending}
-      className={cn("transition-opacity", showPending && "opacity-60")}
+      className={cn(
+        "flex flex-col gap-gap transition-opacity",
+        showPending && "opacity-60"
+      )}
     >
-      <div className="book:grid book:grid-cols-[48%_49%] book:items-start book:justify-between book:gap-y-4 spread:grid-cols-[45%_50%]">
-        <div className="book:text-left @container text-center">
-          <h1 className="book:mb-3 book:text-[1.75rem] mb-1.5 text-2xl">
-            {t("title")}
-          </h1>
-          <div aria-live="polite">
-            <p className="book:text-[0.9375rem] inline-flex items-center gap-2.5 text-sm text-muted-foreground">
-              {t("total")}
-              <Ornament className="max-book:hidden h-4 w-13 text-brand" />
-            </p>
-            <Amount
-              value={total}
-              className={cn(
-                "block leading-[1.32] font-semibold tracking-[-0.038em] text-brand",
-                total >= 1e9
-                  ? "book:text-[min(2.375rem,11cqi)] text-[min(2.75rem,10.5cqi)]"
-                  : total >= 1e8
-                    ? "book:text-[min(2.5rem,12cqi)] text-[min(3rem,11.5cqi)]"
-                    : "book:text-[min(2.75rem,13cqi)] text-[min(3rem,11.5cqi)]"
-              )}
-            />
+      <div
+        className={cn(
+          "grid grid-cols-[minmax(0,1fr)] gap-gap",
+          transactions.length > 0 && "desk:grid-cols-2"
+        )}
+      >
+        <div className="@container flex flex-col justify-between gap-3 panel">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="text-[1.375rem] desk:text-[1.625rem]">
+              {t("title")}
+            </h1>
+            <div aria-live="polite" className="ml-auto text-right">
+              <p className="text-small text-muted-foreground">
+                {t(isNarrowed ? "totalFiltered" : "total")}
+              </p>
+              <HeadlineAmount value={total} scale="ledger" />
+            </div>
           </div>
-        </div>
-
-        <div className="book:col-start-1 book:m-0 mt-4 mb-1.5">
           <TransactionFilters
             search={search}
             purposes={purposes}
@@ -100,36 +91,30 @@ export function TransactionsView({
           />
         </div>
 
-        <div className="book:col-start-2 book:row-span-2 book:row-start-1 book:self-end">
+        {transactions.length > 0 && (
           <PeriodChart
+            title={t("chart.shortTitle")}
             transactions={transactions}
             fromMonth={search.fromMonth}
             toMonth={search.toMonth}
             firstMonth={firstMonth}
             today={today}
           />
-        </div>
+        )}
       </div>
 
-      {transactions.length > 0 ? (
-        <Ledger
-          transactions={transactions}
-          purposes={purposes}
-          fundingSources={fundingSources}
-        />
-      ) : (
-        <Empty className="book:mt-4.5 mt-3.5 rounded-none border-t border-solid py-8">
-          <EmptyHeader>
-            <EmptyTitle>{t(firstMonth ? "noMatch" : "emptyTitle")}</EmptyTitle>
-            {!firstMonth && (
-              <EmptyDescription>{t("emptyDescription")}</EmptyDescription>
-            )}
-          </EmptyHeader>
-          {firstMonth && (
-            <EmptyContent>
+      <Ledger
+        transactions={transactions}
+        purposes={purposes}
+        fundingSources={fundingSources}
+        fallbackFocus={rangeRef}
+        empty={
+          <EmptyNote
+            title={t(firstMonth ? "noMatch" : "emptyTitle")}
+            text={firstMonth ? undefined : t("emptyDescription")}
+          >
+            {firstMonth && (
               <Button
-                variant="link"
-                className="underline"
                 onClick={() => {
                   // This button goes away with the empty state it is in.
                   rangeRef.current?.focus();
@@ -138,10 +123,10 @@ export function TransactionsView({
               >
                 {t("clearFilter")}
               </Button>
-            </EmptyContent>
-          )}
-        </Empty>
-      )}
+            )}
+          </EmptyNote>
+        }
+      />
     </div>
   );
 }
