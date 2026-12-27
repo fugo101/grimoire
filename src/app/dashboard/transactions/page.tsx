@@ -1,11 +1,13 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import {
+  getFirstMonth,
   getFundingSources,
   getPurposes,
   getTransactions,
 } from "@/lib/db/queries";
 import { getQueryClient } from "@/lib/query-client";
 import {
+  firstMonthQueryOptions,
   fundingSourcesQueryOptions,
   purposesQueryOptions,
   transactionsQueryOptions,
@@ -24,11 +26,13 @@ export default async function TransactionsPage({
   const queryClient = getQueryClient();
   // Direct db.queries.ts calls, not `/api/*` fetches — see the plan's
   // self-fetch note in src/lib/query-options.ts's header comment.
-  const [purposes, fundingSources, transactions] = await Promise.all([
-    getPurposes(),
-    getFundingSources(),
-    getTransactions(search),
-  ]);
+  const [purposes, fundingSources, transactions, firstMonth] =
+    await Promise.all([
+      getPurposes(),
+      getFundingSources(),
+      getTransactions(search),
+      getFirstMonth(),
+    ]);
   queryClient.setQueryData(purposesQueryOptions().queryKey, purposes);
   queryClient.setQueryData(
     fundingSourcesQueryOptions().queryKey,
@@ -38,6 +42,7 @@ export default async function TransactionsPage({
     transactionsQueryOptions(search).queryKey,
     transactions
   );
+  queryClient.setQueryData(firstMonthQueryOptions().queryKey, firstMonth);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

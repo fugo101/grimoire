@@ -4,9 +4,9 @@
       "monthLabel": "Tháng {month} / {year}",
       "today": "Hôm nay",
       "yesterday": "Hôm qua",
-      "shortMonth": "Th.{month}",
       "shortMonthYear": "Th.{month}/{year}",
-      "week": "T{week}"
+      "week": "T{week}",
+      "billion": "{value} tỷ"
     },
     "all": "Tất cả",
     "allTime": "Tất cả thời gian",
@@ -56,7 +56,8 @@
       "lastYear": "Năm trước",
       "last6Months": "6 tháng gần đây",
       "last12Months": "12 tháng gần đây"
-    }
+    },
+    "apply": "Áp dụng"
   },
   "app": {
     "metadata": {
@@ -122,22 +123,19 @@
   },
   "transactions": {
     "title": "Giao dịch",
-    "total": "Tổng cộng: {amount}",
+    "total": "Tổng cộng",
     "add": "Thêm giao dịch",
     "editTitle": "Sửa giao dịch",
     "deleteTitle": "Xoá giao dịch",
-    "deleteConfirm": "Bạn có chắc chắn muốn xoá giao dịch này?",
     "deleteAmount": "Xoá khoản {amount}? Không thể hoàn tác.",
     "deleteAmountWithNote": "Xoá khoản {amount} — {note}? Không thể hoàn tác.",
     "deleteFailed": "Không xoá được giao dịch. Vui lòng thử lại.",
-    "unnamed": "giao dịch",
     "emptyTitle": "Chưa có giao dịch",
     "emptyDescription": "Hãy thêm khoản chi đầu tiên để bắt đầu theo dõi.",
     "clearFilter": "Xoá bộ lọc (hiện tất cả)",
     "columns": {
       "date": "Thời gian",
       "note": "Ghi chú",
-      "dimensions": "Mục đích / Nguồn",
       "amount": "Số tiền"
     },
     "form": {
@@ -158,8 +156,30 @@
         "week": "Tuần",
         "month": "Tháng",
         "year": "Năm"
-      }
-    }
+      },
+      "unit": "Khoảng thời gian",
+      "count": {
+        "day": "{count, number} ngày",
+        "week": "{count, number} tuần",
+        "month": "{count, number} tháng",
+        "year": "{count, number} năm"
+      },
+      "peak": "Cao nhất {period} <amount></amount>",
+      "peakLabel": "cao nhất {period}, {amount}",
+      "tooSmall": "Có chi dưới 2% mức cao nhất"
+    },
+    "noMatch": "Không có giao dịch phù hợp",
+    "openRecord": "Sửa, Xoá, {name}, {amount}",
+    "filter": {
+      "label": "{label}, {value}",
+      "from": "Từ",
+      "to": "Đến",
+      "since": "Từ {month}",
+      "until": "Đến {month}",
+      "range": "{from} – {to}",
+      "noBound": "—"
+    },
+    "sorted": "{column}, {direction, select, asc {tăng dần} other {giảm dần}}"
   },
   "shareLinks": {
     "createTitle": "Tạo link mới",

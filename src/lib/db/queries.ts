@@ -113,6 +113,17 @@ export async function getTransactions(filters?: TransactionFilterInput) {
 }
 
 /**
+ * The month of the oldest transaction, or `null` while there are none: where
+ * the ledger begins, whatever is being filtered.
+ */
+export async function getFirstMonth(): Promise<string | null> {
+  const [row] = await db
+    .select({ date: sql<string | null>`min(${transactions.date})` })
+    .from(transactions);
+  return row?.date?.slice(0, 7) ?? null;
+}
+
+/**
  * Monthly totals across an inclusive month range, as `{ month: "YYYY-MM" }`.
  *
  * Grouping on `substr(date, 1, 7)` works for the same reason the month filters

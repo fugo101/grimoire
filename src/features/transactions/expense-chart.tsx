@@ -13,26 +13,8 @@ import {
   type Granularity,
   groupTransactionsByGranularity,
 } from "@/lib/chart-utils";
-import { ExpenseChartCard } from "./expense-chart-card";
 
 type ChartTransactions = Array<{ amount: number; date: string }>;
-
-export function ExpenseChart({
-  transactions,
-}: {
-  transactions: ChartTransactions;
-}) {
-  return (
-    <ExpenseChartCard>
-      {(granularity) => (
-        <ExpenseChartPlot
-          transactions={transactions}
-          granularity={granularity}
-        />
-      )}
-    </ExpenseChartCard>
-  );
-}
 
 export function ExpenseChartPlot({
   transactions,

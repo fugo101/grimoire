@@ -56,6 +56,13 @@ export const transactionsQueryOptions = (search: TransactionSearch) =>
       fetchJson<TransactionRow[]>("/api/transactions", toSearchParams(search)),
   });
 
+/** Under the `transactions` prefix, so every mutation refreshes it as well. */
+export const firstMonthQueryOptions = () =>
+  queryOptions({
+    queryKey: ["transactions", "firstMonth"] as const,
+    queryFn: () => fetchJson<string | null>("/api/transactions/first-month"),
+  });
+
 /**
  * Keyed by month so stepping back and forth is instant after the first visit.
  * Transaction mutations invalidate the bare ["overview"] prefix, which clears
