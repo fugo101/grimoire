@@ -11,6 +11,7 @@ import { useErrorToast } from "@/hooks/use-error-toast";
 import type { ActionError } from "@/i18n/keys";
 import { PurposeMultiPicker } from "@/features/dimensions/dimension-picker";
 import { createShareLink, updateShareLink } from "@/server/share-links.actions";
+import { atMost } from "@/lib/at-most";
 import { shareLinkSchema, type ShareLinkFormValues } from "@/lib/schemas";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { toastSuccess } from "@/lib/toast";
@@ -64,6 +65,9 @@ export function ShareLinkForm({
   const errorMessage = useErrorMessage();
   const showErrorToast = useErrorToast();
   const formRef = useRef<HTMLFormElement>(null);
+  // Set once the entry is stored. The sheet still takes a moment to slide away
+  // with everything in it live, and a second press then must not store another.
+  const stored = useRef(false);
 
   const initialValues: ShareLinkFormValues = {
     name: defaultValues?.name ?? "",
@@ -88,7 +92,8 @@ export function ShareLinkForm({
         return;
       }
 
-      await queryClient.invalidateQueries({ queryKey: ["shareLinks"] });
+      stored.current = true;
+      await atMost(queryClient.invalidateQueries({ queryKey: ["shareLinks"] }));
       toastSuccess(t("common.saved"));
       onSuccess?.();
     },
@@ -106,7 +111,7 @@ export function ShareLinkForm({
       className="@container/form space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (form.state.isSubmitting) return;
+        if (form.state.isSubmitting || stored.current) return;
         setServerError(null);
         void form.handleSubmit().catch(() => showErrorToast());
       }}

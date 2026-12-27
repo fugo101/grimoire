@@ -16,6 +16,7 @@ import {
   createTransaction,
   updateTransaction,
 } from "@/server/transactions.actions";
+import { atMost } from "@/lib/at-most";
 import { transactionSchema } from "@/lib/schemas";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { formatTime } from "@/lib/format";
@@ -84,6 +85,9 @@ export function TransactionForm({
    */
   const amountRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  // Set once the entry is stored. The sheet still takes a moment to slide away
+  // with everything in it live, and a second press then must not store another.
+  const stored = useRef(false);
   useLayoutEffect(() => {
     if (!isEdit) amountRef.current?.focus({ preventScroll: true });
   }, [isEdit]);
@@ -130,7 +134,7 @@ export function TransactionForm({
         return;
       }
 
-      await invalidate();
+      await atMost(invalidate());
 
       if (keepOpen.current) {
         // Keep both dimensions and the time, clear what changes per entry,
@@ -145,6 +149,7 @@ export function TransactionForm({
         return;
       }
 
+      stored.current = true;
       toastSuccess(t("common.saved"));
       onSuccess?.();
     },
@@ -158,7 +163,7 @@ export function TransactionForm({
   const submit = (thenNext: boolean) => {
     // Enter in the note reaches here even while the button is unavailable, and
     // a second submit would store the payment twice.
-    if (form.state.isSubmitting) return;
+    if (form.state.isSubmitting || stored.current) return;
     keepOpen.current = thenNext;
     setServerError(null);
     setSavedOne(false);

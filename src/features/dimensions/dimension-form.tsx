@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { useErrorToast } from "@/hooks/use-error-toast";
+import { atMost } from "@/lib/at-most";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { toastSuccess } from "@/lib/toast";
 import type { ActionError } from "@/i18n/keys";
@@ -73,7 +74,7 @@ export function DimensionForm({
         return;
       }
 
-      await invalidateDimension(queryClient, copy);
+      await atMost(invalidateDimension(queryClient, copy));
       // Renaming closes its sheet, which still shows the name on the way out.
       // Adding stays on the page, ready for the next name.
       if (!defaultValues) {

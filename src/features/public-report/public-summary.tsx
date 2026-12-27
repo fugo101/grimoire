@@ -124,6 +124,13 @@ export function PublicSummary({
         {count > 0 && (
           <Link
             href={`#${PAYMENTS_ID}`}
+            // The router keeps Back right but does nothing the second time, nor
+            // does it bring the keyboard along.
+            onClick={() => {
+              const payments = document.getElementById(PAYMENTS_ID);
+              payments?.focus({ preventScroll: true });
+              payments?.scrollIntoView();
+            }}
             className={cn(buttonVariants(), "ml-auto px-[0.45rem]")}
           >
             {t("total.count", { count })}
