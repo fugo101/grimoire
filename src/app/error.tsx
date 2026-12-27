@@ -2,6 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { CenteredMessage } from "@/components/centered-message";
+import { HomeLink } from "@/components/home-link";
+import { Button } from "@/components/ui/button";
 import { useOffline } from "@/hooks/use-offline";
 
 /**
@@ -13,13 +15,14 @@ export default function Error({ reset }: { error: Error; reset: () => void }) {
   const t = useTranslations();
   const offline = useOffline();
   return (
-    <CenteredMessage title={t("app.error.title")}>
-      <span className="block">
-        {t(offline ? "common.toast.offline" : "app.error.description")}
-      </span>
-      <button type="button" onClick={reset} className="mt-2 text-sm underline">
+    <CenteredMessage
+      title={t("app.error.title")}
+      text={t(offline ? "common.toast.offline" : "app.error.description")}
+    >
+      <Button size="lg" onClick={reset}>
         {t("app.error.retry")}
-      </button>
+      </Button>
+      <HomeLink />
     </CenteredMessage>
   );
 }

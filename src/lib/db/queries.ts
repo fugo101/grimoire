@@ -156,10 +156,9 @@ export async function getTotalsByMonth(
 
 export type ShareLinkWithPurposes = ShareLink & {
   purposeIds: string[];
-  purposeNames: string[];
 };
 
-/** All share links with their selected Purpose ids and names, for management. */
+/** All share links with the ids of the Purposes they cover, for management. */
 export async function getShareLinks(): Promise<ShareLinkWithPurposes[]> {
   const links = await db
     .select()
@@ -170,19 +169,15 @@ export async function getShareLinks(): Promise<ShareLinkWithPurposes[]> {
     .select({
       shareLinkId: shareLinkPurposes.shareLinkId,
       purposeId: shareLinkPurposes.purposeId,
-      purposeName: purposes.name,
     })
-    .from(shareLinkPurposes)
-    .innerJoin(purposes, eq(shareLinkPurposes.purposeId, purposes.id));
+    .from(shareLinkPurposes);
 
-  return links.map((link) => {
-    const own = rows.filter((r) => r.shareLinkId === link.id);
-    return {
-      ...link,
-      purposeIds: own.map((r) => r.purposeId),
-      purposeNames: own.map((r) => r.purposeName),
-    };
-  });
+  return links.map((link) => ({
+    ...link,
+    purposeIds: rows
+      .filter((r) => r.shareLinkId === link.id)
+      .map((r) => r.purposeId),
+  }));
 }
 
 /** Enabled share link plus its Purpose ids, resolved from a public code. */

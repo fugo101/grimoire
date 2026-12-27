@@ -1,17 +1,14 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
-import { persistTheme, type ThemePreference } from "@/lib/theme";
-
-const OPTIONS: { value: ThemePreference; Icon: typeof Sun }[] = [
-  { value: "light", Icon: Sun },
-  { value: "dark", Icon: Moon },
-  { value: "system", Icon: Monitor },
-];
+import {
+  THEME_PREFERENCES,
+  persistTheme,
+  type ThemePreference,
+} from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
 /**
  * Three explicit states rather than a two-way switch, because "system" is the
@@ -30,41 +27,39 @@ const OPTIONS: { value: ThemePreference; Icon: typeof Sun }[] = [
  */
 export function ThemeToggle({
   themePreference,
-  buttonClassName,
+  className,
 }: {
   themePreference: ThemePreference;
-  buttonClassName?: string;
+  className?: string;
 }) {
   const t = useTranslations("common.theme");
   const [preference, setPreference] =
     useState<ThemePreference>(themePreference);
 
   return (
-    <ButtonGroup aria-label={t("label")}>
-      {OPTIONS.map(({ value, Icon }) => {
-        const active = preference === value;
-        const label = t(value);
-        return (
-          <Button
-            key={value}
-            type="button"
-            variant={active ? "secondary" : "ghost"}
-            size="icon"
-            className={buttonClassName}
-            // aria-pressed rather than aria-current: these are toggle buttons,
-            // and only one is pressed at a time.
-            aria-pressed={active}
-            aria-label={t("option", { name: label })}
-            title={label}
-            onClick={() => {
-              setPreference(value);
-              persistTheme(value);
-            }}
-          >
-            <Icon />
-          </Button>
-        );
-      })}
-    </ButtonGroup>
+    <div
+      role="group"
+      aria-label={t("label")}
+      className={cn("flex flex-wrap justify-center gap-1", className)}
+    >
+      {THEME_PREFERENCES.map((value) => (
+        <Button
+          key={value}
+          type="button"
+          variant="ghost"
+          size="lg"
+          // aria-pressed rather than aria-current: these are toggle buttons,
+          // and only one is pressed at a time.
+          aria-pressed={preference === value}
+          onClick={() => {
+            setPreference(value);
+            persistTheme(value);
+          }}
+          className="px-3.5 text-muted-foreground aria-pressed:bg-accent aria-pressed:font-bold aria-pressed:text-brand aria-pressed:underline aria-pressed:underline-offset-[0.2em]"
+        >
+          {t(value)}
+        </Button>
+      ))}
+    </div>
   );
 }

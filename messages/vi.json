@@ -11,6 +11,7 @@
     "all": "Tất cả",
     "allTime": "Tất cả thời gian",
     "save": "Lưu",
+    "saved": "Đã lưu",
     "update": "Cập nhật",
     "edit": "Sửa",
     "delete": "Xoá",
@@ -18,7 +19,6 @@
     "close": "Đóng",
     "editItem": "Sửa {name}",
     "deleteItem": "Xoá {name}",
-    "deleteFailed": "Không xoá được. Vui lòng thử lại.",
     "loading": "Đang tải",
     "loadingData": "Đang tải dữ liệu...",
     "previousMonth": "Tháng trước",
@@ -145,8 +145,7 @@
       "date": "Thời gian",
       "changeDate": "Đổi",
       "saveAndNext": "Lưu & nhập tiếp",
-      "savedTitle": "Đã lưu",
-      "savedDescription": "Nhập tiếp khoản kế tiếp."
+      "saved": "Đã lưu. Nhập tiếp khoản kế tiếp."
     },
     "chart": {
       "title": "Tổng chi theo thời gian",
@@ -198,6 +197,10 @@
       "emptyDescription": "Tạo link đầu tiên để chia sẻ báo cáo chi tiêu với người khác.",
       "enabled": "Đang bật",
       "disabled": "Đã tắt",
+      "copy": "Sao chép",
+      "copied": "Đã chép",
+      "copyItem": "Sao chép link {name}",
+      "openShort": "Mở",
       "open": "Mở {name} trong tab mới",
       "more": "Tuỳ chọn khác cho {name}",
       "rotate": "Đổi mã link",

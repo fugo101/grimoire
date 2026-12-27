@@ -81,6 +81,7 @@ export function TransactionRecord({
       open={openRow !== null}
       onOpenChange={(open) => !open && onClose()}
       title={isEditing ? t("transactions.editTitle") : amount}
+      kind={isEditing ? "form" : "plain"}
     >
       {isEditing ? (
         // The button that was pressed is gone, so focus moves into the form.

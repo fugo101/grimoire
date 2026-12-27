@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -65,13 +66,10 @@ export function ConfirmDialog({
     try {
       await onConfirm();
       setOpen(false);
-    } catch (err) {
-      // Previously a bare `finally`: a throwing onConfirm left the dialog open
-      // with no explanation and no sign anything had gone wrong.
-      const message = err instanceof Error ? err.message : undefined;
-      setError(
-        isOffline() ? t("toast.offline") : message || t("confirm.failed")
-      );
+    } catch {
+      // The error's own message is no use: a Server Action's arrives redacted
+      // and in English.
+      setError(isOffline() ? t("toast.offline") : t("confirm.failed"));
     } finally {
       setIsLoading(false);
     }
@@ -96,7 +94,7 @@ export function ConfirmDialog({
           )}
         </AlertDialogHeader>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm font-semibold text-destructive">
             {error}
           </p>
         )}
@@ -109,7 +107,7 @@ export function ConfirmDialog({
             onClick={handleConfirm}
             disabled={isLoading}
           >
-            {isLoading && <Spinner />}
+            {isLoading ? <Spinner /> : variant === "destructive" && <Trash2 />}
             {confirmLabel ?? t("delete")}
           </AlertDialogAction>
         </AlertDialogFooter>

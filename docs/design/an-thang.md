@@ -73,6 +73,16 @@ In forced colours use Canvas for paper cuts, CanvasText for bands, flowers and m
 - Time defaults to newest first. Sorting the same column reverses direction. Combine both independent filters and inclusive month bounds before summing. A selection applies directly. The date sheet supports open ends and resets, moving the opposite bound if crossed. Reflect the filters and the month in the URL; the order and the chart's unit belong to the screen. The ledger also sorts by Purpose and by Funding Source, as the table before it did, and the date sheet keeps its ready-made ranges.
 - Keep unstarted and filtered-empty ledgers distinct. The latter offers a clear action and returns focus to the range. Sáng and Tối override the system, Hệ thống removes the override. Keep the menu trigger quiet and separate Đăng xuất with a rule. Confirmation focuses Huỷ and fills Đăng xuất. Escape, backdrop and close restore focus, including after a redraw.
 
+## Forms, lists and notices
+
+- A field is a visible Manrope label over a ruled input. The rule turns to the action colour on focus and to the error colour with its message below. The amount is the largest thing in the form, in Literata.
+- Purpose and Funding Source are lists of rows, open in the form with nothing chosen for the user. A Purpose shows its flower in its own colour. A Funding Source never has a flower, so the two questions cannot be mistaken for each other.
+- One solid button commits. It stays at the foot of the sheet while the fields scroll under it, with the safe inset below. “Lưu & nhập tiếp” keeps the day, the Purpose and the Funding Source, and clears the note and the amount.
+- Mục đích, Nguồn tiền and Link chia sẻ are ruled lists under underlined tabs, each row with its actions spelled out in words. A share link shows its state in words beside the switch, the flowers it covers and its address with a copy button.
+- A removal is asked for in a sheet that names what goes, with a solid destructive button and focus on Huỷ. A refusal is explained in the same sheet.
+- Notices hang from the top edge, clear of the save bar and the navigation. An icon and words carry the meaning, the colour only repeats it.
+- Login is the cover of the book: the crest, the name and two fields. Missing, failed and offline pages share one layout: what happened, what to do, one way out.
+
 ## Charts and motion
 
 - Six horizontal bars share a left origin. Length is available width × total / largest of the six, or zero for an empty series. Print the exact figure beside each. The last month is thicker, bold and accented. Every prior month stays visible even when the last one dwarfs it.
