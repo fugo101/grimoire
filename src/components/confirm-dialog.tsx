@@ -15,7 +15,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { useErrorMessage } from "@/hooks/use-error-message";
 import { isOffline } from "@/hooks/use-offline";
+import type { ActionState } from "@/lib/types";
 
 /**
  * Works two ways.
@@ -46,9 +48,11 @@ export function ConfirmDialog({
   cancelLabel?: string;
   /** Not every confirmation is a deletion — rotating a share code is not. */
   variant?: React.ComponentProps<typeof AlertDialogAction>["variant"];
-  onConfirm: () => unknown | Promise<unknown>;
+  /** A refusal it returns, or a failure it throws, is said in the dialog. */
+  onConfirm: () => Promise<ActionState | void>;
 }) {
   const t = useTranslations("common");
+  const errorMessage = useErrorMessage();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : uncontrolledOpen;
@@ -64,8 +68,10 @@ export function ConfirmDialog({
     setIsLoading(true);
     setError(null);
     try {
-      await onConfirm();
-      setOpen(false);
+      const result = await onConfirm();
+      if (result && !result.success) {
+        setError(errorMessage(result.error) ?? t("confirm.failed"));
+      } else setOpen(false);
     } catch {
       // The error's own message is no use: a Server Action's arrives redacted
       // and in English.

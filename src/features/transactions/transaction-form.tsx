@@ -168,14 +168,14 @@ export function TransactionForm({
         submit(false);
       }}
     >
-      {savedOne && (
-        <p
-          role="status"
-          className="text-[0.9375rem] font-semibold text-muted-foreground"
-        >
-          {t("transactions.form.saved")}
-        </p>
-      )}
+      {/* Always there: a screen reader only announces a change to a region it
+          already knows. */}
+      <p
+        role="status"
+        className="text-[0.9375rem] font-semibold text-muted-foreground empty:mb-0"
+      >
+        {savedOne && t("transactions.form.saved")}
+      </p>
 
       <form.Field name="amount">
         {(field) => (
@@ -256,15 +256,9 @@ export function TransactionForm({
         }
       </form.Field>
 
-      {serverError && (
-        <p role="alert" className="text-sm font-semibold text-destructive">
-          {errorMessage(serverError)}
-        </p>
-      )}
-
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) => (
-          <SaveBar>
+          <SaveBar error={serverError && errorMessage(serverError)}>
             <SubmitButton isLoading={isSubmitting}>
               {isEdit ? t("common.update") : t("common.save")}
             </SubmitButton>

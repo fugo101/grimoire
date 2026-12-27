@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { FieldError } from "@/components/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,12 +28,15 @@ export function TextField({
   "id" | "name" | "value" | "onChange" | "onBlur"
 >) {
   const invalid = field.state.meta.errors.length > 0;
-  const errorId = `${field.name}-error`;
+  // Not the field's name: the same form can be on the page twice, once to
+  // create and once in a sheet to edit.
+  const id = useId();
+  const errorId = `${id}-error`;
   return (
     <div>
-      <Label htmlFor={field.name}>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       <Input
-        id={field.name}
+        id={id}
         name={field.name}
         value={field.state.value ?? ""}
         onBlur={field.handleBlur}

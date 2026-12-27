@@ -121,15 +121,9 @@ export function ShareLinkForm({
         </p>
       )}
 
-      {serverError && (
-        <p role="alert" className="text-sm font-semibold text-destructive">
-          {errorMessage(serverError)}
-        </p>
-      )}
-
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) => (
-          <SaveBar>
+          <SaveBar error={serverError && errorMessage(serverError)}>
             <SubmitButton isLoading={isSubmitting}>
               {defaultValues ? t("common.update") : t("shareLinks.form.create")}
             </SubmitButton>

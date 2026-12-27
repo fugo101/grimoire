@@ -15,8 +15,6 @@ import type {
   DimensionSchema,
 } from "@/features/dimensions/dimension-copy";
 import { PurposeFlower } from "@/features/dimensions/purpose-flower";
-import { useErrorMessage } from "@/hooks/use-error-message";
-import { useErrorToast } from "@/hooks/use-error-toast";
 import { useLast } from "@/hooks/use-last";
 import type { ActionState } from "@/lib/types";
 
@@ -52,17 +50,11 @@ export function DimensionList({
   const queryClient = useQueryClient();
   const t = useTranslations(copy.namespace);
   const tCommon = useTranslations("common");
-  const errorMessage = useErrorMessage();
-  const toastError = useErrorToast();
 
   const deleteEntry = useMutation({
     mutationFn: (id: string) => remove(id),
     onSuccess: async (result) => {
-      if (!result.success) {
-        toastError(errorMessage(result.error));
-        return;
-      }
-      await invalidateDimension(queryClient, copy);
+      if (result.success) await invalidateDimension(queryClient, copy);
     },
   });
 

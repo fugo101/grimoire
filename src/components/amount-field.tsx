@@ -1,11 +1,12 @@
-import { useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { FieldError } from "@/components/field-error";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 const GROUPING = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
 
-const countDigits = (text: string) => text.replace(/\D/g, "").length;
+const digitsIn = (text: string) => text.replace(/\D/g, "");
+const countDigits = (text: string) => digitsIn(text).length;
 
 /**
  * The amount: the one large figure of the form, grouped as it is typed.
@@ -18,7 +19,8 @@ const countDigits = (text: string) => text.replace(/\D/g, "").length;
  *
  * Regrouping rewrites the text under the caret, which browsers answer by
  * moving it to the end. Counting the digits behind it puts it back, so a digit
- * can be corrected in the middle of an amount.
+ * can be corrected in the middle of an amount. Deleting a dot deletes the digit
+ * beyond it, since regrouping would only put the dot back.
  */
 export function AmountField({
   field,
@@ -40,7 +42,7 @@ export function AmountField({
   const text = value ? GROUPING.format(value) : "";
   const digits = countDigits(text);
   const invalid = meta.errors.length > 0;
-  const errorId = `${field.name}-error`;
+  const errorId = useId();
 
   const digitsAfterCaret = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -73,10 +75,19 @@ export function AmountField({
           value={text}
           onChange={(e) => {
             const { value: typed, selectionStart } = e.target;
-            digitsAfterCaret.current = countDigits(
-              typed.slice(selectionStart ?? typed.length)
-            );
-            field.handleChange(Number(typed.replace(/\D/g, "")));
+            const caret = selectionStart ?? typed.length;
+            let before = digitsIn(typed.slice(0, caret));
+            let after = digitsIn(typed.slice(caret));
+            if (
+              typed.length < text.length &&
+              before + after === digitsIn(text)
+            ) {
+              const { inputType } = e.nativeEvent as InputEvent;
+              if (inputType === "deleteContentForward") after = after.slice(1);
+              else before = before.slice(0, -1);
+            }
+            digitsAfterCaret.current = after.length;
+            field.handleChange(Number(before + after));
           }}
           aria-invalid={invalid}
           aria-describedby={invalid ? errorId : undefined}

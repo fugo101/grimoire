@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Pencil, RefreshCw, Trash2 } from "lucide-react";
@@ -6,8 +5,8 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ResponsiveModal } from "@/components/responsive-modal";
 import { Button } from "@/components/ui/button";
 import { ShareLinkForm } from "@/features/share-links/share-link-form";
-import { useErrorMessage } from "@/hooks/use-error-message";
-import { useErrorToast } from "@/hooks/use-error-toast";
+import { useLast } from "@/hooks/use-last";
+import { useOpenState } from "@/hooks/use-open-state";
 import type { ShareLinkWithPurposes } from "@/lib/db/queries";
 import type { ActionState, PurposeListItem } from "@/lib/types";
 import {
@@ -29,27 +28,16 @@ export function ShareLinkRecord({
   onClose: () => void;
 }) {
   const t = useTranslations();
-  const [isEditing, setIsEditing] = useState(false);
-  // The last link opened, kept so the sheet still has its content while it
-  // slides away.
-  const [link, setLink] = useState(openLink);
-  if (openLink && openLink !== link) {
-    setLink(openLink);
-    setIsEditing(false);
-  }
+  const link = useLast(openLink);
+  const [isEditing, setIsEditing] = useOpenState(openLink !== null, false);
 
   const queryClient = useQueryClient();
-  const errorMessage = useErrorMessage();
-  const toastError = useErrorToast();
-  // A thrown failure is left to the question that asked: it stays open and
-  // says so.
+  // A failure is left to the question that asked: it stays open and says so.
+  // The list is refreshed first, or a dead address could still be copied.
   const onSuccess = async (result: ActionState) => {
-    if (!result.success) {
-      toastError(errorMessage(result.error));
-      return;
-    }
-    onClose();
+    if (!result.success) return;
     await queryClient.invalidateQueries({ queryKey: ["shareLinks"] });
+    onClose();
   };
   // Wrapped: a mutation passes its function a second argument, and a Server
   // Action would send that to the server too.

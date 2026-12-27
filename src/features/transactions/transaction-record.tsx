@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2 } from "lucide-react";
@@ -7,9 +6,9 @@ import { ResponsiveModal } from "@/components/responsive-modal";
 import { Button } from "@/components/ui/button";
 import { PurposeFlower } from "@/features/dimensions/purpose-flower";
 import { TransactionForm } from "@/features/transactions/transaction-form";
-import { useErrorMessage } from "@/hooks/use-error-message";
-import { useErrorToast } from "@/hooks/use-error-toast";
 import { useFormatters } from "@/hooks/use-formatters";
+import { useLast } from "@/hooks/use-last";
+import { useOpenState } from "@/hooks/use-open-state";
 import type { FundingSource } from "@/lib/db/schema";
 import { formatTime } from "@/lib/format";
 import { markLookup } from "@/lib/purpose-marks";
@@ -33,35 +32,19 @@ export function TransactionRecord({
 }) {
   const t = useTranslations();
   const { formatRelativeDay, formatVND } = useFormatters();
-  const [isEditing, setIsEditing] = useState(false);
-  // The last row opened, kept so the sheet still has its content while it
-  // slides away.
-  const [row, setRow] = useState(openRow);
-  if (openRow && openRow !== row) {
-    setRow(openRow);
-    setIsEditing(false);
-  }
+  const row = useLast(openRow);
+  const [isEditing, setIsEditing] = useOpenState(openRow !== null, false);
 
   const queryClient = useQueryClient();
-  const errorMessage = useErrorMessage();
-  const toastError = useErrorToast();
   const remove = useMutation({
     mutationFn: (id: string) => deleteTransaction(id),
     onSuccess: async (result) => {
-      if (!result.success) {
-        toastError(errorMessage(result.error));
-        return;
-      }
+      if (!result.success) return;
       onClose();
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["transactions"] }),
         queryClient.invalidateQueries({ queryKey: ["overview"] }),
       ]);
-    },
-    onError: () => {
-      // See the note in dimension-list.tsx: a thrown Server Action arrives
-      // redacted and in English, so it needs its own Vietnamese path.
-      toastError(t("transactions.deleteFailed"));
     },
   });
 
@@ -152,7 +135,7 @@ export function TransactionRecord({
                     })
                   : t("transactions.deleteAmount", { amount })
               }
-              onConfirm={() => remove.mutateAsync(row.id).catch(() => {})}
+              onConfirm={() => remove.mutateAsync(row.id)}
             />
           </div>
         </>

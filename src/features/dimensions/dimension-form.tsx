@@ -68,7 +68,8 @@ export function DimensionForm({
       }
 
       await invalidateDimension(queryClient, copy);
-      form.reset({ name: "" });
+      // Renaming closes its sheet, which still shows the name on the way out.
+      if (!defaultValues) form.reset({ name: "" });
       toastSuccess(tCommon("saved"));
       onSuccess?.();
     },
@@ -95,7 +96,7 @@ export function DimensionForm({
         )}
       </form.Field>
 
-      {serverError && (
+      {serverError && !defaultValues && (
         <p role="alert" className="text-sm font-semibold text-destructive">
           {errorMessage(serverError)}
         </p>
@@ -104,7 +105,7 @@ export function DimensionForm({
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) =>
           defaultValues ? (
-            <SaveBar>
+            <SaveBar error={serverError && errorMessage(serverError)}>
               <SubmitButton isLoading={isSubmitting}>
                 {tCommon("update")}
               </SubmitButton>

@@ -46,7 +46,6 @@
     },
     "theme": {
       "label": "Giao diện",
-      "option": "Giao diện: {name}",
       "light": "Sáng",
       "dark": "Tối",
       "system": "Hệ thống"
@@ -129,7 +128,6 @@
     "deleteTitle": "Xoá giao dịch",
     "deleteAmount": "Xoá khoản {amount}? Không thể hoàn tác.",
     "deleteAmountWithNote": "Xoá khoản {amount} — {note}? Không thể hoàn tác.",
-    "deleteFailed": "Không xoá được giao dịch. Vui lòng thử lại.",
     "emptyTitle": "Chưa có giao dịch",
     "emptyDescription": "Hãy thêm khoản chi đầu tiên để bắt đầu theo dõi.",
     "clearFilter": "Xoá bộ lọc (hiện tất cả)",
