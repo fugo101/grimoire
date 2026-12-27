@@ -55,6 +55,8 @@ export type OverviewData = {
   /** The month before `month`, for the comparison line. */
   previousTotal: number;
   count: number;
+  /** The day of the month's latest payment, which can be ahead of today. */
+  lastDay: string | null;
   /** Descending by Gross cost — what the money was spent on. */
   byPurpose: PurposeTotal[];
   /** Exactly 6 entries (see `overview.queries.ts`), zero-filled, oldest first. */

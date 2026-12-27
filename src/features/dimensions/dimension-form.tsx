@@ -18,6 +18,10 @@ import type {
   DimensionSchema,
 } from "@/features/dimensions/dimension-copy";
 
+function isNameTaken(error: ActionError | null | undefined): boolean {
+  return error?.key.endsWith(".errors.nameTaken") ?? false;
+}
+
 /**
  * Create or rename one entry of either dimension.
  *
@@ -65,6 +69,7 @@ export function DimensionForm({
 
       if (!result.success) {
         setServerError(result.error ?? null);
+        if (isNameTaken(result.error)) focusFirstInvalid(formRef.current);
         return;
       }
 
@@ -86,8 +91,12 @@ export function DimensionForm({
       form.store,
       (state) =>
         defaultValues !== undefined && state.values.name !== defaultValues.name
-    )
+    ),
+    useStore(form.store, (state) => state.isSubmitting)
   );
+  // A name in use is said at the name, anything else under the form.
+  const taken = isNameTaken(serverError) ? serverError : null;
+  const refused = taken ? null : serverError;
 
   return (
     <form
@@ -95,6 +104,7 @@ export function DimensionForm({
       className={defaultValues ? "space-y-4" : undefined}
       onSubmit={(e) => {
         e.preventDefault();
+        if (form.state.isSubmitting) return;
         setServerError(null);
         void form.handleSubmit().catch(() => showErrorToast());
       }}
@@ -103,6 +113,8 @@ export function DimensionForm({
         {(field) => (
           <TextField
             field={field}
+            refusal={taken}
+            onRefusalStale={() => setServerError(null)}
             label={t("nameLabel")}
             placeholder={t("question")}
             autoComplete="off"
@@ -116,14 +128,14 @@ export function DimensionForm({
           role="alert"
           className="font-semibold text-destructive not-empty:mt-2"
         >
-          {serverError && errorMessage(serverError)}
+          {refused && errorMessage(refused)}
         </p>
       )}
 
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) =>
           defaultValues ? (
-            <SaveBar error={serverError && errorMessage(serverError)}>
+            <SaveBar error={refused && errorMessage(refused)}>
               <SubmitButton isLoading={isSubmitting}>
                 {tCommon("update")}
               </SubmitButton>

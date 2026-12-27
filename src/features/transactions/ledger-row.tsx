@@ -29,10 +29,13 @@ const LONG_NAMES = 29;
  */
 export function LedgerRow({
   row,
+  today,
   sameDay,
   onOpen,
 }: {
   row: TransactionTableRow;
+  /** `YYYY-MM-DD`, the same on the server and in the first render here. */
+  today: string;
   /** The row above is of the same day, so this one need not show it again. */
   sameDay: boolean;
   onOpen: () => void;
@@ -49,10 +52,9 @@ export function LedgerRow({
       aria-haspopup="dialog"
       onClick={onOpen}
       className={cn(
-        // The margins keep a row scrolled to clear of the phone's bottom bar.
         // Wider than its column by its padding, so that a focus outline or a
         // hover wash does not touch the words.
-        "-mx-1.5 flex w-[calc(100%+0.75rem)] scroll-mt-4 scroll-mb-28 flex-wrap items-start gap-x-3 gap-y-0.5 px-1.5 py-3 text-left -outline-offset-2 hover:bg-accent desk:scroll-mb-4",
+        "-mx-1.5 flex w-[calc(100%+0.75rem)] scroll-my-4 flex-wrap items-start gap-x-3 gap-y-0.5 px-1.5 py-3 text-left wrap-anywhere -outline-offset-2 hover:bg-accent",
         LEDGER_GRID,
         "@min-[43rem]:items-center"
       )}
@@ -67,11 +69,7 @@ export function LedgerRow({
       </span>
       <Amount
         value={row.amount}
-        className={cn(
-          "ml-auto font-[675] @min-[43rem]:col-start-5 @min-[43rem]:row-start-1 @min-[43rem]:justify-self-end",
-          // Ten digits and more outgrow a narrow phone at large text sizes.
-          row.amount >= 1e9 && "text-[length:min(1rem,9cqi)]"
-        )}
+        className="ml-auto font-[675] @min-[43rem]:col-start-5 @min-[43rem]:row-start-1 @min-[43rem]:justify-self-end"
       />
 
       <span
@@ -91,7 +89,7 @@ export function LedgerRow({
             className="flex flex-wrap gap-x-1.5 @min-[43rem]:col-start-1 @min-[43rem]:row-start-1 @min-[43rem]:justify-between"
           >
             <span className={cn(sameDay && "sr-only")}>
-              {formatRelativeDay(row.date)}
+              {formatRelativeDay(row.date, new Date(`${today}T00:00`))}
             </span>{" "}
             <span className="@min-[43rem]:ml-auto">{formatTime(row.date)}</span>
           </time>

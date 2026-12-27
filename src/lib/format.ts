@@ -76,6 +76,13 @@ export function formatShare(
   return write(percent, percent < 1 || percent > 98 ? 2 : fine ? 1 : 0);
 }
 
+/** The day of the latest of some payments, as `YYYY-MM-DD`. */
+export function latestDay(rows: readonly { date: string }[]): string | null {
+  let latest: string | null = null;
+  for (const { date } of rows) if (!latest || date > latest) latest = date;
+  return latest && latest.slice(0, 10);
+}
+
 /** `2026-12` as `12/2026`, wherever a month is a label and not a heading. */
 export function formatMonth(month: string): string {
   return month.split("-").reverse().join("/");

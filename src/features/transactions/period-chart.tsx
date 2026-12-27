@@ -210,7 +210,12 @@ export function PeriodChart({
               return pickedLine.current ?? true;
             }}
           >
-            <ul>
+            {/* Focusable, or Safari's keyboard has no way to scroll it. */}
+            <ul
+              tabIndex={0}
+              aria-label={title}
+              className="rounded-lg -outline-offset-2"
+            >
               {periods.map((period, i) => (
                 <li
                   key={period.key}

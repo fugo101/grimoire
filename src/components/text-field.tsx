@@ -1,4 +1,5 @@
 import { useId } from "react";
+import type { ActionError } from "@/i18n/keys";
 import { FieldError } from "@/components/field-error";
 import { FIELD, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,18 +21,29 @@ type TextFieldApi = {
 export function TextField({
   field,
   label,
+  refusal,
+  onRefusalStale,
   grows = false,
   ...props
 }: {
   field: TextFieldApi;
   label: string;
+  /** The server's objection to this very value, shown as the field's error. */
+  refusal?: ActionError | null;
+  /** Called on the next change: the refusal was of the value as it stood. */
+  onRefusalStale?: () => void;
   /** Takes another line rather than hide the start of a long text. */
   grows?: boolean;
 } & Omit<
   React.ComponentProps<typeof Input>,
   "id" | "name" | "value" | "onChange" | "onBlur"
 >) {
-  const invalid = field.state.meta.errors.length > 0;
+  const errors = refusal ? [{ message: refusal.key }] : field.state.meta.errors;
+  const invalid = errors.length > 0;
+  const change = (value: string) => {
+    if (refusal) onRefusalStale?.();
+    field.handleChange(value);
+  };
   // Not the field's name: the same form can be on the page twice, once to
   // create and once in a sheet to edit.
   const id = useId();
@@ -54,23 +66,24 @@ export function TextField({
           autoComplete={props.autoComplete}
           placeholder={props.placeholder}
           className={cn(FIELD, "field-sizing-content resize-none", "block")}
-          onChange={(e) => field.handleChange(e.target.value)}
+          onChange={(e) => change(e.target.value)}
           onKeyDown={(e) => {
             // Still one line of text, so Enter saves as it does in any field.
             // Not while Telex is composing a letter, when it ends that instead.
             if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
             e.preventDefault();
+            if (e.repeat) return;
             e.currentTarget.form?.requestSubmit();
           }}
         />
       ) : (
         <Input
           {...control}
-          onChange={(e) => field.handleChange(e.target.value)}
+          onChange={(e) => change(e.target.value)}
           {...props}
         />
       )}
-      <FieldError id={errorId} errors={field.state.meta.errors} />
+      <FieldError id={errorId} errors={errors} />
     </div>
   );
 }

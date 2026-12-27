@@ -76,7 +76,7 @@ Only on Tổng quan. The report does not have one: there each share is a bar bes
 
 - The amount comes first and is the largest thing in the form. Purposes and Funding Sources are three equal columns that never reorder, all in view, with nothing chosen for the user.
 - The buttons stay at the foot of the sheet. "Lưu & nhập tiếp" keeps the day, the Purpose and the Funding Source.
-- An entry that has been started is never dropped by a stray tap: leaving the sheet asks first (`useUnsavedGuard`).
+- An entry that has been started is never dropped by a stray tap: leaving the sheet asks first (`useUnsavedGuard`), turning the phone keeps it, and while it is being saved the sheet stays. The browser's Back is not covered: it leaves the screen, and an edit with it.
 - A removal is confirmed in a dialog that names what goes, with the focus on "Huỷ".
 - After saving or removing, the focus goes back to the line it was about, or to the one that took its place.
 

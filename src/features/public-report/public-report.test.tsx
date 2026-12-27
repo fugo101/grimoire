@@ -81,6 +81,7 @@ describe("PublicSummary", () => {
           total={1_200_000}
           previousTotal={null}
           count={120}
+          lastDay="2026-12-27"
           purpose={undefined}
           fundingSource={undefined}
           onPeriod={() => {}}
@@ -96,7 +97,11 @@ describe("PublicSummary", () => {
     expect(text(html)).toContain("Tháng 12 / 2026");
     expect(text(html)).toContain("Tổng chi đến 27/12");
     expect(text(html)).toContain("1.200.000\u00a0₫");
-    expect(html).toMatch(/<a href="#khoan-chi"[^>]*>120 khoản chi/);
+    expect(html).toMatch(/<a [^>]*href="#khoan-chi"[^>]*>120 khoản chi/);
+  });
+
+  it('does not say "up to today" over a payment entered for later', () => {
+    expect(text(render({ lastDay: "2026-12-30" }))).not.toContain("27/12");
   });
 
   it.each([true, false])(

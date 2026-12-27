@@ -43,9 +43,16 @@ export function ShareLinkList({
   const toastError = useErrorToast();
   const linksKey = shareLinksQueryOptions().queryKey;
 
+  const flip = (id: string) =>
+    queryClient.setQueryData<ShareLinkWithPurposes[]>(linksKey, (current) =>
+      current?.map((l) => (l.id === id ? { ...l, enabled: !l.enabled } : l))
+    );
+  /** The links being switched, each on its own: two can be on their way. */
+  const switching = useRef(new Set<string>());
+
   /**
    * Replaces useOptimistic + useTransition. Writing straight into the query
-   * cache and rolling back on failure gives the same instant toggle, but keeps
+   * cache and flipping it back on failure gives the same instant toggle, but keeps
    * the optimistic value and the cached value as one thing instead of two that
    * can disagree.
    */
@@ -53,24 +60,24 @@ export function ShareLinkList({
     mutationFn: (id: string) => toggleShareLinkEnabled(id),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: linksKey });
-      const previous =
-        queryClient.getQueryData<ShareLinkWithPurposes[]>(linksKey);
-      queryClient.setQueryData<ShareLinkWithPurposes[]>(linksKey, (current) =>
-        current?.map((l) => (l.id === id ? { ...l, enabled: !l.enabled } : l))
-      );
-      return { previous };
+      flip(id);
     },
-    onSuccess: (result, _id, ctx) => {
+    onSuccess: (result, id) => {
       if (!result.success) {
-        if (ctx?.previous) queryClient.setQueryData(linksKey, ctx.previous);
+        flip(id);
         toastError(errorMessage(result.error));
       }
     },
-    onError: (_err, _id, ctx) => {
-      if (ctx?.previous) queryClient.setQueryData(linksKey, ctx.previous);
+    onError: (_err, id) => {
+      flip(id);
       toastError();
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: linksKey }),
+    onSettled: (_result, _err, id) => {
+      switching.current.delete(id);
+      // The last one out: a list fetched before then would undo the others.
+      if (switching.current.size === 0)
+        return queryClient.invalidateQueries({ queryKey: linksKey });
+    },
   });
 
   return (
@@ -134,7 +141,9 @@ export function ShareLinkList({
                   // Not `disabled`, which would drop the focus from under
                   // whoever just pressed it.
                   onCheckedChange={() => {
-                    if (!toggle.isPending) toggle.mutate(link.id);
+                    if (switching.current.has(link.id)) return;
+                    switching.current.add(link.id);
+                    toggle.mutate(link.id);
                   }}
                   className={cn(
                     TOOL,

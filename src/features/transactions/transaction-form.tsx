@@ -150,9 +150,15 @@ export function TransactionForm({
     },
   });
 
-  useUnsavedGuard(useStore(form.store, (state) => !state.isDefaultValue));
+  useUnsavedGuard(
+    useStore(form.store, (state) => !state.isDefaultValue),
+    useStore(form.store, (state) => state.isSubmitting)
+  );
 
   const submit = (thenNext: boolean) => {
+    // Enter in the note reaches here even while the button is unavailable, and
+    // a second submit would store the payment twice.
+    if (form.state.isSubmitting) return;
     keepOpen.current = thenNext;
     setServerError(null);
     setSavedOne(false);

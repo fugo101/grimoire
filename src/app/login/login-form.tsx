@@ -49,6 +49,7 @@ export function LoginForm() {
         className="panel wrap-anywhere"
         onSubmit={(e) => {
           e.preventDefault();
+          if (form.state.isSubmitting) return;
           setServerError(null);
           void form.handleSubmit().catch(() => showErrorToast());
         }}

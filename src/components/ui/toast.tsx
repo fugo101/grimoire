@@ -19,17 +19,20 @@ function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
 }
 
 function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
+  const t = useTranslations("common.toast");
   return (
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
+      aria-label={t("region")}
       className={cn(
         // Above the dialog/drawer layer (z-50): the viewport portals earlier
         // in the DOM than a popup, so at equal z-index a toast raised while a
         // sheet is open sits underneath it, unseen and unclickable — and the
         // "new version" toast is exactly the one meant for that moment.
         // At the top, because the bottom of a phone holds the navigation and
-        // an open sheet's save button.
-        "pointer-events-none fixed top-[calc(0.75rem+env(safe-area-inset-top))] right-3 z-[100] w-[min(25rem,100%-1.5rem)] outline-none",
+        // an open sheet's save button. On a wide screen, below the row that
+        // holds "Thêm giao dịch", which is often the next thing pressed.
+        "pointer-events-none fixed top-[calc(0.75rem+env(safe-area-inset-top))] right-3 z-[100] w-[min(25rem,100%-1.5rem)] outline-none desk:top-20",
         className
       )}
       {...props}

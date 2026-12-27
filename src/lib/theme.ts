@@ -107,16 +107,23 @@ export function toggleTheme() {
 }
 
 /**
- * Keeps an open page with its device when that changes at dusk, unless a theme
- * was chosen. Reads the cookie THEME_INIT_SCRIPT reads. Returns the cleanup.
+ * Puts the theme on <html> and keeps an open page with its device when that
+ * changes at dusk, unless a theme was chosen. Applies it once at the start too:
+ * the page of a dead report link is built in the browser, where
+ * THEME_INIT_SCRIPT never runs, and React rewrites the class when a refresh
+ * brings another stored choice. Reads the cookie the script reads. Returns the
+ * cleanup.
  */
 export function followDeviceTheme(): () => void {
   const media = window.matchMedia(DARK_MEDIA_QUERY);
   const apply = () => {
     const stored = /(?:^|;\s*)theme=(light|dark)/.exec(document.cookie);
-    if (!stored)
-      document.documentElement.classList.toggle("dark", media.matches);
+    document.documentElement.classList.toggle(
+      "dark",
+      stored ? stored[1] === "dark" : media.matches
+    );
   };
+  apply();
   media.addEventListener("change", apply);
   return () => media.removeEventListener("change", apply);
 }

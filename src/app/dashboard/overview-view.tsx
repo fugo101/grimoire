@@ -6,12 +6,13 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Amount } from "@/components/amount";
 import { MonthComparison } from "@/components/month-comparison";
-import { monthSoFar, useToday } from "@/features/overview/month-days";
+import { monthSoFar } from "@/features/overview/month-days";
 import { MonthRing } from "@/features/overview/month-ring";
 import { MonthStepper } from "@/features/overview/month-stepper";
 import { PurposeRanking } from "@/features/overview/purpose-ranking";
 import { SixMonths } from "@/features/overview/six-months";
 import { useDelayedPending } from "@/hooks/use-delayed-pending";
+import { useToday } from "@/hooks/use-today";
 import { overviewQueryOptions } from "@/lib/query-options";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,7 @@ export function OverviewView({ month }: { month: string }) {
   const [isPending, startTransition] = useTransition();
   const showPending = useDelayedPending(isPending);
   const { data } = useSuspenseQuery(overviewQueryOptions(month));
-  const { days, until } = monthSoFar(month, useToday());
+  const { days, until } = monthSoFar(month, useToday(), data.lastDay);
 
   // Whether the month has been stepped since the page opened, for the ring to
   // settle then and not on arrival. State set while rendering, React's way of

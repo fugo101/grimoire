@@ -4,6 +4,7 @@ import {
   useWindowVirtualizer,
 } from "@tanstack/react-virtual";
 import { LedgerRow } from "@/features/transactions/ledger-row";
+import { useToday } from "@/hooks/use-today";
 import type { TransactionTableRow } from "@/lib/types";
 
 const ESTIMATED_ROW_HEIGHT = 64;
@@ -36,6 +37,7 @@ export function LedgerRows({
    * `useWindowVirtualizer` is not, so this has to say so.
    */
   "use no memo";
+  const today = useToday();
   const listRef = useRef<HTMLUListElement>(null);
 
   /**
@@ -94,6 +96,7 @@ export function LedgerRows({
           >
             <LedgerRow
               row={row}
+              today={today}
               sameDay={
                 rows[item.index - 1]?.date.slice(0, 10) ===
                 row.date.slice(0, 10)

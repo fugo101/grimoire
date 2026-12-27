@@ -26,22 +26,26 @@ import {
   DrawerVirtualKeyboardProvider,
 } from "@/components/ui/drawer";
 import { DIALOG_QUERY, useMediaQuery } from "@/hooks/use-media-query";
+import { useOpenState } from "@/hooks/use-open-state";
 import { cn } from "@/lib/utils";
 
-/** Tells the modal around a form whether closing it would lose something. */
-const UnsavedContext = createContext<((unsaved: boolean) => void) | null>(null);
+/** What closing the sheet around a form would interrupt, if anything. */
+type Pending = "entry" | "save" | null;
+const PendingContext = createContext<((pending: Pending) => void) | null>(null);
 
 /**
  * For a form in a `ResponsiveModal`: while `unsaved`, a tap beside the sheet,
  * a swipe, Escape and the close button all ask before the entry is dropped.
+ * While `saving` they do nothing: "discard" would then be a false promise.
  * Closing it from code, as a form does once saved, never asks.
  */
-export function useUnsavedGuard(unsaved: boolean) {
-  const report = useContext(UnsavedContext);
+export function useUnsavedGuard(unsaved: boolean, saving: boolean) {
+  const report = useContext(PendingContext);
+  const pending = saving ? "save" : unsaved ? "entry" : null;
   useEffect(() => {
-    report?.(unsaved);
-    return () => report?.(false);
-  }, [report, unsaved]);
+    report?.(pending);
+    return () => report?.(null);
+  }, [report, pending]);
 }
 
 type ResponsiveModalProps = {
@@ -72,37 +76,45 @@ export function ResponsiveModal({
   children,
 }: ResponsiveModalProps) {
   const t = useTranslations("common");
-  const isWide = useMediaQuery(DIALOG_QUERY);
+  // The shape it opened in is kept until it closes: the two are different
+  // trees, so changing over when a phone is turned would empty a form.
+  const wide = useMediaQuery(DIALOG_QUERY);
+  const [isWide, setIsWide] = useState(wide);
+  if (!open && isWide !== wide) setIsWide(wide);
   const isForm = kind === "form";
-  const unsaved = useRef(false);
-  const reportUnsaved = useCallback((next: boolean) => {
-    unsaved.current = next;
+  const pending = useRef<Pending>(null);
+  const reportPending = useCallback((next: Pending) => {
+    pending.current = next;
   }, []);
-  const [isAsking, setIsAsking] = useState(false);
+  const [isAsking, setIsAsking] = useOpenState(open, false);
 
   function handleOpenChange(next: boolean, event: { cancel: () => void }) {
-    if (!next && unsaved.current) {
+    if (!next && pending.current) {
       event.cancel();
-      setIsAsking(true);
+      if (pending.current === "entry") setIsAsking(true);
     } else onOpenChange(next);
   }
 
   // The same words everywhere: the cross alone is not enough on a report.
   const close = (
-    <Button size="icon" className="reader:w-auto reader:px-4">
+    <Button size="icon" className="ml-auto reader:w-auto reader:px-4">
       <XIcon aria-hidden className="reader:hidden" />
       <span className="sr-only reader:not-sr-only">{t("close")}</span>
     </Button>
   );
-  const header = "flex shrink-0 items-center justify-between gap-3 px-inset";
+  const header =
+    "flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-inset";
+  // With very large text the close button moves to a line of its own.
+  const heading = "min-w-0 flex-[1_1_9rem]";
   const body = cn(
-    "min-h-0 overflow-y-auto overscroll-contain px-inset",
+    // The room at the top is the first control's focus outline.
+    "min-h-0 overflow-y-auto overscroll-contain px-inset pt-1.5",
     isForm
-      ? "scroll-pb-24 pt-1"
+      ? "scroll-pb-24"
       : "pb-[calc(var(--inset)+env(safe-area-inset-bottom))]"
   );
   const content = (
-    <UnsavedContext value={reportUnsaved}>
+    <PendingContext value={reportPending}>
       {children}
       <ConfirmDialog
         open={isAsking}
@@ -113,7 +125,7 @@ export function ResponsiveModal({
         confirmLabel={t("unsaved.discard")}
         onConfirm={async () => onOpenChange(false)}
       />
-    </UnsavedContext>
+    </PendingContext>
   );
 
   if (isWide) {
@@ -121,8 +133,8 @@ export function ResponsiveModal({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         {trigger && <DialogTrigger render={trigger} />}
         <DialogContent initialFocus={initialFocus} finalFocus={finalFocus}>
-          <div className={cn(header, "py-3")}>
-            <DialogTitle className="min-w-0">{title}</DialogTitle>
+          <div className={cn(header, "pt-3 pb-1.5")}>
+            <DialogTitle className={heading}>{title}</DialogTitle>
             <DialogClose render={close} />
           </div>
           <div className={body}>{content}</div>
@@ -145,8 +157,8 @@ export function ResponsiveModal({
             isForm && "data-[swipe-axis=y]:[--drawer-content-max-height:96dvh]"
           )}
         >
-          <div className={cn(header, "pt-1.5 pb-2.5")}>
-            <DrawerTitle className="min-w-0">{title}</DrawerTitle>
+          <div className={cn(header, "pt-1.5 pb-1")}>
+            <DrawerTitle className={heading}>{title}</DrawerTitle>
             <DrawerClose render={close} />
           </div>
           <div

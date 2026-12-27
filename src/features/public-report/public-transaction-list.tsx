@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Amount } from "@/components/amount";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,20 @@ export function PublicTransactionList({
       ? transactions[visibleCount - PAGE_SIZE]?.id
       : undefined;
 
+  // Paper has no button to press, so all of it is there to print.
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const before = () => flushSync(() => setPrinting(true));
+    const after = () => setPrinting(false);
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  }, []);
+  const shownCount = printing ? transactions.length : visibleCount;
+
   // The button moves down or goes away, so the keyboard carries on from the
   // first row it added, scrolled clear of the day heading above it.
   useEffect(() => {
@@ -63,7 +78,7 @@ export function PublicTransactionList({
 
   return (
     <>
-      {groupByDay(transactions.slice(0, visibleCount)).map(({ day, rows }) => (
+      {groupByDay(transactions.slice(0, shownCount)).map(({ day, rows }) => (
         <div key={day}>
           <h3 className="sticky top-0 z-10 border-b bg-card pt-3 pb-1.5 print:static">
             {formatDay(day)}
@@ -91,10 +106,7 @@ export function PublicTransactionList({
                     <span className="min-w-0 flex-[1_0_48%] font-medium wrap-anywhere">
                       {tx.note || t("common.noNote")}
                     </span>
-                    <Amount
-                      value={tx.amount}
-                      className="ml-auto font-[675] @max-[16rem]:text-[min(1em,10.4cqi)]"
-                    />
+                    <Amount value={tx.amount} className="ml-auto font-[675]" />
                   </p>
                   {/* The two answers bare: the mark tells them apart. */}
                   <p
@@ -129,13 +141,14 @@ export function PublicTransactionList({
           </ul>
         </div>
       ))}
-      {visibleCount < transactions.length && (
+      {shownCount < transactions.length && (
         <Button
-          className="mt-3 w-full print:hidden"
+          // Printed if the rows are not, so nobody takes them for the whole.
+          className="mt-3 w-full"
           onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
         >
           {t("publicReport.list.showMore", {
-            count: transactions.length - visibleCount,
+            count: transactions.length - shownCount,
           })}
         </Button>
       )}

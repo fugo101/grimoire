@@ -20,7 +20,6 @@
     "loadingData": "Đang tải dữ liệu…",
     "previousMonth": "Tháng trước",
     "nextMonth": "Tháng sau",
-    "totalSpent": "Tổng chi",
     "noNote": "Không có ghi chú",
     "comparison": {
       "same": "Bằng đúng tháng trước",
@@ -38,6 +37,7 @@
       "errorTitle": "Không thực hiện được",
       "retry": "Vui lòng thử lại.",
       "offline": "Mất kết nối mạng. Kiểm tra kết nối rồi thử lại.",
+      "region": "Thông báo",
       "close": "Đóng thông báo"
     },
     "newVersion": {
@@ -125,6 +125,7 @@
     "empty": "Chưa có khoản chi nào"
   },
   "transactions": {
+    "printNote": "Danh sách này không in được. Để in từng khoản chi, hãy mở một link chia sẻ rồi in trang đó.",
     "title": "Giao dịch",
     "total": "Tổng cộng",
     "add": "Thêm giao dịch",
@@ -191,6 +192,7 @@
       "namePlaceholder": "Chi tiêu gia đình…",
       "code": "Mã link",
       "codePlaceholder": "Để trống = tự tạo",
+      "codeKeepPlaceholder": "Để trống = giữ mã cũ",
       "purposes": "Mục đích chi được chia sẻ",
       "noPurposes": "Chưa có mục đích chi nào. Hãy tạo mục đích chi trước.",
       "create": "Tạo link"

@@ -111,6 +111,7 @@ export function ConfirmDialog({
             variant={variant}
             onClick={handleConfirm}
             disabled={isLoading}
+            focusableWhenDisabled={isLoading}
           >
             {isLoading && <Spinner />}
             {confirmLabel ?? t("delete")}

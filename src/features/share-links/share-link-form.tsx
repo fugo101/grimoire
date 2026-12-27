@@ -95,7 +95,8 @@ export function ShareLinkForm({
   });
 
   useUnsavedGuard(
-    useStore(form.store, (state) => isLinkEdited(state.values, initialValues))
+    useStore(form.store, (state) => isLinkEdited(state.values, initialValues)),
+    useStore(form.store, (state) => state.isSubmitting)
   );
   const refusal = placeRefusal(serverError);
 
@@ -105,6 +106,7 @@ export function ShareLinkForm({
       className="@container/form space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
+        if (form.state.isSubmitting) return;
         setServerError(null);
         void form.handleSubmit().catch(() => showErrorToast());
       }}
@@ -122,25 +124,15 @@ export function ShareLinkForm({
       <form.Field name="code">
         {(field) => (
           <TextField
-            field={{
-              name: field.name,
-              state: {
-                value: field.state.value,
-                meta: {
-                  errors: refusal.code
-                    ? [{ message: refusal.code.key }]
-                    : field.state.meta.errors,
-                },
-              },
-              handleBlur: field.handleBlur,
-              handleChange: (value) => {
-                // The refusal was of the code as it stood.
-                if (refusal.code) setServerError(null);
-                field.handleChange(value);
-              },
-            }}
+            field={field}
+            refusal={refusal.code}
+            onRefusalStale={() => setServerError(null)}
             label={t("shareLinks.form.code")}
-            placeholder={t("shareLinks.form.codePlaceholder")}
+            placeholder={t(
+              defaultValues
+                ? "shareLinks.form.codeKeepPlaceholder"
+                : "shareLinks.form.codePlaceholder"
+            )}
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}

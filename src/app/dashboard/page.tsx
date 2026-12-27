@@ -1,11 +1,7 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { getPurposes } from "@/lib/db/queries";
 import { getCurrentMonth } from "@/lib/format";
 import { getQueryClient } from "@/lib/query-client";
-import {
-  overviewQueryOptions,
-  purposesQueryOptions,
-} from "@/lib/query-options";
+import { overviewQueryOptions } from "@/lib/query-options";
 import { readOverviewSearch } from "@/lib/search-params";
 import { getOverview } from "@/server/overview.queries";
 import { OverviewView } from "./overview-view";
@@ -23,12 +19,8 @@ export default async function OverviewPage({
   // Calls the plain function directly rather than fetching `/api/overview` —
   // fetching here would be a self-fetch from this server back to itself. See
   // `src/lib/query-options.ts`'s header comment.
-  const [data, purposes] = await Promise.all([
-    getOverview(month),
-    getPurposes(),
-  ]);
+  const data = await getOverview(month);
   queryClient.setQueryData(overviewQueryOptions(month).queryKey, data);
-  queryClient.setQueryData(purposesQueryOptions().queryKey, purposes);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

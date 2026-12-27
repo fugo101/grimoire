@@ -142,7 +142,7 @@ export default async function RootLayout({
             messages from `src/i18n/request.ts` without either being passed
             through `Providers` as props. */}
         <NextIntlClientProvider>
-          <Providers>{children}</Providers>
+          <Providers theme={themePreference}>{children}</Providers>
         </NextIntlClientProvider>
       </body>
     </html>

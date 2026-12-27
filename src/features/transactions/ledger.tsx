@@ -129,50 +129,56 @@ export function Ledger({
       {rows.length === 0 ? (
         <div className="panel">{empty}</div>
       ) : (
-        <section
-          ref={section}
-          aria-label={t("transactions.title")}
-          className="@container panel py-1"
-        >
-          <div
-            className={cn(
-              "flex flex-wrap items-center justify-between gap-x-3 py-1",
-              LEDGER_GRID
-            )}
+        <>
+          {/* Only the rows near the screen exist, so there is no list to print. */}
+          <p className="hidden panel print:block">
+            {t("transactions.printNote")}
+          </p>
+          <section
+            ref={section}
+            aria-label={t("transactions.title")}
+            className="@container panel py-1 print:hidden"
           >
-            {heading(
-              "date",
-              t("transactions.columns.date"),
-              "-ml-[10px] w-fit"
-            )}
-            <span className="text-small font-semibold @max-[43rem]:hidden">
-              {t("transactions.columns.note")}
-            </span>
-            {heading(
-              "purpose",
-              t("dimensions.purpose.plural"),
-              "-ml-[10px] w-fit @max-[43rem]:hidden"
-            )}
-            {heading(
-              "fundingSource",
-              t("dimensions.fundingSource.plural"),
-              "-ml-[10px] w-fit @max-[43rem]:hidden"
-            )}
-            {heading(
-              "amount",
-              t("transactions.columns.amount"),
-              "-mr-[10px] ml-auto w-fit justify-self-end"
-            )}
-          </div>
-          <LedgerRows
-            rows={rows}
-            pinnedId={focusId}
-            onOpen={(row, index) => {
-              setFocusId(row.id);
-              setOpened({ row, index });
-            }}
-          />
-        </section>
+            <div
+              className={cn(
+                "flex flex-wrap items-center justify-between gap-x-3 py-1",
+                LEDGER_GRID
+              )}
+            >
+              {heading(
+                "date",
+                t("transactions.columns.date"),
+                "-ml-[10px] w-fit"
+              )}
+              <span className="text-small font-semibold @max-[43rem]:hidden">
+                {t("transactions.columns.note")}
+              </span>
+              {heading(
+                "purpose",
+                t("dimensions.purpose.plural"),
+                "-ml-[10px] w-fit @max-[43rem]:hidden"
+              )}
+              {heading(
+                "fundingSource",
+                t("dimensions.fundingSource.plural"),
+                "-ml-[10px] w-fit @max-[43rem]:hidden"
+              )}
+              {heading(
+                "amount",
+                t("transactions.columns.amount"),
+                "-mr-[10px] ml-auto w-fit justify-self-end"
+              )}
+            </div>
+            <LedgerRows
+              rows={rows}
+              pinnedId={focusId}
+              onOpen={(row, index) => {
+                setFocusId(row.id);
+                setOpened({ row, index });
+              }}
+            />
+          </section>
+        </>
       )}
       <TransactionRecord
         row={opened?.row ?? null}

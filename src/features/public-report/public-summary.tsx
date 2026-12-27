@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { HeadlineAmount } from "@/components/amount";
@@ -42,6 +43,7 @@ export function PublicSummary({
   total,
   previousTotal,
   count,
+  lastDay,
   purpose,
   fundingSource,
   onPeriod,
@@ -67,6 +69,8 @@ export function PublicSummary({
   total: number;
   previousTotal: number | null;
   count: number;
+  /** The day of the latest payment shown, `YYYY-MM-DD`. */
+  lastDay: string | null;
   purpose: DimensionOption | undefined;
   /** The chosen pot's name, or that it no longer exists. */
   fundingSource: string | undefined;
@@ -95,7 +99,9 @@ export function PublicSummary({
           : tAll("common.allTime");
 
   const filtered = purpose !== undefined || fundingSource !== undefined;
-  const day = dataMonth === current ? formatDay(today).slice(0, 5) : null;
+  // "Up to today", unless something is already entered past it.
+  const running = dataMonth === current && !(lastDay && lastDay > today);
+  const day = running ? formatDay(today).slice(0, 5) : null;
   const caption = day
     ? t(filtered ? "total.labelFilteredUntil" : "total.labelUntil", { day })
     : t(filtered ? "total.labelFiltered" : "total.label");
@@ -103,8 +109,6 @@ export function PublicSummary({
   return (
     <section
       ref={ref}
-      // Where the reader is taken after choosing a filter further down.
-      tabIndex={-1}
       className={cn("@container scroll-mt-4 panel", className)}
       style={style}
     >
@@ -118,13 +122,13 @@ export function PublicSummary({
           {heading}
         </h2>
         {count > 0 && (
-          <a
+          <Link
             href={`#${PAYMENTS_ID}`}
             className={cn(buttonVariants(), "ml-auto px-[0.45rem]")}
           >
             {t("total.count", { count })}
             <ArrowDown aria-hidden />
-          </a>
+          </Link>
         )}
       </div>
 
@@ -179,7 +183,7 @@ export function PublicSummary({
        * drops the keyboard's place on every step) and, being `busy`, keep
        * their look instead of flashing as unavailable.
        */}
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2 print:hidden">
         {month && (
           <>
             <Button

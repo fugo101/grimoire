@@ -237,16 +237,27 @@
   @apply rounded-lg bg-card p-inset forced-colors:border;
 }
 
-/* Paper is light whatever the screen is, and the bars must reach it. */
+/*
+ * Paper is light whatever the screen is, the page's grey is not wasted ink, and
+ * the bars must reach it.
+ */
 @media print {
+  :root,
   .dark {
     color-scheme: light;
     --background: #ffffff;
     --foreground: #202423;
     --card: #ffffff;
+    --field: #fafaf9;
     --brand: #064673;
+    --brand-foreground: #ffffff;
+    --secondary: #e9f2fa;
     --muted-foreground: #474d4c;
+    --chosen: #d5e9fb;
+    --destructive: #922439;
+    --destructive-foreground: #ffffff;
     --border: #dedfdb;
+    --input: #777e7d;
     --bar: #576563;
     --rail: #e4e7e5;
     --tone-0: 0.46;
@@ -255,5 +266,12 @@
   }
   * {
     print-color-adjust: exact;
+  }
+}
+
+/* What is focused or scrolled to stops short of the phone's bottom bar. */
+@media (width < 62rem) {
+  html:has([data-app-shell]) {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 }

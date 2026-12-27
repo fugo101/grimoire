@@ -27,6 +27,9 @@ function AlertDialogOverlay({
   return (
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
+      // Base UI leaves out a nested dialog's own veil, and without one a
+      // question over a sheet reads as part of the sheet.
+      forceRender
       className={cn(
         "fixed inset-0 isolate z-50 bg-veil duration-180 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className

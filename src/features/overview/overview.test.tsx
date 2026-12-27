@@ -56,14 +56,21 @@ describe("MonthComparison", () => {
 
 describe("monthSoFar", () => {
   it("counts only the days that have happened in the current month", () => {
-    expect(monthSoFar("2026-12", "2026-12-07")).toEqual({
+    expect(monthSoFar("2026-12", "2026-12-07", "2026-12-07")).toEqual({
       days: 7,
       until: "07/12",
     });
   });
 
+  it('does not say "up to today" over a payment entered for later', () => {
+    expect(monthSoFar("2026-12", "2026-12-07", "2026-12-30")).toEqual({
+      days: 7,
+      until: null,
+    });
+  });
+
   it("counts the whole of any other month", () => {
-    expect(monthSoFar("2028-02", "2028-03-01")).toEqual({
+    expect(monthSoFar("2028-02", "2028-03-01", null)).toEqual({
       days: 29,
       until: null,
     });

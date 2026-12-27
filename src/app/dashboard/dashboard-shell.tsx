@@ -100,7 +100,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   exact={exact}
                   className={cn(
                     buttonVariants({ variant: "ghost" }),
-                    "text-[clamp(0.8125rem,3.6vw,0.9375rem)] font-[520] text-muted-foreground max-desk:w-full max-desk:px-0.5 desk:text-small @max-[15rem]/nav:px-0 @max-[15rem]/nav:text-[0.8125rem] @max-[15rem]/nav:leading-[1.23] @max-[11rem]/nav:text-[0.7rem]"
+                    "text-[clamp(0.8125rem,3.6vw,0.9375rem)] font-[520] text-muted-foreground max-desk:w-full max-desk:px-0.5 desk:text-small @max-[15rem]/nav:px-0 @max-[15rem]/nav:text-center @max-[15rem]/nav:text-[0.8125rem] @max-[15rem]/nav:leading-[1.23] @max-[11rem]/nav:text-[0.7rem]"
                   )}
                 >
                   {t(`nav.${label}`)}

@@ -30,6 +30,8 @@ export function SubmitButton({
       type="submit"
       variant={variant}
       disabled={isLoading || disabled}
+      // Whoever pressed it is still on it if the server refuses.
+      focusableWhenDisabled={isLoading}
       aria-busy={isLoading || undefined}
       {...props}
     >

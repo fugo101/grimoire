@@ -24,6 +24,7 @@ import { PublicTransactionList } from "@/features/public-report/public-transacti
 import { usePinnedColumn } from "@/features/public-report/use-pinned-column";
 import { PeriodChart } from "@/features/transactions/period-chart";
 import { useDelayedPending } from "@/hooks/use-delayed-pending";
+import { latestDay } from "@/lib/format";
 import { publicReportQueryOptions } from "@/lib/query-options";
 import { rollUpByPurpose } from "@/lib/roll-up";
 import {
@@ -143,7 +144,7 @@ export function PublicReportView({
               {t("publicReport.sharedWithYou")}
             </p>
           </div>
-          <ThemeButton className="bg-card" />
+          <ThemeButton className="bg-card print:hidden" />
         </header>
 
         {/*
@@ -162,13 +163,13 @@ export function PublicReportView({
             headingRef={headingRef}
             style={
               pinned
-                ? { marginBottom: `calc(${pinned.rest}px + var(--gap))` }
+                ? ({ "--rest": `${pinned.rest}px` } as React.CSSProperties)
                 : undefined
             }
             className={cn(
               hasRows && "desk:col-start-1",
               pinned
-                ? "desk:sticky desk:top-4 desk:row-span-full"
+                ? "desk:sticky desk:top-4 desk:row-span-full desk:mb-[calc(var(--rest)+var(--gap))]"
                 : lone
                   ? "desk:row-span-2 desk:row-start-1"
                   : hasRows && "desk:row-start-1"
@@ -181,6 +182,7 @@ export function PublicReportView({
             total={total}
             previousTotal={report.previousTotal}
             count={transactions.length}
+            lastDay={latestDay(transactions)}
             purpose={purpose}
             fundingSource={fundingSource}
             onPeriod={(next) =>
@@ -223,15 +225,14 @@ export function PublicReportView({
               lone && "desk:contents",
               hasRows && !lone && "desk:col-start-1",
               pinned
-                ? "desk:sticky desk:row-span-full desk:row-start-1"
+                ? "desk:sticky desk:top-[calc(var(--summary)+var(--gap)+1rem)] desk:row-span-full desk:row-start-1 desk:mt-[calc(var(--summary)+var(--gap))]"
                 : hasRows && !lone && "desk:row-start-2"
             )}
             style={
               pinned
-                ? {
-                    marginTop: `calc(${pinned.summary}px + var(--gap))`,
-                    top: `calc(${pinned.summary}px + var(--gap) + 1rem)`,
-                  }
+                ? ({
+                    "--summary": `${pinned.summary}px`,
+                  } as React.CSSProperties)
                 : undefined
             }
           >
