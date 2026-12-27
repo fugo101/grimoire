@@ -38,7 +38,9 @@ export function SixMonths({
                 <span
                   className={cn(
                     "rounded-r-[0.1rem]",
-                    current ? "h-3 bg-brand" : "h-2 bg-bar"
+                    current
+                      ? "h-3 bg-brand forced-colors:bg-[Highlight]"
+                      : "h-2 bg-bar forced-colors:bg-[CanvasText]"
                   )}
                   style={{ width: `${(100 * total) / peak}%` }}
                 />

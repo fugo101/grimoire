@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronDown } from "lucide-react";
 import { ResponsiveModal } from "@/components/responsive-modal";
@@ -7,6 +7,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { CHOICE, ChoiceSheet } from "@/features/dimensions/choice-sheet";
 import { PurposeFlower } from "@/features/dimensions/purpose-flower";
 import { addMonths, getCurrentMonth } from "@/lib/format";
 import type { TransactionSearch } from "@/lib/search-params";
@@ -99,9 +100,6 @@ function FilterButton({
   );
 }
 
-const OPTION =
-  "h-auto min-h-12 w-full shrink justify-start gap-3 px-3 py-2 text-left wrap-anywhere whitespace-normal aria-pressed:bg-accent aria-pressed:font-bold aria-pressed:text-brand";
-
 /**
  * One dimension's filter. A value that names no option, an id left in a URL
  * after a delete, must not read as "everything": the button says it is unknown
@@ -121,23 +119,13 @@ function ChoiceFilter({
   onChange: (value: string | undefined) => void;
 }) {
   const t = useTranslations("common");
-  const [open, setOpen] = useState(false);
-  const pressed = useRef<HTMLButtonElement>(null);
   const selected = options.find((option) => option.id === value);
-  const choose = (next: string | undefined) => {
-    setOpen(false);
-    if (next !== value) onChange(next);
-  };
-
   return (
-    <ResponsiveModal
-      open={open}
-      onOpenChange={setOpen}
+    <ChoiceSheet
       title={label}
-      initialFocus={() => {
-        pressed.current?.scrollIntoView({ block: "center" });
-        return pressed.current ?? true;
-      }}
+      options={options}
+      value={value}
+      onChange={onChange}
       trigger={
         <FilterButton
           label={label}
@@ -153,33 +141,7 @@ function ChoiceFilter({
           }
         />
       }
-    >
-      <ul className="flex flex-col gap-0.5">
-        {[{ id: undefined, name: t("all"), mark: undefined }, ...options].map(
-          (option) => {
-            const isPressed = option.id === value;
-            return (
-              <li key={option.id ?? ""}>
-                <Button
-                  ref={isPressed ? pressed : undefined}
-                  variant="ghost"
-                  size="lg"
-                  aria-pressed={isPressed}
-                  className={OPTION}
-                  onClick={() => choose(option.id)}
-                >
-                  {option.mark !== undefined && (
-                    <PurposeFlower mark={option.mark} />
-                  )}
-                  <span className="min-w-0">{option.name}</span>
-                  {isPressed && <Check className="ml-auto" />}
-                </Button>
-              </li>
-            );
-          }
-        )}
-      </ul>
-    </ResponsiveModal>
+    />
   );
 }
 
@@ -324,7 +286,7 @@ function RangeForm({
                 variant="ghost"
                 size="lg"
                 aria-pressed={isPressed}
-                className={OPTION}
+                className={CHOICE}
                 onClick={() => onChange({ fromMonth: start, toMonth: end })}
               >
                 {label}

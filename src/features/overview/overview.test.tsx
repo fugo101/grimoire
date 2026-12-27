@@ -4,7 +4,7 @@ import { MonthComparison } from "@/components/month-comparison";
 import { MonthSeal } from "@/features/overview/month-seal";
 import { PurposeRanking } from "@/features/overview/purpose-ranking";
 import { SixMonths } from "@/features/overview/six-months";
-import { PublicTotalCard } from "@/features/public-report/public-total-card";
+import { PublicTotal } from "@/features/public-report/public-total";
 import type { PurposeTotal } from "@/lib/types";
 import { withIntl } from "@/test/intl";
 
@@ -53,14 +53,10 @@ describe("MonthComparison", () => {
   });
 });
 
-describe("PublicTotalCard", () => {
+describe("PublicTotal", () => {
   const card = (previousTotal: number | null, total = 2_000, count = 2) =>
     text(
-      <PublicTotalCard
-        total={total}
-        previousTotal={previousTotal}
-        count={count}
-      />
+      <PublicTotal total={total} previousTotal={previousTotal} count={count} />
     );
 
   it("keeps its own wording, distinct from the dashboard's", () => {

@@ -1,22 +1,16 @@
 /**
- * The whole page runs one step up the type scale.
+ * The page a Public Report is read on: one step up the dashboard's type scale,
+ * since whoever was sent the link did not choose this app. Text here is never
+ * set below the 1.0625rem of the wrapper.
  *
- * The dashboard is used by one person who chose this app; this page is read
- * by whoever was sent the link, and it was previously carrying the smallest
- * text in the entire product. The scale is set on the wrapper and the
- * components below avoid `text-sm`, so it actually reaches the content
- * rather than being overridden by every child.
- *
- * No directive: pure markup, safe to render from the segment's server
- * `page.tsx`, its Server Component `not-found.tsx`, and its Client Component
- * `error.tsx` alike.
+ * `reader` is the container the report's own layout answers to. No directive:
+ * pure markup, safe to render from the segment's server `page.tsx`, its Server
+ * Component `not-found.tsx`, and its Client Component `error.tsx` alike.
  */
 export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-background text-[1.0625rem] md:text-lg">
-      <div className="mx-auto max-w-2xl px-4 py-6 md:max-w-4xl md:py-10">
-        {children}
-      </div>
-    </div>
+    <main className="@container/reader mx-auto min-h-dvh w-[min(100%-2rem,68rem)] pt-4.5 pb-12 text-[1.0625rem] wrap-anywhere [--unit-min:1.0625rem] book:pt-7">
+      {children}
+    </main>
   );
 }

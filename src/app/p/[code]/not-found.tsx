@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { CenteredMessage } from "@/components/centered-message";
 import { PublicShell } from "./public-shell";
 
 /**
@@ -16,10 +17,7 @@ export default function LinkNotFound() {
   const t = useTranslations("publicReport.notFound");
   return (
     <PublicShell>
-      <div className="space-y-3 py-16 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-        <p className="text-muted-foreground">{t("description")}</p>
-      </div>
+      <CenteredMessage title={t("title")} text={t("description")} />
     </PublicShell>
   );
 }

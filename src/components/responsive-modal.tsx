@@ -32,6 +32,8 @@ type ResponsiveModalProps = {
   trigger?: React.ReactElement;
   /** What to focus on opening; `true` keeps the usual first control. */
   initialFocus?: () => HTMLElement | true;
+  /** What to focus on closing; `true` returns to what opened it. */
+  finalFocus?: () => HTMLElement | true;
   children: React.ReactNode;
 };
 
@@ -42,6 +44,7 @@ export function ResponsiveModal({
   kind = "plain",
   trigger,
   initialFocus,
+  finalFocus,
   children,
 }: ResponsiveModalProps) {
   const t = useTranslations("common");
@@ -54,6 +57,7 @@ export function ResponsiveModal({
         {trigger && <DialogTrigger render={trigger} />}
         <DialogContent
           initialFocus={initialFocus}
+          finalFocus={finalFocus}
           className={cn(
             isForm && "max-h-[94dvh] max-w-[min(36rem,calc(100%-2rem))] gap-1"
           )}
@@ -83,6 +87,7 @@ export function ResponsiveModal({
       <DrawerVirtualKeyboardProvider>
         <DrawerContent
           initialFocus={initialFocus}
+          finalFocus={finalFocus}
           className={cn(
             isForm && "data-[swipe-axis=y]:[--drawer-content-max-height:96dvh]"
           )}
