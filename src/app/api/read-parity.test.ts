@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getTransactionsRoute } from "@/app/api/transactions/route";
+import { GET as getFirstMonthRoute } from "@/app/api/transactions/first-month/route";
 import { GET as getOverviewRoute } from "@/app/api/overview/route";
 import { GET as getPublicReportRoute } from "@/app/api/public-report/route";
-import { getTransactions } from "@/lib/db/queries";
+import { getFirstMonth, getTransactions } from "@/lib/db/queries";
 import {
+  firstMonthQueryOptions,
   overviewQueryOptions,
   publicReportQueryOptions,
   transactionsQueryOptions,
@@ -154,6 +156,17 @@ describe("transactions: client URL → Route Handler", () => {
     expect(status).toBe(200);
     // The bad bound is dropped, the good filter beside it still applies.
     expect(ids(body)).toEqual([TXN.febYA.id]);
+  });
+});
+
+describe("first month: client URL → Route Handler", () => {
+  it("is the oldest transaction's month, as the page's direct call says", async () => {
+    const url = await urlRequestedBy(firstMonthQueryOptions());
+    const { status, body } = await callRoute(getFirstMonthRoute, url);
+
+    expect(status).toBe(200);
+    expect(body).toBe("2026-01");
+    expect(body).toBe(await getFirstMonth());
   });
 });
 

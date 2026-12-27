@@ -19,7 +19,10 @@ export function useFormatters() {
   return {
     formatVND: (amount: number) => formatVND(amount, locale),
     formatCompactNumber: (value: number) => formatCompactNumber(value, locale),
-    formatCompactVND: (amount: number) => formatCompactVND(amount, locale),
+    formatCompactVND: (amount: number) =>
+      Math.abs(amount) >= 1e9
+        ? t("billion", { value: formatCompactNumber(amount / 1e9, locale) })
+        : formatCompactVND(amount, locale),
     formatMonthLabel: (month: string) =>
       formatMonthLabel(month, (mon, year) =>
         t("monthLabel", { month: mon, year })

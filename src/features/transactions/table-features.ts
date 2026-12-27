@@ -1,35 +1,57 @@
 import {
   createSortedRowModel,
   rowSortingFeature,
-  sortFn_alphanumeric,
-  sortFn_text,
   tableFeatures,
+  type ColumnDef,
 } from "@tanstack/react-table";
+import type { TransactionTableRow } from "@/lib/types";
 
 /**
  * v9 bundles nothing by default: a feature that is not registered here simply
  * has no API on the table, so this list is the table's capability surface.
- * Sorting is all the transaction table does — filtering happens in SQL, and the
+ * Sorting is all the ledger does with it: filtering happens in SQL, and the
  * rows are virtualized rather than paginated.
  *
- * `sortFns` is registered because `column.getAutoSortFn()` picks a name from
- * the first ten values and then looks that name up here, only `console.warn`ing
- * (in development) before falling back when it is missing. It can ask for
- * `text` or `alphanumeric` — today's dimension names resolve to `text`, but they
- * are user data, so both are registered. `datetime` is not: no column exposes a
- * `Date`. Numbers never reach this registry at all — the library returns its
- * own `sortFn_basic` directly, which is what the `amount` column sorts by.
- *
- * The type is exported because `ColumnDef` is now generic over the feature set
- * — a column can only use APIs the table actually registered.
+ * No `sortFns` registry, because no column needs one: every text column brings
+ * its own comparison, and the number column gets the library's `sortFn_basic`,
+ * which is never looked up here. A text column added without a `sortFn` would
+ * need `text` and `alphanumeric` registered.
  */
-export const transactionTableFeatures = tableFeatures({
+export const ledgerFeatures = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
-  sortFns: {
-    alphanumeric: sortFn_alphanumeric,
-    text: sortFn_text,
-  },
 });
 
-export type TransactionTableFeatures = typeof transactionTableFeatures;
+const byName =
+  (key: "purposeName" | "fundingSourceName") =>
+  (
+    a: { original: TransactionTableRow },
+    b: { original: TransactionTableRow }
+  ): number =>
+    a.original[key].localeCompare(b.original[key], "vi");
+
+/**
+ * What the ledger can be ordered by, in the order the headings show it. The
+ * rows draw themselves (`ledger-row.tsx`), so a column here has no cell.
+ */
+export const LEDGER_COLUMNS: ColumnDef<
+  typeof ledgerFeatures,
+  TransactionTableRow
+>[] = [
+  {
+    id: "date",
+    accessorKey: "date",
+    sortDescFirst: true,
+    // Matches the SQL ordering: date with createdAt as the tie-break.
+    sortFn: (a, b) =>
+      a.original.date.localeCompare(b.original.date) ||
+      a.original.createdAt.localeCompare(b.original.createdAt),
+  },
+  { id: "purpose", accessorKey: "purposeName", sortFn: byName("purposeName") },
+  {
+    id: "fundingSource",
+    accessorKey: "fundingSourceName",
+    sortFn: byName("fundingSourceName"),
+  },
+  { id: "amount", accessorKey: "amount" },
+];

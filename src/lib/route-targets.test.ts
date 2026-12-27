@@ -68,6 +68,7 @@ describe("query-options route paths", () => {
       "/api/purposes",
       "/api/funding-sources",
       "/api/transactions",
+      "/api/transactions/first-month",
       "/api/overview",
       "/api/share-links",
       "/api/public-report",

@@ -151,8 +151,10 @@ export function DimensionChips({
 
 /**
  * Size comes from the group (`size="touch"` in `toggleVariants` — 48px on a
- * phone, 40px for a pointer); this only adds the pressed colouring, which the
- * toggle's muted default is too quiet for on a filter row.
+ * phone, 40px for a pointer) but as a minimum: a name too long for the row wraps
+ * inside its chip instead of pushing the page sideways (#188). The other thing
+ * added is the pressed colouring, which the toggle's muted default is too
+ * quiet for on a filter row.
  */
 function Chip({
   className,
@@ -161,6 +163,7 @@ function Chip({
   return (
     <ToggleGroupItem
       className={cn(
+        "h-auto min-h-12 max-w-full shrink py-2 wrap-anywhere whitespace-normal md:h-auto md:min-h-10 md:py-1.5",
         "aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90",
         className
       )}
