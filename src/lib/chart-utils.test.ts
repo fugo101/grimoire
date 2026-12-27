@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calendarPeriods, chartSpan } from "@/lib/chart-utils";
 
 describe("chartSpan", () => {
-  const today = new Date("2026-12-27T10:00");
+  const today = "2026-12-27";
   const span = (
     filter: { fromMonth?: string; toMonth?: string },
     firstMonth: string | null = "2026-03",

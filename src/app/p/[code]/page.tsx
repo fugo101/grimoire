@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { getToday } from "@/lib/format";
 import { getQueryClient } from "@/lib/query-client";
 import { publicReportQueryOptions } from "@/lib/query-options";
 import { SHARE_CODE_SHAPE } from "@/lib/schemas";
@@ -39,7 +40,7 @@ export default async function PublicReportPage({
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <PublicReportView code={code} search={search} />
+      <PublicReportView code={code} search={search} today={getToday()} />
     </HydrationBoundary>
   );
 }

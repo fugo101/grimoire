@@ -27,7 +27,13 @@ import {
 import { transactionsHref, type TransactionSearch } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
 
-export function TransactionsView({ search }: { search: TransactionSearch }) {
+export function TransactionsView({
+  search,
+  today,
+}: {
+  search: TransactionSearch;
+  today: string;
+}) {
   const t = useTranslations("transactions");
   const router = useRouter();
   const rangeRef = useRef<HTMLButtonElement>(null);
@@ -100,6 +106,7 @@ export function TransactionsView({ search }: { search: TransactionSearch }) {
             fromMonth={search.fromMonth}
             toMonth={search.toMonth}
             firstMonth={firstMonth}
+            today={today}
           />
         </div>
       </div>

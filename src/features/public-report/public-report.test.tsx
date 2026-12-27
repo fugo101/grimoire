@@ -82,6 +82,7 @@ describe("PublicMonthStepper", () => {
       const html = renderToStaticMarkup(
         withIntl(
           <PublicMonthStepper
+            current="2026-12"
             month="2025-07"
             pending={pending}
             onChange={() => {}}
@@ -103,7 +104,12 @@ describe("PublicMonthStepper", () => {
   it("offers only the way back to one month over all time", () => {
     const html = renderToStaticMarkup(
       withIntl(
-        <PublicMonthStepper month={null} pending={false} onChange={() => {}} />
+        <PublicMonthStepper
+          current="2026-12"
+          month={null}
+          pending={false}
+          onChange={() => {}}
+        />
       )
     );
     expect(html).toContain(messages.common.allTime);

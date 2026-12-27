@@ -35,8 +35,15 @@ function decimalSeparator(locale: string): string {
 
 /** The current month as `YYYY-MM`, the key every month-scoped view is built on. */
 export function getCurrentMonth(): string {
+  return getToday().slice(0, 7);
+}
+
+/** Today as `YYYY-MM-DD`. On the server that is the day in Vietnam. */
+export function getToday(): string {
   const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${mm}-${dd}`;
 }
 
 /** Shift a `YYYY-MM` key by whole months. Negative goes backwards. */

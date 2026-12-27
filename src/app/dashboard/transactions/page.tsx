@@ -5,6 +5,7 @@ import {
   getPurposes,
   getTransactions,
 } from "@/lib/db/queries";
+import { getToday } from "@/lib/format";
 import { getQueryClient } from "@/lib/query-client";
 import {
   firstMonthQueryOptions,
@@ -46,7 +47,7 @@ export default async function TransactionsPage({
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <TransactionsView search={search} />
+      <TransactionsView search={search} today={getToday()} />
     </HydrationBoundary>
   );
 }

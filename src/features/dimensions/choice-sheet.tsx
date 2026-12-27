@@ -8,7 +8,7 @@ import type { DimensionOption } from "@/lib/types";
 
 /** One line to choose in a sheet, pressed when it is the current choice. */
 export const CHOICE =
-  "h-auto min-h-12 w-full shrink justify-start gap-3 px-3 py-2 text-left wrap-anywhere whitespace-normal aria-pressed:bg-accent aria-pressed:font-bold aria-pressed:text-brand";
+  "h-auto min-h-12 w-full shrink justify-start gap-3 px-3 py-2 text-left text-[1.0625rem] wrap-anywhere whitespace-normal aria-pressed:bg-accent aria-pressed:font-bold aria-pressed:text-brand";
 
 /**
  * Every entry of one dimension, and "all", in a sheet that opens at the
@@ -54,7 +54,10 @@ export function ChoiceSheet({
       }}
       finalFocus={() => {
         const next = changed.current ? focusAfterChange?.current : null;
-        next?.scrollIntoView({ block: "start" });
+        // Already in view beside the filters on a wide screen: stay put.
+        if (next && next.getBoundingClientRect().top < 0) {
+          next.scrollIntoView({ block: "start" });
+        }
         return next ?? true;
       }}
       trigger={trigger}

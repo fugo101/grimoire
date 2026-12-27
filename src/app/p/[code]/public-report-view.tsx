@@ -38,9 +38,12 @@ function buildHref(code: string, next: Partial<PublicReportUrlSearch>): Route {
 export function PublicReportView({
   code,
   search,
+  today,
 }: {
   code: string;
   search: PublicReportUrlSearch;
+  /** The day in Vietnam, whatever the reader's own clock says. */
+  today: string;
 }) {
   const t = useTranslations();
   const themePreference = useThemePreference();
@@ -97,7 +100,8 @@ export function PublicReportView({
   // both dimensions, so a reader and the admin never see them add up
   // differently.
   const byPurpose = rollUpByPurpose(transactions);
-  // Where the chart of an unbounded range begins.
+  // Where the chart begins at the earliest, however far back a hand-edited URL
+  // asks: a range of centuries must not become a bar for every day of them.
   const firstMonth = transactions.reduce<string | null>((first, tx) => {
     const own = tx.date.slice(0, 7);
     return first === null || own < first ? own : first;
@@ -125,6 +129,7 @@ export function PublicReportView({
           <section className="@container">
             <PublicMonthStepper
               month={targetMonth}
+              current={today.slice(0, 7)}
               pending={isPending}
               onChange={(next) =>
                 navigate(
@@ -198,6 +203,7 @@ export function PublicReportView({
                   fromMonth={search.fromMonth}
                   toMonth={search.toMonth}
                   firstMonth={firstMonth}
+                  today={today}
                 />
               </div>
             )}

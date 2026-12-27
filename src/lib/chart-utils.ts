@@ -64,10 +64,11 @@ export function chartSpan(
     fromMonth?: string;
     toMonth?: string;
     firstMonth: string | null;
-    today: Date;
+    /** `YYYY-MM-DD`. */
+    today: string;
   }
 ): { start: string; end: string } {
-  let end = isoDay(today);
+  let end = today;
   for (const row of rows) {
     const day = row.date.slice(0, 10);
     if (day > end) end = day;

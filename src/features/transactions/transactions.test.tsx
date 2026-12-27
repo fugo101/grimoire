@@ -47,6 +47,7 @@ describe("PeriodChart", () => {
         fromMonth={fromMonth}
         toMonth={toMonth}
         firstMonth="2025-01"
+        today="2026-12-27"
       />
     );
 
@@ -190,9 +191,3 @@ describe("Ledger", () => {
     expect(label(ledger, "Số tiền")).toBe("Số tiền");
   });
 });
-
-/**
- * Still drawn on the Public Report. A Base UI `Select` takes its trigger label
- * from the `SelectValue` children function, so a wrong one is only seen by
- * rendering it.
- */

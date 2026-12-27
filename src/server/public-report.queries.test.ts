@@ -143,7 +143,7 @@ describe("getPublicReport", () => {
     expect(report!.transactions.map((t) => t.id)).toEqual([TXN.febXB.id]);
     expect(report!.total).toBe(TXN.febXB.amount);
     expect(report!.total).toBeLessThan(SCOPED_TOTAL);
-    // The Purpose chips are unaffected by the pot chosen — they are scope.
+    // The Purpose choices are unaffected by the pot chosen — they are scope.
     expect(report!.filterPurposes.map((p) => p.id)).toEqual([
       PURPOSE.x,
       PURPOSE.y,
@@ -184,7 +184,7 @@ describe("getPublicReport", () => {
     expect(fromNowhere!.total).toBe(0);
   });
 
-  it("offers as Funding Source chips exactly the pots that paid for a shared Purpose", async () => {
+  it("offers as Funding Source choices exactly the pots that paid for a shared Purpose", async () => {
     // A third pot that only ever paid for Mục Z — outside the link — must not
     // be named to the reader, while the two that touched X or Y must.
     await db.insert(fundingSources).values({ id: "pot-c", name: "Nguồn C" });
@@ -207,7 +207,7 @@ describe("getPublicReport", () => {
       "pot-c"
     );
     // The list is the link's whole scope, not the current view: narrowing to
-    // one Purpose or one pot leaves the chips where they were.
+    // one Purpose or one pot leaves the choices where they were.
     const narrowed = await getPublicReport({
       code: SHARE_CODE,
       purpose: PURPOSE.y,

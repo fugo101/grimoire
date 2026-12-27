@@ -68,7 +68,7 @@ export async function getPublicReport(
    * there is nothing to intersect it with: scope is a set of Purposes
    * (ADR-0002), and a Funding Source can only remove rows from that set,
    * never add one. An id naming no pot yields an honest empty view, which
-   * the chips render as a stale filter rather than as "everything".
+   * its button shows as a stale filter rather than as "everything".
    */
   const range = {
     fromMonth: input.fromMonth,
@@ -97,7 +97,7 @@ export async function getPublicReport(
           })
         : Promise.resolve(null),
       getPurposes(),
-      // Over the link's whole scope, not the narrowed view: the chips must
+      // Over the link's whole scope, not the narrowed view: the choices must
       // stay put while the reader taps between them.
       getFundingSourcesForPurposes(purposeIds),
     ]);

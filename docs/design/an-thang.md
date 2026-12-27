@@ -85,7 +85,7 @@ In forced colours use Canvas for paper cuts, CanvasText for bands, flowers and m
 
 ## The Public Report
 
-- Read by whoever was sent the link, often on a phone and not by choice. No text under 1.0625rem, no control under 3rem, and every control says what it does in words. `PublicShell` sets the size.
+- Read by whoever was sent the link, often on a phone and not by choice. No text under 1.0625rem, no control under 3rem, and every control on the page says what it does in words. `PublicShell` sets the size; a sheet is outside it and sets its own. The cross that closes a sheet stays as it is everywhere.
 - The seal stays out. The total, each share and its Funding split are read together, without learning what a band or a stroke means. The flowers stay, beside the names.
 - One column up to 60rem of page: the month and its total, the ranking, the two questions with the chart, then every payment. Wider, the ranking stands beside the rest.
 - Up to six Purposes show their Funding split at once. Past six each has “Nguồn tiền” to open it.

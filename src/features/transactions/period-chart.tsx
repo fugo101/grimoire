@@ -42,12 +42,18 @@ export function PeriodChart({
   fromMonth,
   toMonth,
   firstMonth,
+  today,
   large = false,
 }: {
   transactions: { amount: number; date: string }[];
   fromMonth: string | undefined;
   toMonth: string | undefined;
   firstMonth: string | null;
+  /**
+   * The server's day, handed down: a reader in another time zone would
+   * otherwise hydrate a chart with a different number of periods.
+   */
+  today: string;
   /** The Public Report's size: larger text and controls, a taller plot. */
   large?: boolean;
 }) {
@@ -64,7 +70,7 @@ export function PeriodChart({
     fromMonth,
     toMonth,
     firstMonth,
-    today: new Date(),
+    today,
   });
   const periods = calendarPeriods(transactions, unit, span);
   const count = periods.length;
@@ -158,7 +164,11 @@ export function PeriodChart({
           </SelectTrigger>
           <SelectContent align="end" alignItemWithTrigger={false}>
             {GRANULARITIES.map((value) => (
-              <SelectItem key={value} value={value} className="min-h-11">
+              <SelectItem
+                key={value}
+                value={value}
+                className={cn("min-h-11", large && "min-h-12 text-[1.0625rem]")}
+              >
                 {t(`granularity.${value}`)}
               </SelectItem>
             ))}
@@ -351,7 +361,7 @@ export function PeriodChart({
           return pickedLine.current ?? true;
         }}
       >
-        <ul>
+        <ul className={cn(large && "[--unit-min:1.0625rem]")}>
           {periods.map((period, i) => (
             <li
               key={period.key}

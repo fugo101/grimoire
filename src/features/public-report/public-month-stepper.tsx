@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { addMonths, getCurrentMonth } from "@/lib/format";
+import { addMonths } from "@/lib/format";
 import { useFormatters } from "@/hooks/use-formatters";
 import { cn } from "@/lib/utils";
 
@@ -13,16 +13,18 @@ import { cn } from "@/lib/utils";
  */
 export function PublicMonthStepper({
   month,
+  current,
   pending,
   onChange,
 }: {
   month: string | null;
+  /** The month today is in, the last one there is. */
+  current: string;
   pending: boolean;
   onChange: (month: string | null) => void;
 }) {
   const t = useTranslations();
   const { formatMonthLabel } = useFormatters();
-  const current = getCurrentMonth();
   const atCurrent = month !== null && month >= current;
   const step =
     "h-auto min-h-12 min-w-0 flex-auto gap-2 border-input px-2 py-1.5 text-[1.0625rem] wrap-anywhere whitespace-normal text-brand @max-[19.75rem]:gap-1 @max-[19.75rem]:px-1 @max-[19.75rem]:[&_svg]:hidden data-disabled:opacity-100";
