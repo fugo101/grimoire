@@ -26,7 +26,9 @@ export function Amount({
       )}
     >
       {text.slice(0, unit + 1)}
-      <span className="text-[max(0.75rem,0.8em)]">{text.slice(unit + 1)}</span>
+      <span className="text-[max(var(--unit-min,0.75rem),0.8em)]">
+        {text.slice(unit + 1)}
+      </span>
     </span>
   );
 }

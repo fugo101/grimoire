@@ -12,7 +12,7 @@ import type { z } from "zod";
  *
  * The words themselves live in the catalog, one subtree per dimension
  * (`dimensions.purpose`, `dimensions.fundingSource`), and `namespace` says
- * which. A word that is the *same* for both (the filters' "everything" chip)
+ * which. A word that is the *same* for both (the filters' "everything")
  * does not belong in either subtree and lives with the component that renders
  * it. What each key is for:
  *
@@ -25,7 +25,7 @@ import type { z } from "zod";
  *   rather than name an abstraction. Headings and table columns keep the
  *   short noun (`plural`), because there the word labels a thing rather than
  *   asks for a decision.
- * - `unknown` — the chip shown when a filter names something that no longer
+ * - `unknown` — what is shown when a filter names something that no longer
  *   exists, an id left in a URL after the thing was renamed or deleted.
  *   Distinct from "everything" on purpose: without it, a filter matching zero
  *   rows would read exactly like no filter at all.

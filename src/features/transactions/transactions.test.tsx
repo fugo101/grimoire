@@ -2,9 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { DimensionChips } from "@/features/dimensions/dimension-chips";
-import { PURPOSE_COPY } from "@/features/dimensions/dimension-copy";
-import { ExpenseChartCard } from "@/features/transactions/expense-chart-card";
 import { Ledger } from "@/features/transactions/ledger";
 import { PeriodChart } from "@/features/transactions/period-chart";
 import { TransactionFilters } from "@/features/transactions/transaction-filters";
@@ -50,6 +47,7 @@ describe("PeriodChart", () => {
         fromMonth={fromMonth}
         toMonth={toMonth}
         firstMonth="2025-01"
+        today="2026-12-27"
       />
     );
 
@@ -191,35 +189,5 @@ describe("Ledger", () => {
     expect(label(ledger, "giảm dần")).toBe("Thời gian, giảm dần");
     expect(ledger.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(label(ledger, "Số tiền")).toBe("Số tiền");
-  });
-});
-
-describe("DimensionChips", () => {
-  it("wraps a name too long for the row instead of widening the page", () => {
-    const chips = html(
-      <DimensionChips
-        required
-        options={purposes}
-        value={null}
-        onChange={() => {}}
-        copy={PURPOSE_COPY}
-      />
-    );
-    expect(chips).toContain("whitespace-normal");
-    expect(chips).toContain("max-w-full");
-    expect(chips).not.toContain("whitespace-nowrap");
-  });
-});
-
-/**
- * Still drawn on the Public Report. A Base UI `Select` takes its trigger label
- * from the `SelectValue` children function, so a wrong one is only seen by
- * rendering it.
- */
-describe("ExpenseChartCard", () => {
-  it("names the selected granularity in the select trigger, not its value", () => {
-    const shown = text(html(<ExpenseChartCard>{() => null}</ExpenseChartCard>));
-    expect(shown).toContain(messages.transactions.chart.granularity.week);
-    expect(shown).not.toMatch(/\bweek\b/);
   });
 });

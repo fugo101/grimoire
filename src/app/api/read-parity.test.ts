@@ -28,7 +28,7 @@ import { withTempDatabase } from "@/test/temp-db";
  * `queryFn` through `fetchJson` to a Route Handler. Each side spells the
  * parameter names on its own, and zod strips a name it does not know, so a
  * filter dropped on the second hop is not an error: the client's first refetch
- * just comes back unfiltered under a URL and chips that still say "filtered".
+ * just comes back unfiltered under a URL and buttons that still say "filtered".
  *
  * These tests drive that second hop end to end — the URL the client actually
  * builds, handed to the real `GET` — and hold it to two things: it returns

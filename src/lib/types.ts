@@ -67,13 +67,13 @@ export type OverviewData = {
 
 /**
  * One entry of either dimension, as a picker or a filter needs it: id and
- * name, nothing more. Shared by the chips, the public report's filter lists
- * and anything else that offers a flat choice.
+ * name, nothing more. Shared by the pickers, the filters and anything else
+ * that offers a flat choice.
  */
 export type DimensionOption = { id: string; name: string };
 
-/** A Purpose as the public report ships it. Same shape; the name says which. */
-export type PurposeOption = DimensionOption;
+/** A Purpose as the public report ships it; `mark` counts within the link. */
+export type PurposeOption = DimensionOption & { mark: number };
 
 export type PublicReport = {
   linkName: string | null;

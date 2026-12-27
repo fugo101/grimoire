@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 import { Amount } from "@/components/amount";
 import { Button } from "@/components/ui/button";
+import { FundingSplit } from "@/features/overview/funding-split";
 import { PurposeFlower } from "@/features/dimensions/purpose-flower";
 import { formatShare } from "@/lib/format";
 import { markTone } from "@/lib/purpose-marks";
@@ -140,28 +141,12 @@ function RankingLine({
         )}
       </div>
       {hasSplit && (
-        <ul
+        <FundingSplit
           id={splitId}
           hidden={!open}
-          className="mr-12 mb-3.5 ml-9.5 text-sm text-muted-foreground @max-[26rem]:ml-8 @max-[26rem]:text-[0.8125rem] @max-[21rem]:mr-0 @max-[17rem]:ml-0"
-        >
-          {item.byFundingSource.map((part) => (
-            <li
-              key={part.id}
-              className="flex items-baseline gap-2 leading-[1.8] @max-[21rem]:flex-wrap @max-[21rem]:gap-y-0"
-            >
-              <span className="min-w-0 wrap-anywhere">{part.name}</span>
-              <span
-                aria-hidden
-                className="min-w-3.5 flex-1 border-b border-dotted border-muted-foreground"
-              />
-              <Amount
-                value={part.total}
-                className="font-sans font-[550] tracking-normal"
-              />
-            </li>
-          ))}
-        </ul>
+          parts={item.byFundingSource}
+          className="mr-12 mb-3.5 ml-9.5 text-sm @max-[26rem]:ml-8 @max-[26rem]:text-[0.8125rem] @max-[21rem]:mr-0 @max-[17rem]:ml-0"
+        />
       )}
     </li>
   );

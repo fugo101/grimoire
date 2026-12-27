@@ -4,7 +4,6 @@
       "monthLabel": "Tháng {month} / {year}",
       "today": "Hôm nay",
       "yesterday": "Hôm qua",
-      "shortMonthYear": "Th.{month}/{year}",
       "week": "T{week}",
       "billion": "{value} tỷ"
     },
@@ -112,9 +111,7 @@
     "breakdown": {
       "title": "Chi nhiều nhất cho gì",
       "split": "Nguồn tiền, {name}",
-      "emptyTitle": "Chưa có dữ liệu",
-      "emptyDescription": "Thêm giao dịch để xem tháng này tiêu vào những nhóm nào.",
-      "share": "{name}: {percent, number} phần trăm tổng chi"
+      "emptyDescription": "Thêm giao dịch để xem tháng này tiêu vào những nhóm nào."
     },
     "trend": {
       "title": "6 tháng gần đây"
@@ -147,7 +144,6 @@
     },
     "chart": {
       "title": "Tổng chi theo thời gian",
-      "empty": "Không có dữ liệu để hiển thị biểu đồ.",
       "granularity": {
         "day": "Ngày",
         "week": "Tuần",

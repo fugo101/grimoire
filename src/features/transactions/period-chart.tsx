@@ -42,11 +42,20 @@ export function PeriodChart({
   fromMonth,
   toMonth,
   firstMonth,
+  today,
+  large = false,
 }: {
   transactions: { amount: number; date: string }[];
   fromMonth: string | undefined;
   toMonth: string | undefined;
   firstMonth: string | null;
+  /**
+   * The server's day, handed down: a reader in another time zone would
+   * otherwise hydrate a chart with a different number of periods.
+   */
+  today: string;
+  /** The Public Report's size: larger text and controls, a taller plot. */
+  large?: boolean;
 }) {
   const t = useTranslations("transactions.chart");
   const tWeek = useTranslations("common.format");
@@ -61,7 +70,7 @@ export function PeriodChart({
     fromMonth,
     toMonth,
     firstMonth,
-    today: new Date(),
+    today,
   });
   const periods = calendarPeriods(transactions, unit, span);
   const count = periods.length;
@@ -97,8 +106,9 @@ export function PeriodChart({
 
   const labelled = count <= LABELLED;
   // Four ten-digit amounts need more room than four ordinary ones.
-  const [whenRoomy, whenTight] =
-    peak.total >= 1e9
+  const [whenRoomy, whenTight] = large
+    ? ["@max-[25rem]:hidden", "@min-[25rem]:hidden"]
+    : peak.total >= 1e9
       ? ["@max-[21rem]:hidden", "@min-[21rem]:hidden"]
       : ["@max-[17rem]:hidden", "@min-[17rem]:hidden"];
   const ends = [
@@ -124,7 +134,11 @@ export function PeriodChart({
       <div className="flex flex-wrap items-center justify-between gap-x-1.5">
         <h2
           id="period-chart-title"
-          className="font-sans text-sm font-bold tracking-normal book:text-[0.9375rem]"
+          className={
+            large
+              ? "text-xl @min-[60rem]/reader:text-[1.375rem]"
+              : "font-sans text-sm font-bold tracking-normal book:text-[0.9375rem]"
+          }
         >
           {t("title")}
         </h2>
@@ -136,7 +150,11 @@ export function PeriodChart({
         >
           <SelectTrigger
             aria-label={t("unit")}
-            className="rounded-full border-transparent bg-transparent px-2.5 font-bold text-brand md:pl-2.5"
+            className={cn(
+              "rounded-full border-transparent bg-transparent px-2.5 font-bold text-brand md:pl-2.5",
+              large &&
+                "border-input px-4 text-[1.0625rem] data-[size=default]:h-auto data-[size=default]:min-h-12 md:pl-4"
+            )}
           >
             <SelectValue>
               {(value: Granularity | null) =>
@@ -146,7 +164,11 @@ export function PeriodChart({
           </SelectTrigger>
           <SelectContent align="end" alignItemWithTrigger={false}>
             {GRANULARITIES.map((value) => (
-              <SelectItem key={value} value={value} className="min-h-11">
+              <SelectItem
+                key={value}
+                value={value}
+                className={cn("min-h-11", large && "min-h-12 text-[1.0625rem]")}
+              >
                 {t(`granularity.${value}`)}
               </SelectItem>
             ))}
@@ -174,7 +196,10 @@ export function PeriodChart({
             ? `${name(periods[hovered])} · ${formatVND(periods[hovered].total)}`
             : undefined
         }
-        className="block w-full cursor-pointer touch-manipulation rounded-md text-left text-xs text-muted-foreground outline-offset-4 focus-visible:outline-3 book:text-[0.8125rem]"
+        className={cn(
+          "block w-full cursor-pointer touch-manipulation rounded-md text-left text-xs text-muted-foreground outline-offset-4 focus-visible:outline-3 book:text-[0.8125rem]",
+          large && "mt-2 text-[1.0625rem] book:text-[1.0625rem]"
+        )}
         onClick={(event) => {
           setPicked(periodAt(event));
           setOpen(true);
@@ -186,7 +211,8 @@ export function PeriodChart({
       >
         <span
           className={cn(
-            "block text-[0.8125rem] text-foreground",
+            "block text-foreground",
+            !large && "text-[0.8125rem]",
             labelled && whenTight
           )}
         >
@@ -206,8 +232,13 @@ export function PeriodChart({
 
         <span
           className={cn(
-            "relative flex h-13.5 items-end border-b border-muted-foreground book:h-21",
-            labelled ? "mt-6.5 @max-[17rem]:mt-2" : "mt-2"
+            "relative flex items-end border-b border-muted-foreground",
+            large ? "h-24" : "h-13.5 book:h-21",
+            !labelled
+              ? "mt-2"
+              : large
+                ? "mt-9 @max-[25rem]:mt-2"
+                : "mt-6.5 @max-[17rem]:mt-2"
           )}
         >
           {hovered !== null && hovered < count && (
@@ -229,7 +260,9 @@ export function PeriodChart({
                   data-bar=""
                   className={cn(
                     "relative w-[70%]",
-                    isPeak(i) ? "bg-brand" : "bg-bar",
+                    isPeak(i)
+                      ? "bg-brand forced-colors:bg-[Highlight]"
+                      : "bg-bar forced-colors:bg-[CanvasText]",
                     labelled
                       ? "max-w-8.5 rounded-t-[0.125rem] border-x-2 border-background before:absolute before:-inset-x-[0.28rem] before:inset-y-0 before:border-x before:border-bar @max-[31rem]:max-w-7"
                       : "max-w-6",
@@ -281,7 +314,7 @@ export function PeriodChart({
                 <span
                   key={period.key}
                   data-tiny=""
-                  className="absolute -bottom-[0.44rem] h-1 max-w-1 -translate-x-1/2 rounded-full bg-muted-foreground"
+                  className="absolute -bottom-[0.44rem] h-1 max-w-1 -translate-x-1/2 rounded-full bg-muted-foreground forced-colors:bg-[CanvasText]"
                   style={{ left: middle(i), width: `${75 / count}%` }}
                 />
               )
@@ -310,8 +343,10 @@ export function PeriodChart({
           ))}
         </span>
         {periods.some(isTiny) && (
-          <span className="flex items-center gap-1.5 text-xs">
-            <span className="size-1 shrink-0 rounded-full bg-muted-foreground" />
+          <span
+            className={cn("flex items-center gap-1.5", !large && "text-xs")}
+          >
+            <span className="size-1 shrink-0 rounded-full bg-muted-foreground forced-colors:bg-[CanvasText]" />
             {t("tooSmall")}
           </span>
         )}
@@ -326,7 +361,7 @@ export function PeriodChart({
           return pickedLine.current ?? true;
         }}
       >
-        <ul>
+        <ul className={cn(large && "[--unit-min:1.0625rem]")}>
           {periods.map((period, i) => (
             <li
               key={period.key}
@@ -334,6 +369,7 @@ export function PeriodChart({
               tabIndex={i === picked ? -1 : undefined}
               className={cn(
                 "flex min-h-11 flex-wrap items-center gap-x-2 border-b px-2 py-2 text-[0.9375rem] outline-none",
+                large && "min-h-12 text-[1.0625rem]",
                 i === picked && "rounded-lg bg-accent font-bold text-brand"
               )}
             >

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { CenteredMessage } from "@/components/centered-message";
 import { Button } from "@/components/ui/button";
 import { useOffline } from "@/hooks/use-offline";
 import { PublicShell } from "./public-shell";
@@ -16,19 +17,20 @@ export default function PublicError() {
   const offline = useOffline();
   return (
     <PublicShell>
-      <div className="space-y-3 py-16 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">
-          {t("publicReport.error.title")}
-        </h1>
-        <p className="text-muted-foreground">
-          {t(
-            offline ? "common.toast.offline" : "publicReport.error.description"
-          )}
-        </p>
-        <Button size="lg" onClick={() => window.location.reload()}>
+      <CenteredMessage
+        title={t("publicReport.error.title")}
+        text={t(
+          offline ? "common.toast.offline" : "publicReport.error.description"
+        )}
+      >
+        <Button
+          size="lg"
+          className="text-[1.0625rem]"
+          onClick={() => window.location.reload()}
+        >
           {t("publicReport.error.reload")}
         </Button>
-      </div>
+      </CenteredMessage>
     </PublicShell>
   );
 }

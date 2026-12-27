@@ -83,6 +83,15 @@ In forced colours use Canvas for paper cuts, CanvasText for bands, flowers and m
 - Notices hang from the top edge, clear of the save bar and the navigation. An icon and words carry the meaning, the colour only repeats it.
 - Login is the cover of the book: the crest, the name and two fields. Missing, failed and offline pages share one layout: what happened, what to do, one way out.
 
+## The Public Report
+
+- Read by whoever was sent the link, often on a phone and not by choice. No text under 1.0625rem, no control under 3rem, and every control on the page says what it does in words. `PublicShell` sets the size; a sheet is outside it and sets its own. The cross that closes a sheet stays as it is everywhere.
+- The seal stays out. The total, each share and its Funding split are read together, without learning what a band or a stroke means. The flowers stay, beside the names.
+- One column up to 60rem of page: the month and its total, the ranking, the two questions with the chart, then every payment. Wider, the ranking stands beside the rest.
+- Up to six Purposes show their Funding split at once. Past six each has “Nguồn tiền” to open it.
+- Choosing an answer further down takes the reader back up to the new total. Over all time there is no month to step through, only the way back to one.
+- Dates are written in full, because the link may be opened days after it was sent. The theme choice waits in the footer.
+
 ## Charts and motion
 
 - Six horizontal bars share a left origin. Length is available width × total / largest of the six, or zero for an empty series. Print the exact figure beside each. The last month is thicker, bold and accented. Every prior month stays visible even when the last one dwarfs it.
@@ -98,5 +107,5 @@ In forced colours use Canvas for paper cuts, CanvasText for bands, flowers and m
 - Desktop labels are “Thời gian”, “Ghi chú”, “Mục đích chi”, “Nguồn tiền”, “Số tiền”. Keep “Hôm nay”, “Hôm qua” and “Không có ghi chú”. The row sheet spells out “Sửa” and “Xoá”. The quiet menu adds “Giao diện”, “Đăng xuất?”, “Huỷ” and “Đóng”.
 - Use “07/2026” for monthly labels. Short values use “k”, “M”, “tỷ”. Dense axes add “{n} ngày/tuần/tháng/năm”, “Cao nhất {kỳ} {số tiền}” or “0 ₫”, and “Có chi dưới 2% mức cao nhất” when needed. The exact weekly sheet uses “T49 · 01/12 – 06/12”.
 - Accessible labels include “Đến nội dung chính”, “Điều hướng”, “Giao diện và đăng xuất”, “Tỷ lệ theo mục đích chi”, “Nguồn tiền, {tên}”, “Khoảng thời gian”, “tăng dần”, “giảm dần”, and “Sửa, Xoá, {ghi chú}, {số tiền}”.
-- Forms use Literata headings and amounts, visible Manrope labels, lined fields and a single solid commit button. Settings use the same quiet rows, checks and grouped actions. The public report should lead with the month and figures, keep the flowers and full text key, expose exact readings without hover and reflow for older readers.
+- Forms use Literata headings and amounts, visible Manrope labels, lined fields and a single solid commit button. Settings use the same quiet rows, checks and grouped actions.
 - The hardest part is separating three coordinate systems in the seal. Amounts fix the arcs, available space fixes the tiny labels and count alone fixes the outside marks. Keep one stable Purpose identifier through drawing, sheet, links, reordered rows and interrupted transitions.

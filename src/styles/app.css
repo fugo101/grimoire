@@ -20,7 +20,6 @@
   --color-foil: var(--foil);
   --color-bar: var(--bar);
   --color-veil: var(--veil);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -122,7 +121,6 @@
   --veil: #24133766;
   /* The centre of the seal, fading out before its bands. */
   --glow: #fffdfd;
-  --chart-1: var(--bar);
   /* A Purpose's own hue, by its mark (see `lib/purpose-marks.ts`). */
   --p0: #7343ba;
   --p1: #b03650;
