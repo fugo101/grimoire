@@ -7,13 +7,17 @@ import {
 } from "@/components/ui/dialog";
 import {
   Drawer,
+  DrawerClose,
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
   DrawerTrigger,
   DrawerVirtualKeyboardProvider,
 } from "@/components/ui/drawer";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { XIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { BOOK_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 
 type ResponsiveModalProps = {
   open: boolean;
@@ -30,7 +34,8 @@ export function ResponsiveModal({
   trigger,
   children,
 }: ResponsiveModalProps) {
-  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const t = useTranslations("common");
+  const isDesktop = useMediaQuery(BOOK_QUERY);
 
   if (isDesktop) {
     return (
@@ -40,7 +45,9 @@ export function ResponsiveModal({
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
-          {children}
+          <div className="-mx-5.5 min-h-0 overflow-y-auto overscroll-contain px-5.5 pb-6">
+            {children}
+          </div>
         </DialogContent>
       </Dialog>
     );
@@ -54,11 +61,23 @@ export function ResponsiveModal({
       {trigger && <DrawerTrigger render={trigger} />}
       <DrawerVirtualKeyboardProvider>
         <DrawerContent>
-          <DrawerHeader className="pb-4">
-            <DrawerTitle>{title}</DrawerTitle>
+          <DrawerHeader className="mx-5 mb-4 flex-row items-center justify-between gap-2 border-b p-0 pb-2">
+            <DrawerTitle className="min-w-0 wrap-anywhere">{title}</DrawerTitle>
+            <DrawerClose
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("close")}
+                  className="-mr-2 text-muted-foreground"
+                />
+              }
+            >
+              <XIcon />
+            </DrawerClose>
           </DrawerHeader>
           <div
-            className="mb-[var(--drawer-keyboard-inset,0px)] min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 transition-[margin-bottom] duration-260 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+            className="mb-[var(--drawer-keyboard-inset,0px)] min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 transition-[margin-bottom] duration-260 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
             data-base-ui-swipe-ignore
           >
             {children}

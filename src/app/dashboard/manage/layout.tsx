@@ -56,9 +56,7 @@ export default function ManageLayout({
   const t = useTranslations();
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">
-        {t("dashboard.manage.title")}
-      </h1>
+      <h1 className="text-2xl">{t("dashboard.manage.title")}</h1>
 
       <nav aria-label={t("dashboard.manage.nav")}>
         <ul className="flex gap-1 rounded-lg bg-muted p-1">

@@ -20,7 +20,7 @@ import {
   type TransactionTableFeatures,
 } from "@/features/transactions/table-features";
 import { TransactionCardList } from "@/features/transactions/transaction-card-list";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { BOOK_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import type { TransactionTableRow } from "@/lib/types";
 
@@ -57,7 +57,7 @@ export function TransactionDataTable({
    * unlike the app navigation which is switched with CSS for that reason.
    */
   const t = useTranslations("transactions");
-  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const isDesktop = useMediaQuery(BOOK_QUERY);
 
   // Mirrors the SQL ordering the server already applies, so the first paint
   // does not reshuffle.

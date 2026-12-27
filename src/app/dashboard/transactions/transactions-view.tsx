@@ -5,7 +5,6 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { AddTransactionButton } from "@/features/transactions/add-transaction-button";
 import { ExpenseChart } from "@/features/transactions/expense-chart";
 import { TransactionFilters } from "@/features/transactions/transaction-filters";
 import { TransactionTable } from "@/features/transactions/transaction-table";
@@ -62,22 +61,11 @@ export function TransactionsView({ search }: { search: TransactionSearch }) {
         showPending && "opacity-60"
       )}
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("total", { amount: formatVND(total) })}
-          </p>
-        </div>
-        {/* Mobile reaches this through the floating button in the app shell,
-            which is available from every tab — a second copy here would just
-            push the list further down the screen. */}
-        <div className="hidden md:block">
-          <AddTransactionButton
-            purposes={purposes}
-            fundingSources={fundingSources}
-          />
-        </div>
+      <div>
+        <h1 className="text-2xl">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground">
+          {t("total", { amount: formatVND(total) })}
+        </p>
       </div>
 
       <TransactionFilters

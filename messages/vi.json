@@ -87,7 +87,10 @@
       "transactions": "Giao dịch",
       "manage": "Quản lý"
     },
+    "skipToContent": "Đến nội dung chính",
+    "preferences": "Giao diện và đăng xuất",
     "signOut": "Đăng xuất",
+    "signOutConfirm": "Đăng xuất?",
     "manage": {
       "title": "Quản lý",
       "nav": "Mục quản lý",

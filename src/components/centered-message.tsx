@@ -20,7 +20,7 @@ export function CenteredMessage({
   const t = useTranslations("app");
   return (
     <div className="mx-auto flex max-w-2xl flex-col items-center gap-3 px-4 py-24 text-center">
-      <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+      <h1 className="text-2xl">{title}</h1>
       <p className="text-sm text-muted-foreground">{children}</p>
       <Link href="/dashboard" className="text-sm underline">
         {t("home")}
