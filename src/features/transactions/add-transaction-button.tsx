@@ -40,6 +40,7 @@ export function AddTransactionButton() {
       open={open}
       onOpenChange={setOpen}
       title={t("add")}
+      kind="form"
       trigger={
         <Button
           aria-label={t("add")}

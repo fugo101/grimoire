@@ -1,4 +1,5 @@
 "use client";
+import type { ActionState } from "@/lib/types";
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -32,7 +33,7 @@ export function PreferencesMenu({
   className,
 }: {
   themePreference: ThemePreference;
-  onSignOut: () => Promise<unknown>;
+  onSignOut: () => Promise<ActionState | void>;
   className?: string;
 }) {
   const t = useTranslations("common.theme");

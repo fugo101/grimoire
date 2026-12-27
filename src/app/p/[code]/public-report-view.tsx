@@ -216,13 +216,7 @@ function ReportBody({
           </p>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="text-muted-foreground">
-            {t("common.theme.label")}
-          </span>
-          <ThemeToggle
-            themePreference={themePreference}
-            buttonClassName="md:size-11"
-          />
+          <ThemeToggle themePreference={themePreference} />
         </div>
       </header>
 

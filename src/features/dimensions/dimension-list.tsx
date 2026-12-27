@@ -1,15 +1,9 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Pencil, Tags, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { EmptyNote } from "@/components/empty-note";
 import { ResponsiveModal } from "@/components/responsive-modal";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
@@ -20,11 +14,12 @@ import type {
   DimensionCopy,
   DimensionSchema,
 } from "@/features/dimensions/dimension-copy";
-import { useErrorMessage } from "@/hooks/use-error-message";
-import { useErrorToast } from "@/hooks/use-error-toast";
+import { PurposeFlower } from "@/features/dimensions/purpose-flower";
+import { useLast } from "@/hooks/use-last";
 import type { ActionState } from "@/lib/types";
 
-export type DimensionEntry = { id: string; name: string };
+/** `mark` is what a Purpose has and a Funding Source never does. */
+export type DimensionEntry = { id: string; name: string; mark?: number };
 
 /**
  * A flat list of one dimension's entries, each renameable and deletable.
@@ -51,83 +46,68 @@ export function DimensionList({
   remove: (id: string) => Promise<ActionState>;
 }) {
   const [editing, setEditing] = useState<DimensionEntry | null>(null);
+  const edited = useLast(editing);
   const queryClient = useQueryClient();
   const t = useTranslations(copy.namespace);
   const tCommon = useTranslations("common");
-  const errorMessage = useErrorMessage();
-  const toastError = useErrorToast();
 
   const deleteEntry = useMutation({
-    mutationFn: remove,
+    mutationFn: (id: string) => remove(id),
     onSuccess: async (result) => {
-      if (!result.success) {
-        toastError(errorMessage(result.error));
-        return;
-      }
-      await invalidateDimension(queryClient, copy);
-    },
-    onError: () => {
-      // Server Actions throw for a malformed id, for a non-auth error
-      // re-thrown by the guard, and for a foreign-key failure. Next redacts
-      // the message before it reaches the client, so without this the admin
-      // gets "An unexpected response was received from the server." in the
-      // middle of a Vietnamese screen.
-      toastError(tCommon("deleteFailed"));
+      if (result.success) await invalidateDimension(queryClient, copy);
     },
   });
 
-  if (entries.length === 0) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <Tags />
-          </EmptyMedia>
-          <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
-          <EmptyDescription>{t("emptyDescription")}</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
-
   return (
     <>
-      <ul className="space-y-1">
-        {entries.map((entry) => (
-          <li key={entry.id}>
-            <div className="flex min-h-12 items-center gap-1 rounded-lg border px-1 pl-3">
-              <span className="min-w-0 flex-1 truncate font-medium">
+      {entries.length === 0 ? (
+        <EmptyNote title={t("emptyTitle")} text={t("emptyDescription")} />
+      ) : (
+        <ul>
+          {entries.map((entry) => (
+            <li
+              key={entry.id}
+              className="flex flex-wrap items-center gap-x-2 border-b py-1 book:gap-x-3 book:py-1.5"
+            >
+              {entry.mark !== undefined && (
+                <PurposeFlower mark={entry.mark} className="size-7.5" />
+              )}
+              <span className="min-w-0 flex-[1_1_7rem] font-figure text-lg leading-snug font-[540] tracking-figure wrap-anywhere">
                 {entry.name}
               </span>
 
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={tCommon("editItem", { name: entry.name })}
-                onClick={() => setEditing(entry)}
-              >
-                <Pencil />
-              </Button>
+              {/* Large text: the pair moves under the name, never past the edge. */}
+              <div className="ml-auto flex gap-2 book:gap-3">
+                <Button
+                  variant="ghost"
+                  aria-label={tCommon("editItem", { name: entry.name })}
+                  onClick={() => setEditing(entry)}
+                  className="px-2 text-brand book:px-3"
+                >
+                  <Pencil className="max-book:hidden" />
+                  {tCommon("edit")}
+                </Button>
 
-              <ConfirmDialog
-                trigger={
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={tCommon("deleteItem", { name: entry.name })}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 />
-                  </Button>
-                }
-                title={t("deleteTitle")}
-                description={t("deleteConfirm", { name: entry.name })}
-                onConfirm={() => deleteEntry.mutateAsync(entry.id)}
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
+                <ConfirmDialog
+                  trigger={
+                    <Button
+                      variant="ghost"
+                      aria-label={tCommon("deleteItem", { name: entry.name })}
+                      className="px-2 text-muted-foreground book:px-3"
+                    >
+                      <Trash2 className="max-book:hidden" />
+                      {tCommon("delete")}
+                    </Button>
+                  }
+                  title={t("deleteTitle")}
+                  description={t("deleteConfirm", { name: entry.name })}
+                  onConfirm={() => deleteEntry.mutateAsync(entry.id)}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/*
        * Editing opens a modal rather than replacing the row in place. Inline
@@ -138,14 +118,16 @@ export function DimensionList({
         open={editing !== null}
         onOpenChange={(open) => !open && setEditing(null)}
         title={t("editTitle")}
+        kind="form"
       >
-        {editing && (
+        {edited && (
           <DimensionForm
+            key={edited.id}
             copy={copy}
             schema={schema}
             create={create}
             update={update}
-            defaultValues={editing}
+            defaultValues={edited}
             onSuccess={() => setEditing(null)}
           />
         )}

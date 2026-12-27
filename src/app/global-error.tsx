@@ -3,6 +3,8 @@
 import { NextIntlClientProvider, useTranslations } from "next-intl";
 import messages from "../../messages/vi.json";
 import { CenteredMessage } from "@/components/centered-message";
+import { HomeLink } from "@/components/home-link";
+import { Button } from "@/components/ui/button";
 import { DEFAULT_LOCALE } from "@/i18n/config";
 
 /**
@@ -18,8 +20,7 @@ import { DEFAULT_LOCALE } from "@/i18n/config";
  * its own words would be no error page at all. This is the one place besides
  * `src/i18n/request.ts` that picks a locale, and it can only pick the default;
  * when a second language exists, this file has to learn to choose too. Only
- * the `app` subtree is handed over — it is all this page and
- * `CenteredMessage` read.
+ * the `app` subtree is handed over — it is all this page and `HomeLink` read.
  */
 export default function GlobalError({
   reset,
@@ -44,11 +45,11 @@ export default function GlobalError({
 function GlobalErrorMessage({ reset }: { reset: () => void }) {
   const t = useTranslations("app.error");
   return (
-    <CenteredMessage title={t("title")}>
-      <span className="block">{t("description")}</span>
-      <button type="button" onClick={reset} className="mt-2 text-sm underline">
+    <CenteredMessage title={t("title")} text={t("description")}>
+      <Button size="lg" onClick={reset}>
         {t("retry")}
-      </button>
+      </Button>
+      <HomeLink />
     </CenteredMessage>
   );
 }

@@ -32,8 +32,7 @@ const TABS = [
  * longer than the word it replaces — "Link công khai" is shortened to "Link"
  * to buy the room back. The tabs are `flex-auto`, not `flex-1`: three equal
  * thirds of a 360px phone leave ~82px of text room each, and "Mục đích chi"
- * needs ~85px, so it wrapped onto two lines inside its pill (seen at 360px
- * under #138). Growing from content width instead, the long tab takes what
+ * needs ~85px, so it wrapped onto two lines (seen at 360px under #138). Growing from content width instead, the long tab takes what
  * it needs and "Link" gives it up — all three fit one line at 360px.
  *
  * Built from plain nav links rather than the Tabs component on purpose.
@@ -55,17 +54,19 @@ export default function ManageLayout({
 }) {
   const t = useTranslations();
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl">{t("dashboard.manage.title")}</h1>
+    <div className="mx-auto max-w-[62rem]">
+      <h1 className="text-center text-2xl book:text-left book:text-[1.75rem]">
+        {t("dashboard.manage.title")}
+      </h1>
 
-      <nav aria-label={t("dashboard.manage.nav")}>
-        <ul className="flex gap-1 rounded-lg bg-muted p-1">
+      <nav aria-label={t("dashboard.manage.nav")} className="mt-3.5 mb-5">
+        <ul className="flex border-b book:gap-7">
           {TABS.map((tab) => (
-            <li key={tab.href} className="flex-auto">
+            <li key={tab.href} className="flex-auto book:flex-none">
               <NavLink
                 href={tab.href}
-                className="flex h-11 items-center justify-center rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors md:h-9"
-                activeClassName="bg-background text-foreground shadow-xs"
+                className="-mb-px flex min-h-11 items-center justify-center border-b-3 border-transparent px-1 pt-1 text-center text-sm font-semibold text-muted-foreground hover:bg-accent book:text-[0.9375rem] forced-colors:mb-0 forced-colors:border-[Canvas]"
+                activeClassName="border-brand font-extrabold text-brand forced-colors:border-[LinkText]"
               >
                 {t(tab.label)}
               </NavLink>

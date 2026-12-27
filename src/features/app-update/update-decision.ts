@@ -49,10 +49,10 @@ const TEXT_FIELD =
   'form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]), form textarea';
 
 /**
- * The Manage pages' create forms (Purposes, Funding Sources, Share Links) sit
+ * The create forms for Purposes and Funding Sources sit
  * inline on the page, not in a sheet, and start empty — so any text in a form
  * field, or a ticked Base UI checkbox (`aria-checked`), is the admin's own
- * input. Edit forms open in a sheet and are already covered by `isModalOpen`.
+ * input. Every other form opens in a sheet and is already covered by `isModalOpen`.
  * A form that ever starts pre-filled would only turn a reload into the toast,
  * which is the safe direction.
  */

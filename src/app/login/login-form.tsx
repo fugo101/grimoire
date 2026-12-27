@@ -1,28 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useForm } from "@tanstack/react-form";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Logo } from "@/components/logo";
 import { SubmitButton } from "@/components/submit-button";
-import { FieldError } from "@/components/field-error";
+import { TextField } from "@/components/text-field";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useThemePreference } from "@/app/theme-context";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import type { ActionError } from "@/i18n/keys";
+import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { loginSchema } from "@/lib/schemas";
 import { login } from "@/server/auth.actions";
 
+/** The app's mark inside the seal's rings: 48 strokes, every sixth longer. */
+function Crest() {
+  return (
+    <div
+      aria-hidden="true"
+      className="relative mx-auto mb-3 w-26 text-brand [@media(max-height:44rem)]:w-16"
+    >
+      <svg viewBox="-55 -55 110 110" fill="none" className="stroke-foil">
+        <circle r="42" />
+        <circle r="45" />
+        {Array.from({ length: 48 }, (_, i) => (
+          <path
+            key={i}
+            transform={`rotate(${i * 7.5})`}
+            d={`M0-47V-${i % 6 ? 49 : 54}`}
+          />
+        ))}
+      </svg>
+      <Logo className="absolute inset-[19%]" />
+    </div>
+  );
+}
+
+/** The one screen where the book is closed, so it is drawn as the cover. */
 export function LoginForm() {
   const t = useTranslations("login");
   const themePreference = useThemePreference();
@@ -30,10 +47,12 @@ export function LoginForm() {
   const [serverError, setServerError] = useState<ActionError | null>(null);
   const errorMessage = useErrorMessage();
   const showErrorToast = useErrorToast();
+  const formRef = useRef<HTMLFormElement>(null);
 
   const form = useForm({
     defaultValues: { username: "", password: "" },
     validators: { onSubmit: loginSchema },
+    onSubmitInvalid: () => focusFirstInvalid(formRef.current),
     onSubmit: async ({ value }) => {
       const result = await login(value);
       if (!result.success) {
@@ -51,78 +70,70 @@ export function LoginForm() {
   });
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center px-4">
-      {/* Same reason as /p/[code]: the dashboard header is unreachable here,
-          so without this there is no way to change theme while signed out. */}
-      <div className="absolute top-4 right-4">
-        <ThemeToggle themePreference={themePreference} />
-      </div>
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Grimoire</CardTitle>
-          <CardDescription>{t("description")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setServerError(null);
-              void form.handleSubmit().catch(() => showErrorToast());
-            }}
-          >
-            <form.Field name="username">
-              {(field) => (
-                <div className="space-y-2">
-                  <Label htmlFor={field.name}>{t("username")}</Label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    type="text"
-                    autoComplete="username"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
-                  <FieldError errors={field.state.meta.errors} />
-                </div>
-              )}
-            </form.Field>
+    <main className="mx-auto flex min-h-dvh w-full max-w-[30rem] flex-col justify-center px-4 py-8 max-[22rem]:px-2 max-[22rem]:py-3 [@media(max-height:44rem)]:py-3">
+      <form
+        ref={formRef}
+        className="relative border border-foil bg-cover px-[clamp(1.5rem,6vw,3rem)] py-10 wrap-anywhere before:pointer-events-none before:absolute before:inset-2 before:border-3 before:border-double before:border-foil [@media(max-height:44rem)]:py-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setServerError(null);
+          void form.handleSubmit().catch(() => showErrorToast());
+        }}
+      >
+        <Crest />
+        <h1
+          translate="no"
+          className="text-center text-[min(2rem,12vw)] font-[630] tracking-[-0.05em]"
+        >
+          Grimoire
+        </h1>
+        <p className="mt-2 mb-6 text-center text-balance text-muted-foreground [@media(max-height:44rem)]:mb-3">
+          {t("description")}
+        </p>
 
-            <form.Field name="password">
-              {(field) => (
-                <div className="space-y-2">
-                  <Label htmlFor={field.name}>{t("password")}</Label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    type="password"
-                    autoComplete="current-password"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
-                  <FieldError errors={field.state.meta.errors} />
-                </div>
-              )}
-            </form.Field>
-
-            {serverError && (
-              <p className="text-sm text-destructive">
-                {errorMessage(serverError)}
-              </p>
+        <div className="space-y-4">
+          <form.Field name="username">
+            {(field) => (
+              <TextField
+                field={field}
+                label={t("username")}
+                autoComplete="username"
+                autoCapitalize="off"
+                spellCheck={false}
+              />
             )}
+          </form.Field>
+          <form.Field name="password">
+            {(field) => (
+              <TextField
+                field={field}
+                label={t("password")}
+                type="password"
+                autoComplete="current-password"
+              />
+            )}
+          </form.Field>
+          {serverError && (
+            <p role="alert" className="text-sm font-semibold text-destructive">
+              {errorMessage(serverError)}
+            </p>
+          )}
+        </div>
 
-            <form.Subscribe selector={(s) => s.isSubmitting}>
-              {(isSubmitting) => (
-                <SubmitButton className="w-full" isLoading={isSubmitting}>
-                  {t("submit")}
-                </SubmitButton>
-              )}
-            </form.Subscribe>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+        <form.Subscribe selector={(s) => s.isSubmitting}>
+          {(isSubmitting) => (
+            <SubmitButton
+              size="lg"
+              className="mt-6.5 w-full"
+              isLoading={isSubmitting}
+            >
+              {t("submit")}
+            </SubmitButton>
+          )}
+        </form.Subscribe>
+      </form>
+      {/* The dashboard's own theme choice is out of reach while signed out. */}
+      <ThemeToggle themePreference={themePreference} className="mt-5" />
+    </main>
   );
 }

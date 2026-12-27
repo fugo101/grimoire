@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Plus } from "lucide-react";
+import { SaveBar } from "@/components/save-bar";
 import { SubmitButton } from "@/components/submit-button";
-import { FieldError } from "@/components/field-error";
+import { TextField } from "@/components/text-field";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { useErrorToast } from "@/hooks/use-error-toast";
+import { focusFirstInvalid } from "@/lib/focus-first-invalid";
+import { toastSuccess } from "@/lib/toast";
 import type { ActionError } from "@/i18n/keys";
 import type { ActionState } from "@/lib/types";
 import type {
@@ -49,10 +51,12 @@ export function DimensionForm({
   const tCommon = useTranslations("common");
   const errorMessage = useErrorMessage();
   const showErrorToast = useErrorToast();
+  const formRef = useRef<HTMLFormElement>(null);
 
   const form = useForm({
     defaultValues: { name: defaultValues?.name ?? "" },
     validators: { onSubmit: schema },
+    onSubmitInvalid: () => focusFirstInvalid(formRef.current),
     onSubmit: async ({ value }) => {
       const result = defaultValues
         ? await update(defaultValues.id, value)
@@ -64,13 +68,16 @@ export function DimensionForm({
       }
 
       await invalidateDimension(queryClient, copy);
-      form.reset({ name: "" });
+      // Renaming closes its sheet, which still shows the name on the way out.
+      if (!defaultValues) form.reset({ name: "" });
+      toastSuccess(tCommon("saved"));
       onSuccess?.();
     },
   });
 
   return (
     <form
+      ref={formRef}
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
@@ -80,33 +87,41 @@ export function DimensionForm({
     >
       <form.Field name="name">
         {(field) => (
-          <div className="space-y-1.5">
-            <Label htmlFor={field.name}>{t("nameLabel")}</Label>
-            <Input
-              id={field.name}
-              name={field.name}
-              placeholder={t("question")}
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(e) => field.handleChange(e.target.value)}
-            />
-            <FieldError errors={field.state.meta.errors} />
-          </div>
+          <TextField
+            field={field}
+            label={t("nameLabel")}
+            placeholder={t("question")}
+            autoComplete="off"
+          />
         )}
       </form.Field>
 
-      {serverError && (
-        <p role="alert" className="text-sm text-destructive">
+      {serverError && !defaultValues && (
+        <p role="alert" className="text-sm font-semibold text-destructive">
           {errorMessage(serverError)}
         </p>
       )}
 
       <form.Subscribe selector={(s) => s.isSubmitting}>
-        {(isSubmitting) => (
-          <SubmitButton className="w-full" isLoading={isSubmitting}>
-            {defaultValues ? tCommon("update") : t("createLabel")}
-          </SubmitButton>
-        )}
+        {(isSubmitting) =>
+          defaultValues ? (
+            <SaveBar error={serverError && errorMessage(serverError)}>
+              <SubmitButton isLoading={isSubmitting}>
+                {tCommon("update")}
+              </SubmitButton>
+            </SaveBar>
+          ) : (
+            <SubmitButton
+              size="lg"
+              variant="outline"
+              className="h-auto min-h-12 w-full border-brand py-2 text-[0.9375rem] whitespace-normal text-brand book:w-auto"
+              isLoading={isSubmitting}
+            >
+              {!isSubmitting && <Plus />}
+              {t("createLabel")}
+            </SubmitButton>
+          )
+        }
       </form.Subscribe>
     </form>
   );

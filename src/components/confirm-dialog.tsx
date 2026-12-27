@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,7 +15,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { useErrorMessage } from "@/hooks/use-error-message";
 import { isOffline } from "@/hooks/use-offline";
+import type { ActionState } from "@/lib/types";
 
 /**
  * Works two ways.
@@ -45,9 +48,11 @@ export function ConfirmDialog({
   cancelLabel?: string;
   /** Not every confirmation is a deletion — rotating a share code is not. */
   variant?: React.ComponentProps<typeof AlertDialogAction>["variant"];
-  onConfirm: () => unknown | Promise<unknown>;
+  /** A refusal it returns, or a failure it throws, is said in the dialog. */
+  onConfirm: () => Promise<ActionState | void>;
 }) {
   const t = useTranslations("common");
+  const errorMessage = useErrorMessage();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : uncontrolledOpen;
@@ -63,15 +68,14 @@ export function ConfirmDialog({
     setIsLoading(true);
     setError(null);
     try {
-      await onConfirm();
-      setOpen(false);
-    } catch (err) {
-      // Previously a bare `finally`: a throwing onConfirm left the dialog open
-      // with no explanation and no sign anything had gone wrong.
-      const message = err instanceof Error ? err.message : undefined;
-      setError(
-        isOffline() ? t("toast.offline") : message || t("confirm.failed")
-      );
+      const result = await onConfirm();
+      if (result && !result.success) {
+        setError(errorMessage(result.error) ?? t("confirm.failed"));
+      } else setOpen(false);
+    } catch {
+      // The error's own message is no use: a Server Action's arrives redacted
+      // and in English.
+      setError(isOffline() ? t("toast.offline") : t("confirm.failed"));
     } finally {
       setIsLoading(false);
     }
@@ -96,7 +100,7 @@ export function ConfirmDialog({
           )}
         </AlertDialogHeader>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm font-semibold text-destructive">
             {error}
           </p>
         )}
@@ -109,7 +113,7 @@ export function ConfirmDialog({
             onClick={handleConfirm}
             disabled={isLoading}
           >
-            {isLoading && <Spinner />}
+            {isLoading ? <Spinner /> : variant === "destructive" && <Trash2 />}
             {confirmLabel ?? t("delete")}
           </AlertDialogAction>
         </AlertDialogFooter>

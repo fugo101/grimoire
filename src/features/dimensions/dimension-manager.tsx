@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionHeading } from "@/components/section-heading";
 import {
   DimensionList,
   type DimensionEntry,
@@ -14,7 +14,9 @@ import type {
 import type { ActionState } from "@/lib/types";
 
 /**
- * One dimension's management screen: a create form, then the list.
+ * One dimension's management screen: the list, which is what one comes to look
+ * at, then the line to add to it. On a wide screen the line stands beside the
+ * list and stays in view.
  *
  * The two dimensions get their own route each rather than two tabs of one
  * screen, so nothing about the layout invites reading a Funding Source as a
@@ -39,38 +41,12 @@ export function DimensionManager({
   const t = useTranslations(copy.namespace);
 
   return (
-    <div className="space-y-6">
-      {/*
-       * The create form is boxed and titled so it reads as its own thing.
-       * Left bare above the list it looked like a toolbar acting on the list
-       * below.
-       *
-       * No <h1> here: the layout above already owns it, and the active tab
-       * names this screen.
-       */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("createLabel")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DimensionForm
-            copy={copy}
-            schema={schema}
-            create={create}
-            update={update}
-          />
-        </CardContent>
-      </Card>
-
-      <section className="space-y-3">
-        <h2 className="font-semibold tracking-tight">
-          {t("plural")}
-          {entries.length > 0 && (
-            <span className="ml-2 font-normal text-muted-foreground tabular-nums">
-              {entries.length}
-            </span>
-          )}
-        </h2>
+    <div className="grid grid-cols-1 items-start gap-6 book:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] book:gap-[clamp(2rem,4vw,4rem)]">
+      <section>
+        {/* With nothing to count, the empty list says all there is to say. */}
+        {entries.length > 0 && (
+          <SectionHeading title={t("plural")} count={entries.length} />
+        )}
         <DimensionList
           entries={entries}
           copy={copy}
@@ -80,6 +56,14 @@ export function DimensionManager({
           remove={remove}
         />
       </section>
+      <div className="book:sticky book:top-6">
+        <DimensionForm
+          copy={copy}
+          schema={schema}
+          create={create}
+          update={update}
+        />
+      </div>
     </div>
   );
 }

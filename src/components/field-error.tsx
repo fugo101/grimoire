@@ -12,7 +12,10 @@ import { isMessageKey, type DynamicTranslator } from "@/i18n/keys";
  */
 export function FieldError({
   errors,
+  id,
 }: {
+  /** For the field's `aria-describedby`. */
+  id?: string;
   errors: ReadonlyArray<{ message: string } | undefined>;
 }) {
   const t = useTranslations() as DynamicTranslator;
@@ -22,5 +25,13 @@ export function FieldError({
 
   const key = isMessageKey(messages, message) ? message : "validation.invalid";
 
-  return <p className="text-sm text-destructive">{t(key)}</p>;
+  return (
+    <p
+      id={id}
+      role="alert"
+      className="mt-1.5 text-sm font-semibold text-destructive"
+    >
+      {t(key)}
+    </p>
+  );
 }
