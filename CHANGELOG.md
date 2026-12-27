@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.10.0](https://github.com/fugo101/grimoire/compare/v2.9.0...v2.10.0) (2026-12-27)
+
+
+### Features
+
+* **ui:** redesign both sites for older readers ([#218](https://github.com/fugo101/grimoire/issues/218)) ([1b76bd0](https://github.com/fugo101/grimoire/commit/1b76bd04f8a984faa686bf78a326412634dce59d))
+
 ## [2.9.0](https://github.com/fugo101/grimoire/compare/v2.8.1...v2.9.0) (2026-12-27)
 
 
