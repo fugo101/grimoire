@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.9.0](https://github.com/fugo101/grimoire/compare/v2.8.1...v2.9.0) (2026-12-27)
+
+
+### Features
+
+* give the app a new look and navigation shell ([#213](https://github.com/fugo101/grimoire/issues/213)) ([352ace4](https://github.com/fugo101/grimoire/commit/352ace4b3d6e256d5c90af1d49a0ed84f1457b12))
+* **manage:** redraw the forms, the lists and the login screen ([#216](https://github.com/fugo101/grimoire/issues/216)) ([f36b48a](https://github.com/fugo101/grimoire/commit/f36b48aedc347977d6c84012b6359d28e577f24b))
+* **overview:** draw the month as a seal around its total ([#214](https://github.com/fugo101/grimoire/issues/214)) ([d6e6ecc](https://github.com/fugo101/grimoire/commit/d6e6ecc7e479401a4de46e87ebf661ec28bb9fa8))
+* **public-report:** redraw the shared report for its readers ([#217](https://github.com/fugo101/grimoire/issues/217)) ([d88a0c1](https://github.com/fugo101/grimoire/commit/d88a0c1b12dca0101b14886489d54ef9083791ec))
+* **transactions:** lay the ledger out as ruled lines ([#215](https://github.com/fugo101/grimoire/issues/215)) ([1b51b09](https://github.com/fugo101/grimoire/commit/1b51b09f85e56dbfe88f991d2c59488a2db75ef3))
+
+
+### Dependencies
+
+* bump the npm-production group with 6 updates ([#210](https://github.com/fugo101/grimoire/issues/210)) ([c3e9a12](https://github.com/fugo101/grimoire/commit/c3e9a12ab91c30d33feb645533af86a81a59cade))
+
 ## [2.8.1](https://github.com/fugo101/grimoire/compare/v2.8.0...v2.8.1) (2026-12-19)
 
 
