@@ -15,10 +15,10 @@ export const DARK_MEDIA_QUERY = "(prefers-color-scheme: dark)";
 
 const LIGHT_MEDIA_QUERY = "(prefers-color-scheme: light)";
 
-// Hex equivalents of the --background tokens in app.css.
+// The --background tokens in app.css. `theme.test.ts` reads them from there.
 export const THEME_BACKGROUND = {
-  light: "#fcfaf7",
-  dark: "#0d0c0a",
+  light: "#faf6ff",
+  dark: "#191427",
 } as const;
 
 export function themeChrome(preference: ThemePreference) {

@@ -39,7 +39,8 @@ export function ConfirmDialog({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   title?: string;
-  description?: string;
+  /** `null` when the title alone says it; left out, a generic question. */
+  description?: string | null;
   confirmLabel?: string;
   cancelLabel?: string;
   /** Not every confirmation is a deletion — rotating a share code is not. */
@@ -88,12 +89,14 @@ export function ConfirmDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title ?? t("confirm.title")}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {description ?? t("confirm.description")}
-          </AlertDialogDescription>
+          {description !== null && (
+            <AlertDialogDescription>
+              {description ?? t("confirm.description")}
+            </AlertDialogDescription>
+          )}
         </AlertDialogHeader>
         {error && (
-          <p role="alert" className="px-6 text-sm text-destructive">
+          <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}

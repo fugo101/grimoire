@@ -50,7 +50,7 @@ export default async function DashboardLayout({
        * outlines a completed boundary this large (past `progressiveChunkSize`)
        * into hidden HTML revealed by a later script, and with a `null`
        * fallback every cold open painted blank until then (#197). The shell
-       * reads its data without suspending — see `FloatingAddTransaction`.
+       * reads its data without suspending — see `AddTransactionButton`.
        */}
       <DashboardShell>{children}</DashboardShell>
     </HydrationBoundary>
