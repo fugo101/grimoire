@@ -19,7 +19,7 @@ export default function Error({ reset }: { error: Error; reset: () => void }) {
       title={t("app.error.title")}
       text={t(offline ? "common.toast.offline" : "app.error.description")}
     >
-      <Button size="lg" onClick={reset}>
+      <Button variant="default" onClick={reset}>
         {t("app.error.retry")}
       </Button>
       <HomeLink />

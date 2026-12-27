@@ -11,8 +11,8 @@ import {
 } from "@/lib/query-options";
 
 /**
- * The one way to add a transaction, reachable from every dashboard screen: a
- * disc at the end of the phone's bottom bar, a button in the desktop rail.
+ * The one way to add a transaction, reachable from every dashboard screen: at
+ * the end of the phone's bottom bar, in the header on a desktop.
  *
  * It is the only part of the shell that reads data, and it uses `useQuery`, not
  * `useSuspenseQuery`, so the shell needs no Suspense boundary: the layout's
@@ -43,13 +43,12 @@ export function AddTransactionButton() {
       kind="form"
       trigger={
         <Button
+          variant="default"
           aria-label={t("add")}
-          className="fixed right-3.5 bottom-[calc(0.625rem+env(safe-area-inset-bottom))] z-40 size-13 rounded-full p-0 outline-offset-3 max-[24rem]:right-2.5 book:static book:shrink-0 book:self-center book:border-foil book:bg-card book:text-brand book:hover:shadow-[0_0_0_0.2rem_var(--accent)] spread:w-full book:dark:border-transparent book:dark:bg-primary book:dark:text-primary-foreground"
+          className="max-desk:fixed max-desk:right-[calc(0.65rem+env(safe-area-inset-right))] max-desk:bottom-[calc(0.5rem+env(safe-area-inset-bottom))] max-desk:z-40 max-desk:size-12 max-desk:p-0"
         >
-          <span className="contents book:grid book:size-7.5 book:place-items-center book:rounded-full book:bg-primary book:text-primary-foreground">
-            <Plus className="size-6.5 book:size-5" />
-          </span>
-          <span className="hidden spread:inline">{t("add")}</span>
+          <Plus aria-hidden className="size-6.5 desk:size-5" />
+          <span className="max-desk:hidden">{t("add")}</span>
         </Button>
       }
     >

@@ -7,17 +7,25 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { CHOICE, ChoiceSheet } from "@/features/dimensions/choice-sheet";
-import { PurposeFlower } from "@/features/dimensions/purpose-flower";
-import { addMonths, getCurrentMonth } from "@/lib/format";
+import { ChoiceSheet } from "@/features/dimensions/choice-sheet";
+import { PurposeMark } from "@/features/dimensions/purpose-mark";
+import { addMonths, formatMonth, getCurrentMonth } from "@/lib/format";
 import type { TransactionSearch } from "@/lib/search-params";
-import type { DimensionOption, PurposeListItem } from "@/lib/types";
+import type { DimensionOption } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+/** Past this many letters a value needs the whole line, and so do the others. */
+const LONG_VALUE = 16;
 
 /**
  * Three buttons, each showing what it is set to and opening a sheet of every
- * choice. The caller owns navigation: a change comes back as the part of the
- * search it replaces.
+ * choice. They share a line while their words fit on one, and wrap as whole
+ * buttons when not. The caller owns navigation: a change comes back as the part
+ * of the search it replaces.
+ *
+ * A value that names no option, an id left in a URL after a delete, must not
+ * read as "everything": the button says it is unknown and stays lit, because
+ * the list below it really is being narrowed.
  */
 export function TransactionFilters({
   search,
@@ -28,145 +36,18 @@ export function TransactionFilters({
   onChange,
 }: {
   search: TransactionSearch;
-  purposes: PurposeListItem[];
+  purposes: DimensionOption[];
   fundingSources: DimensionOption[];
   firstMonth: string | null;
-  /** The first button, where focus goes once the filters are cleared. */
+  /** The first button, where focus goes when what had it is gone. */
   rangeRef: React.RefObject<HTMLButtonElement | null>;
   onChange: (next: Partial<TransactionSearch>) => void;
 }) {
-  const tPurpose = useTranslations("dimensions.purpose");
-  const tFunding = useTranslations("dimensions.fundingSource");
-
-  return (
-    <div className="flex flex-wrap items-stretch gap-1 max-[19.5rem]:flex-col book:min-[64rem]:gap-1.5">
-      <RangeFilter
-        ref={rangeRef}
-        fromMonth={search.fromMonth}
-        toMonth={search.toMonth}
-        firstMonth={firstMonth}
-        onChange={onChange}
-      />
-      <ChoiceFilter
-        label={tPurpose("plural")}
-        unknown={tPurpose("unknown")}
-        options={purposes}
-        value={search.purpose}
-        onChange={(purpose) => onChange({ purpose })}
-      />
-      <ChoiceFilter
-        label={tFunding("plural")}
-        unknown={tFunding("unknown")}
-        options={fundingSources}
-        value={search.fundingSource}
-        onChange={(fundingSource) => onChange({ fundingSource })}
-      />
-    </div>
-  );
-}
-
-function FilterButton({
-  label,
-  value,
-  active,
-  icon,
-  className,
-  ...props
-}: React.ComponentProps<typeof Button> & {
-  label: string;
-  value: string;
-  active: boolean;
-  icon?: React.ReactNode;
-}) {
-  const t = useTranslations("transactions.filter");
-  return (
-    <Button
-      variant="outline"
-      aria-label={t("label", { label, value })}
-      className={cn(
-        "h-auto min-h-11 max-w-full min-w-0 flex-1 gap-1 rounded-full border-border px-1.5 py-1.5 text-[0.8125rem] wrap-anywhere whitespace-normal max-[24rem]:text-xs book:flex-none book:text-left book:max-[64rem]:px-1.75 book:min-[64rem]:gap-2 book:min-[64rem]:px-3 book:min-[64rem]:text-sm",
-        // A long value gets a line of its own on a phone.
-        value.length > 16 &&
-          "basis-full justify-between rounded-2xl px-3 text-left book:basis-auto book:rounded-full",
-        active && "bg-accent font-bold text-brand",
-        className
-      )}
-      {...props}
-    >
-      {icon}
-      <span className="min-w-0">{active ? value : label}</span>
-      <ChevronDown aria-hidden />
-    </Button>
-  );
-}
-
-/**
- * One dimension's filter. A value that names no option, an id left in a URL
- * after a delete, must not read as "everything": the button says it is unknown
- * and stays lit, because the list below it really is being narrowed.
- */
-function ChoiceFilter({
-  label,
-  unknown,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  unknown: string;
-  options: (DimensionOption & { mark?: number })[];
-  value: string | undefined;
-  onChange: (value: string | undefined) => void;
-}) {
-  const t = useTranslations("common");
-  const selected = options.find((option) => option.id === value);
-  return (
-    <ChoiceSheet
-      title={label}
-      options={options}
-      value={value}
-      onChange={onChange}
-      trigger={
-        <FilterButton
-          label={label}
-          value={value ? (selected?.name ?? unknown) : t("all")}
-          active={Boolean(value)}
-          icon={
-            selected?.mark !== undefined && (
-              <PurposeFlower
-                mark={selected.mark}
-                className="size-5 max-book:hidden"
-              />
-            )
-          }
-        />
-      }
-    />
-  );
-}
-
-/** `2026-12` as `12/2026`, the short form used wherever a month is a label. */
-const shortMonth = (month: string) => month.split("-").reverse().join("/");
-
-function RangeFilter({
-  ref,
-  fromMonth,
-  toMonth,
-  firstMonth,
-  onChange,
-}: {
-  ref: React.RefObject<HTMLButtonElement | null>;
-  fromMonth: string | undefined;
-  toMonth: string | undefined;
-  firstMonth: string | null;
-  onChange: (range: Pick<TransactionSearch, "fromMonth" | "toMonth">) => void;
-}) {
   const t = useTranslations();
-  const [open, setOpen] = useState(false);
-  const label = t("transactions.columns.date");
-  const from = fromMonth && shortMonth(fromMonth);
-  const to = toMonth && shortMonth(toMonth);
-  const value =
+  const { fromMonth, toMonth, purpose, fundingSource } = search;
+  const from = fromMonth && formatMonth(fromMonth);
+  const to = toMonth && formatMonth(toMonth);
+  const range =
     from && to
       ? from === to
         ? from
@@ -175,7 +56,135 @@ function RangeFilter({
         ? t("transactions.filter.since", { month: from })
         : to
           ? t("transactions.filter.until", { month: to })
-          : t("common.allTime");
+          : null;
+  const nameOf = (
+    options: DimensionOption[],
+    id: string | undefined,
+    unknown: string
+  ) => (id ? (options.find((o) => o.id === id)?.name ?? unknown) : null);
+  const purposeName = nameOf(
+    purposes,
+    purpose,
+    t("dimensions.purpose.unknown")
+  );
+  const fundingName = nameOf(
+    fundingSources,
+    fundingSource,
+    t("dimensions.fundingSource.unknown")
+  );
+  const stacked = [range, purposeName, fundingName].some(
+    (value) => value !== null && value.length > LONG_VALUE
+  );
+
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap gap-1.5 @max-[23rem]:gap-1",
+        stacked && "flex-col"
+      )}
+    >
+      <RangeFilter
+        ref={rangeRef}
+        value={range}
+        fromMonth={fromMonth}
+        toMonth={toMonth}
+        firstMonth={firstMonth}
+        onChange={onChange}
+      />
+      <ChoiceSheet
+        title={t("dimensions.purpose.plural")}
+        options={purposes}
+        marked
+        value={purpose}
+        onChange={(next) => onChange({ purpose: next })}
+        trigger={
+          <FilterButton
+            label={t("dimensions.purpose.plural")}
+            chosen={purposeName}
+            unset={t("common.all")}
+            icon={
+              purposes.some((o) => o.id === purpose) && (
+                <PurposeMark id={purpose!} className="mr-0" />
+              )
+            }
+          />
+        }
+      />
+      <ChoiceSheet
+        title={t("dimensions.fundingSource.plural")}
+        options={fundingSources}
+        value={fundingSource}
+        onChange={(next) => onChange({ fundingSource: next })}
+        trigger={
+          <FilterButton
+            label={t("dimensions.fundingSource.plural")}
+            chosen={fundingName}
+            unset={t("common.all")}
+          />
+        }
+      />
+    </div>
+  );
+}
+
+/**
+ * Shows its value once it has one, ticked, filled and edged, and until then
+ * what it filters.
+ */
+function FilterButton({
+  label,
+  chosen,
+  unset,
+  icon,
+  className,
+  ...props
+}: React.ComponentProps<typeof Button> & {
+  label: string;
+  /** What it is set to, or `null` while nothing is. */
+  chosen: string | null;
+  /** What a screen reader hears as the value while nothing is chosen. */
+  unset: string;
+  icon?: React.ReactNode;
+}) {
+  const t = useTranslations("transactions.filter");
+  return (
+    <Button
+      aria-label={t("label", { label, value: chosen ?? unset })}
+      data-set={chosen === null ? undefined : ""}
+      className={cn(
+        "min-w-0 flex-auto justify-between gap-1 px-2 text-left @max-[23rem]:gap-0.5 @max-[23rem]:px-1 @max-[23rem]:text-[0.8125rem] @max-[23rem]:tracking-[-0.015em]",
+        chosen !== null &&
+          "border-current bg-chosen font-[675] inset-ring inset-ring-current forced-colors:outline-3 forced-colors:-outline-offset-3 forced-colors:outline-[Highlight]",
+        className
+      )}
+      {...props}
+    >
+      {chosen !== null && <Check aria-hidden className="size-4" />}
+      {icon}
+      <span className="min-w-0 flex-1">{chosen ?? label}</span>
+      <ChevronDown aria-hidden className="size-4" />
+    </Button>
+  );
+}
+
+function RangeFilter({
+  ref,
+  value,
+  fromMonth,
+  toMonth,
+  firstMonth,
+  onChange,
+}: {
+  ref: React.RefObject<HTMLButtonElement | null>;
+  value: string | null;
+  fromMonth: string | undefined;
+  toMonth: string | undefined;
+  firstMonth: string | null;
+  onChange: (range: Pick<TransactionSearch, "fromMonth" | "toMonth">) => void;
+}) {
+  const t = useTranslations();
+  const [open, setOpen] = useState(false);
+  const label = t("transactions.columns.date");
 
   return (
     <ResponsiveModal
@@ -185,10 +194,15 @@ function RangeFilter({
       trigger={
         <FilterButton
           ref={ref}
-          label={value}
-          value={value}
-          active={Boolean(fromMonth || toMonth)}
-          aria-label={t("transactions.filter.label", { label, value })}
+          label={value === null ? t("common.allTime") : label}
+          chosen={value}
+          unset={t("common.allTime")}
+          // Too long to share a phone's line with both others.
+          className={cn(value === null && "@max-[23rem]:basis-full")}
+          aria-label={t("transactions.filter.label", {
+            label,
+            value: value ?? t("common.allTime"),
+          })}
         />
       }
     >
@@ -251,7 +265,7 @@ function RangeForm({
     value: string | undefined,
     onPick: (month: string | undefined) => void
   ) => (
-    <label className="flex-[1_0_8rem] text-sm font-semibold">
+    <label className="flex-[1_1_8rem] font-semibold">
       {label}
       <NativeSelect
         className="mt-1.5 w-full"
@@ -263,7 +277,7 @@ function RangeForm({
         </NativeSelectOption>
         {months.map((month) => (
           <NativeSelectOption key={month} value={month}>
-            {shortMonth(month)}
+            {formatMonth(month)}
           </NativeSelectOption>
         ))}
       </NativeSelect>
@@ -277,20 +291,18 @@ function RangeForm({
         onChange({ fromMonth: from, toMonth: to });
       }}
     >
-      <ul className="flex flex-col gap-0.5">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(10rem,100%),1fr))] gap-2">
         {presets.map(([label, start, end]) => {
           const isPressed = start === fromMonth && end === toMonth;
           return (
-            <li key={label}>
+            <li key={label} className="flex first:col-span-full">
               <Button
-                variant="ghost"
-                size="lg"
                 aria-pressed={isPressed}
-                className={CHOICE}
+                className="flex-1"
                 onClick={() => onChange({ fromMonth: start, toMonth: end })}
               >
                 {label}
-                {isPressed && <Check className="ml-auto" />}
+                {isPressed && <Check aria-hidden />}
               </Button>
             </li>
           );
@@ -298,7 +310,7 @@ function RangeForm({
       </ul>
       {/* A bound moved past the other takes it along, so the range is never
           backwards. */}
-      <div className="my-4 flex flex-wrap gap-4 border-t pt-4">
+      <div className="my-4 flex flex-wrap gap-3">
         {picker(t("transactions.filter.from"), from, (month) => {
           setFrom(month);
           if (month && to && month > to) setTo(month);
@@ -308,7 +320,7 @@ function RangeForm({
           if (month && from && month < from) setFrom(month);
         })}
       </div>
-      <Button type="submit" size="lg" className="w-full">
+      <Button type="submit" variant="default" className="w-full">
         {t("common.apply")}
       </Button>
     </form>

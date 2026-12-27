@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUnsavedGuard } from "@/components/responsive-modal";
 import { SaveBar } from "@/components/save-bar";
 import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
@@ -10,10 +11,11 @@ import { useErrorToast } from "@/hooks/use-error-toast";
 import type { ActionError } from "@/i18n/keys";
 import { PurposeMultiPicker } from "@/features/dimensions/dimension-picker";
 import { createShareLink, updateShareLink } from "@/server/share-links.actions";
+import { atMost } from "@/lib/at-most";
 import { shareLinkSchema, type ShareLinkFormValues } from "@/lib/schemas";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { toastSuccess } from "@/lib/toast";
-import type { PurposeListItem } from "@/lib/types";
+import type { DimensionOption } from "@/lib/types";
 
 interface ShareLinkFormDefaults {
   id: string;
@@ -22,12 +24,38 @@ interface ShareLinkFormDefaults {
   purposeIds: string[];
 }
 
+/** Ticking a Purpose off and on again is no edit, whatever order it leaves. */
+export function isLinkEdited(
+  value: ShareLinkFormValues,
+  initial: ShareLinkFormValues
+): boolean {
+  return (
+    value.name !== initial.name ||
+    value.code !== initial.code ||
+    value.purposeIds.length !== initial.purposeIds.length ||
+    value.purposeIds.some((id) => !initial.purposeIds.includes(id))
+  );
+}
+
+/**
+ * A refusal that is about one field belongs at that field; any other is said
+ * by the save bar.
+ */
+export function placeRefusal(error: ActionError | null): {
+  code: ActionError | null;
+  bar: ActionError | null;
+} {
+  return error?.key === "errors.shareLinks.codeTaken"
+    ? { code: error, bar: null }
+    : { code: null, bar: error };
+}
+
 export function ShareLinkForm({
   purposes,
   defaultValues,
   onSuccess,
 }: {
-  purposes: PurposeListItem[];
+  purposes: DimensionOption[];
   defaultValues?: ShareLinkFormDefaults;
   onSuccess?: () => void;
 }) {
@@ -37,6 +65,9 @@ export function ShareLinkForm({
   const errorMessage = useErrorMessage();
   const showErrorToast = useErrorToast();
   const formRef = useRef<HTMLFormElement>(null);
+  // Set once the entry is stored. The sheet still takes a moment to slide away
+  // with everything in it live, and a second press then must not store another.
+  const stored = useRef(false);
 
   const initialValues: ShareLinkFormValues = {
     name: defaultValues?.name ?? "",
@@ -55,14 +86,24 @@ export function ShareLinkForm({
 
       if (!result.success) {
         setServerError(result.error ?? null);
+        if (placeRefusal(result.error ?? null).code) {
+          focusFirstInvalid(formRef.current);
+        }
         return;
       }
 
-      await queryClient.invalidateQueries({ queryKey: ["shareLinks"] });
+      stored.current = true;
+      await atMost(queryClient.invalidateQueries({ queryKey: ["shareLinks"] }));
       toastSuccess(t("common.saved"));
       onSuccess?.();
     },
   });
+
+  useUnsavedGuard(
+    useStore(form.store, (state) => isLinkEdited(state.values, initialValues)),
+    useStore(form.store, (state) => state.isSubmitting)
+  );
+  const refusal = placeRefusal(serverError);
 
   return (
     <form
@@ -70,6 +111,7 @@ export function ShareLinkForm({
       className="@container/form space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
+        if (form.state.isSubmitting || stored.current) return;
         setServerError(null);
         void form.handleSubmit().catch(() => showErrorToast());
       }}
@@ -88,8 +130,14 @@ export function ShareLinkForm({
         {(field) => (
           <TextField
             field={field}
+            refusal={refusal.code}
+            onRefusalStale={() => setServerError(null)}
             label={t("shareLinks.form.code")}
-            placeholder={t("shareLinks.form.codePlaceholder")}
+            placeholder={t(
+              defaultValues
+                ? "shareLinks.form.codeKeepPlaceholder"
+                : "shareLinks.form.codePlaceholder"
+            )}
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
@@ -123,7 +171,7 @@ export function ShareLinkForm({
 
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) => (
-          <SaveBar error={serverError && errorMessage(serverError)}>
+          <SaveBar error={refusal.bar && errorMessage(refusal.bar)}>
             <SubmitButton isLoading={isSubmitting}>
               {defaultValues ? t("common.update") : t("shareLinks.form.create")}
             </SubmitButton>

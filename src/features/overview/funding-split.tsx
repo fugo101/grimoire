@@ -2,30 +2,46 @@ import { Amount } from "@/components/amount";
 import type { FundingShare } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-/** Which pots paid for a Purpose, each dotted across to its amount. */
+/**
+ * Which pots paid for a Purpose, under a heading that says so. A long name
+ * takes its own line and leaves the amount at the right edge, where every
+ * other amount on the page is. The Funding split is shown to report readers on
+ * purpose (ADR-0002).
+ */
 export function FundingSplit({
+  heading,
   parts,
   className,
   ...props
-}: Omit<React.ComponentProps<"ul">, "children"> & { parts: FundingShare[] }) {
+}: Omit<React.ComponentProps<"div">, "children"> & {
+  /** Left out where the control that opened this already says it. */
+  heading?: string;
+  parts: FundingShare[];
+}) {
   return (
-    <ul className={cn("text-muted-foreground", className)} {...props}>
-      {parts.map((part) => (
-        <li
-          key={part.id}
-          className="flex items-baseline gap-2 leading-[1.8] @max-[21rem]:flex-wrap @max-[21rem]:gap-y-0"
-        >
-          <span className="min-w-0 wrap-anywhere">{part.name}</span>
-          <span
-            aria-hidden
-            className="min-w-3.5 flex-1 border-b border-dotted border-muted-foreground"
-          />
-          <Amount
-            value={part.total}
-            className="font-sans font-[550] tracking-normal"
-          />
-        </li>
-      ))}
-    </ul>
+    <div
+      className={cn("text-small text-muted-foreground", className)}
+      {...props}
+    >
+      {heading && <p className="font-semibold">{heading}</p>}
+      <ul>
+        {parts.map((part) => (
+          <li
+            key={part.id}
+            className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3.5"
+          >
+            <span
+              className={cn(
+                "min-w-0 wrap-anywhere",
+                part.name.length > 24 ? "basis-full" : "flex-[1_0_40%]"
+              )}
+            >
+              {part.name}
+            </span>
+            <Amount value={part.total} className="ml-auto" />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -1,99 +1,121 @@
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 import { Amount } from "@/components/amount";
-import { PurposeFlower } from "@/features/dimensions/purpose-flower";
+import { Meter } from "@/components/meter";
+import { Button } from "@/components/ui/button";
+import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { FundingSplit } from "@/features/overview/funding-split";
-import { formatShare } from "@/lib/format";
-import { markTone } from "@/lib/purpose-marks";
+import { useFormatters } from "@/hooks/use-formatters";
 import type { PurposeTotal } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** Past this many Purposes the splits start closed. */
-const SHORT_RANKING = 6;
+export const SHORT_RANKING = 6;
 
 /**
  * What the money was spent on, largest first, with the pots that paid for it.
- *
- * The dashboard's ranking without its links and its icon-only button: every
- * figure is simply there, and in a long ranking the way to it is spelled out
- * in words. The Funding split is shown on purpose (ADR-0002).
+ * Every bar is measured against the whole total, so they compare with each
+ * other and with the figure at the top. The Funding split is shown on purpose
+ * (ADR-0002).
  */
 export function PublicRanking({
   items,
   total,
-  markOf,
 }: {
   items: PurposeTotal[];
   total: number;
-  markOf: (id: string) => number;
 }) {
-  const t = useTranslations();
-  const isLong = items.length > SHORT_RANKING;
+  const t = useTranslations("overview.breakdown");
 
   return (
     <>
-      <h2 className="pb-3 text-xl @min-[60rem]/reader:text-[1.375rem]">
-        {t("overview.breakdown.title")}
-      </h2>
+      <h2 className="pb-3.5">{t("title")}</h2>
       <ul>
-        {items.map((item) => {
-          const mark = markOf(item.id);
-          // A long name or amount leaves the figure a line of its own.
-          const stacked = item.name.length > 14 || item.total >= 1e8;
-          const split = (
-            <FundingSplit
-              parts={item.byFundingSource}
-              className="ml-10 text-[1.0625rem] @max-[27rem]:ml-8 @max-[21rem]:ml-0"
-            />
-          );
-          return (
-            <li key={item.id} className="border-t pt-3.5 pb-3.5">
-              <div
-                className={cn(
-                  "grid items-center gap-x-2.5 gap-y-1.5 pb-1.5 font-figure text-[1.1875rem] tracking-figure @max-[27rem]:gap-x-1.5 @max-[27rem]:text-lg",
-                  stacked
-                    ? "grid-cols-[auto_1fr_auto]"
-                    : "grid-cols-[auto_1fr_auto_auto] @max-[21rem]:grid-cols-[auto_1fr_auto]"
-                )}
-              >
-                <PurposeFlower
-                  mark={mark}
-                  className="size-7.5 @max-[27rem]:size-6.5"
-                />
-                <span className="font-[580] wrap-anywhere">{item.name}</span>
-                <span
-                  className="font-sans text-[1.0625rem] font-bold tracking-normal"
-                  style={{ color: markTone(mark) }}
-                >
-                  {formatShare(item.total / total)}
-                </span>
-                <Amount
-                  value={item.total}
-                  className={cn(
-                    "text-right font-[580]",
-                    stacked ? "col-span-3" : "@max-[21rem]:col-span-3"
-                  )}
-                />
-              </div>
-              {isLong ? (
-                <details className="group">
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-bold text-brand [&::-webkit-details-marker]:hidden">
-                    {t("dimensions.fundingSource.plural")}
-                    <span className="sr-only">, {item.name}</span>
-                    <ChevronDown
-                      aria-hidden
-                      className="size-4.5 group-open:rotate-180"
-                    />
-                  </summary>
-                  {split}
-                </details>
-              ) : (
-                split
-              )}
-            </li>
-          );
-        })}
+        {items.map((item) => (
+          <Row
+            key={item.id}
+            item={item}
+            share={item.total / total}
+            isLong={items.length > SHORT_RANKING}
+          />
+        ))}
       </ul>
     </>
+  );
+}
+
+function Row({
+  item,
+  share,
+  isLong,
+}: {
+  item: PurposeTotal;
+  share: number;
+  isLong: boolean;
+}) {
+  const t = useTranslations();
+  const { formatShare } = useFormatters();
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const pots = t("dimensions.fundingSource.plural");
+  const split = "ml-[1.4rem] @max-[19rem]:ml-0";
+
+  return (
+    <li
+      className={cn(
+        "border-t py-3.5 last:pb-0",
+        isLong &&
+          "py-2.5 @min-[28rem]:grid @min-[28rem]:grid-cols-[1fr_auto] @min-[28rem]:items-center @min-[28rem]:gap-x-3"
+      )}
+    >
+      <p className="col-span-full flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[1.1875rem] font-[650] tracking-[-0.015em]">
+        <span className="min-w-0 wrap-anywhere">
+          <PurposeMark id={item.id} />
+          {item.name}
+        </span>
+        <Amount
+          value={item.total}
+          className="ml-auto @max-[16rem]:text-[min(1em,10.4cqi)]"
+        />
+      </p>
+      {/* A fixed column for the figure, so every bar has the same full width. */}
+      <div className="mt-1.5 grid grid-cols-[1fr_4.65rem] items-center text-small">
+        <Meter ratio={share} />
+        <span className="text-right whitespace-nowrap text-muted-foreground">
+          {formatShare(share, { fine: isLong })}
+        </span>
+      </div>
+      {isLong ? (
+        <>
+          <Button
+            className="mt-1.5"
+            aria-label={t("overview.breakdown.split", { name: item.name })}
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => setOpen(!open)}
+          >
+            {pots}
+            <ChevronDown aria-hidden className={cn(open && "rotate-180")} />
+          </Button>
+          <FundingSplit
+            id={id}
+            parts={item.byFundingSource}
+            // Paper cannot be tapped, so print shows every split.
+            className={cn(
+              split,
+              "col-span-full mt-1",
+              !open && "hidden print:block"
+            )}
+          />
+        </>
+      ) : (
+        <FundingSplit
+          heading={pots}
+          parts={item.byFundingSource}
+          className={cn(split, "mt-2")}
+        />
+      )}
+    </li>
   );
 }

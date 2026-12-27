@@ -4,21 +4,25 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Anything on a page that holds a Public Report, its sheets and notices
+ * included: those are portalled to <body>, out of reach of a wrapper's class.
+ */
+@custom-variant reader (:root:has([data-reader]) &);
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-text), var(--font-text-vietnamese), sans-serif;
-  --font-figure: var(--font-figure-latin), var(--font-figure-vietnamese), serif;
-  --tracking-figure: -0.028em;
   --font-mono:
     ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
-  --color-success: var(--success);
   --color-destructive-foreground: var(--destructive-foreground);
-  --color-cover: var(--cover);
-  --color-foil: var(--foil);
+  --color-field: var(--field);
+  --color-chosen: var(--chosen);
   --color-bar: var(--bar);
+  --color-rail: var(--rail);
   --color-veil: var(--veil);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -36,151 +40,132 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  /* One radius for groups, fields and buttons. */
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: var(--radius);
+  /* The sizes that differ between the app and the Public Report. */
+  --text-small: var(--small);
+  --spacing-hit: var(--hit);
+  --spacing-gap: var(--gap);
+  --spacing-inset: var(--inset);
+  --spacing-gutter: var(--gutter);
 }
 
 /*
- * The shell changes shape at these two widths: the bottom bar becomes a
- * narrow rail at `book`, and the rail grows labels beside its icons at
- * `spread`. They are in rem so a reader who enlarges the browser's text gets
- * the roomier phone layout instead of a squeezed desktop one.
+ * The one width at which the page changes shape: navigation moves from the
+ * bottom to the top and screens go to two columns. In rem, so a reader who
+ * enlarges the browser's text gets the roomier phone layout instead of a
+ * squeezed desktop one. Everything smaller answers to its container.
  */
 @theme {
-  --breakpoint-book: 54rem;
-  --breakpoint-spread: 76rem;
+  --breakpoint-desk: 62rem;
 
-  /* The seal settling after a step to another month: the bands first, the
-     count strokes a little later. `--seal-from` is set to the side it came
-     from. */
-  --animate-seal-bands: seal-settle 460ms cubic-bezier(0.22, 0.7, 0.22, 1);
-  --animate-seal-strokes: seal-settle 620ms cubic-bezier(0.22, 0.7, 0.22, 1);
-  @keyframes seal-settle {
+  /* The ring settling after a step to another month. */
+  --animate-settle: settle 180ms ease-out;
+  @keyframes settle {
     from {
-      transform: rotate(var(--seal-from)) scale(0.965);
-      opacity: 0.68;
+      transform: scale(0.97);
+      opacity: 0.74;
     }
   }
 }
 
 /*
- * "Ấn tháng": lilac paper and iris ink by day, aubergine paper and gold by
- * night. The design and the reason for each colour are in
- * `docs/design/an-thang.md`; `theme.ts` repeats `--background` in hex.
+ * "Sổ trên máy": white groups on warm grey, one blue for everything that can
+ * be acted on. The design and the reason for each choice are in
+ * `docs/design/so-tren-may.md`; `theme.ts` repeats `--background` in hex.
  *
- * `--brand` is the only colour that means "you can act on this". A Purpose
- * never borrows it: Purposes have their own hues, which only ever colour
- * their drawing and never the name or the amount beside it.
+ * `--brand` is the only colour that means "you can act on this", and nothing
+ * else borrows it: quantities are drawn in `--bar`, which ranks and judges
+ * nothing, and a Purpose has its own hue (`lib/purpose-tone.ts`), which only
+ * ever colours its mark and its band, never the name or the amount beside it.
  *
- * Contrast was measured on the worst surface each colour can land on
- * (`--accent`, the hover and selected wash), not only on the page: muted text
- * is 5.3:1 there by day and 7.2:1 by night, brand 6.9:1 and 9.5:1,
- * destructive 5.9:1 and 6.4:1. `--input` is above 3:1 on the page and on
- * sheets, because a field's outline is what shows where it is; `--border` is
- * decoration only and must not be the sole sign of a control.
+ * `--input` is above 3:1 on every surface, because a field's outline is what
+ * shows where it is; `--border` is decoration only and must not be the sole
+ * sign of a control.
  */
 :root {
   color-scheme: light;
-  --background: #faf6ff;
-  --foreground: #2b183e;
-  --card: #fffdfd;
+  --background: #f2f1ee;
+  --foreground: #202423;
+  --card: #ffffff;
   --card-foreground: var(--foreground);
-  --popover: #fffdfd;
+  --popover: var(--card);
   --popover-foreground: var(--foreground);
-  /* The binding behind the desktop rail. */
-  --cover: #f1eafb;
+  /* Inside a field, or an option not chosen yet. */
+  --field: #fafaf9;
   /* --primary aliases the brand so every registry component that reaches for
      bg-primary picks it up without being touched. */
-  --brand: #6226a2;
+  --brand: #064673;
   --brand-foreground: #ffffff;
   --primary: var(--brand);
   --primary-foreground: var(--brand-foreground);
-  --secondary: #e9dcfb;
-  --secondary-foreground: var(--foreground);
-  --muted: #f1eafb;
-  --muted-foreground: #655275;
-  /* The wash under a hovered, selected or current thing. */
-  --accent: #e9dcfb;
+  /* A button at rest. */
+  --secondary: #e9f2fa;
+  --secondary-foreground: var(--brand);
+  --muted: var(--field);
+  --muted-foreground: #474d4c;
+  /* The wash under a hovered or pointed-out thing. */
+  --accent: var(--secondary);
   --accent-foreground: var(--foreground);
-  --destructive: #a3123a;
+  /* Under what is chosen or current. */
+  --chosen: #d5e9fb;
+  --destructive: #922439;
   --destructive-foreground: #ffffff;
-  --success: #1c6b41;
-  --border: #d8c9e3;
-  --input: #8f7aa3;
+  --border: #dedfdb;
+  --input: #777e7d;
   --ring: var(--brand);
-  /* Fine ornamental strokes. */
-  --foil: #9261b0;
-  /* Every bar but the one being pointed out, which takes the brand. */
-  --bar: #81639f;
+  /* A quantity, and the full length it is measured against. */
+  --bar: #576563;
+  --rail: #e4e7e5;
   /* Behind a dialog or a sheet. */
-  --veil: #24133766;
-  /* The centre of the seal, fading out before its bands. */
-  --glow: #fffdfd;
-  /* A Purpose's own hue, by its mark (see `lib/purpose-marks.ts`). */
-  --p0: #7343ba;
-  --p1: #b03650;
-  --p2: #2b61ad;
-  --p3: #a52479;
-  --p4: #006d60;
-  --p5: #ac411e;
-  --p6: #5757a6;
-  --p7: #295379;
-  --p8: #9e390f;
-  --p9: #286749;
-  --p10: #863d89;
-  --p11: #046a85;
-  --p12: #5d6920;
-  --p13: #a02d3c;
-  --p14: #5942aa;
-  --p15: #216a72;
-  --p16: #665476;
+  --veil: #141b207d;
+  /* A Purpose's lightness, by tier, and the chroma they all share. */
+  --tone-0: 0.46;
+  --tone-1: 0.525;
+  --tone-2: 0.59;
+  --tone-chroma: 0.11;
   --radius: 0.75rem;
+
+  /* The least a control may measure, and the size of the text on it. */
+  --hit: 2.75rem;
+  --small: 0.875rem;
+  /* Between groups, inside them, and beside the page. */
+  --gap: 1rem;
+  --inset: min(3.9vw, 1.375rem);
+  --gutter: min(3vw, 1.5rem);
+}
+
+/* One step up for whoever was sent the link: they did not choose this app. */
+:root:has([data-reader]) {
+  --hit: 3rem;
+  --small: 1.0625rem;
+  --gap: 1.25rem;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #191427;
-  --foreground: #fff3e7;
-  --card: #211a31;
-  --popover: #211a31;
-  --cover: #171124;
-  --brand: #ffd28b;
-  --brand-foreground: #261836;
-  --secondary: #36284b;
-  --muted: #2a2039;
-  --muted-foreground: #c9b7d6;
-  --accent: #36284b;
-  --destructive: #ff93a4;
-  --destructive-foreground: #261836;
-  --success: #8fdcae;
-  --border: #49395b;
-  --input: #85729a;
-  --foil: #c89967;
-  --bar: #b59ad9;
-  --veil: #0f081cc2;
-  --glow: #36244270;
-  --p0: #c2a1ff;
-  --p1: #ffa28e;
-  --p2: #8bc4ff;
-  --p3: #ff9bca;
-  --p4: #78daca;
-  --p5: #ffb383;
-  --p6: #abaeff;
-  --p7: #97d3ef;
-  --p8: #f9b69e;
-  --p9: #aada9d;
-  --p10: #eda5ee;
-  --p11: #83d6e9;
-  --p12: #ccda89;
-  --p13: #ff91a5;
-  --p14: #a39aff;
-  --p15: #94ddd9;
-  --p16: #d7c2de;
+  --background: #141617;
+  --foreground: #f8f9f8;
+  --card: #222627;
+  --field: #303537;
+  --brand: #bfe2ff;
+  --brand-foreground: #092639;
+  --secondary: #273947;
+  --muted-foreground: #ced3d1;
+  --chosen: #254357;
+  --destructive: #ffb9bc;
+  --destructive-foreground: #092639;
+  --border: #464d4d;
+  --input: #939f9f;
+  --bar: #bac8c5;
+  --rail: #434c4c;
+  --veil: #070a0bb3;
+  --tone-0: 0.75;
+  --tone-1: 0.81;
+  --tone-2: 0.87;
 }
 
 /*
@@ -200,20 +185,93 @@
   * {
     @apply border-border outline-ring;
   }
+  /* Clear of the edge, so a field in error keeps showing its red one. */
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* What is chosen has an outline of its own there, drawn inside. */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-offset: 2px !important;
+    }
+  }
   html {
-    @apply font-sans font-medium;
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-background leading-[1.55] text-foreground tabular-nums;
+    @apply bg-background text-base leading-[1.48] text-foreground tabular-nums reader:text-[1.125rem];
   }
   h1,
+  h2,
+  h3 {
+    @apply leading-[1.36] font-[675] tracking-[-0.025em] text-pretty;
+  }
+  h1 {
+    @apply text-2xl;
+  }
   h2 {
-    @apply font-figure leading-[1.45] font-[540] tracking-figure text-balance;
+    @apply text-[1.1875rem] reader:text-[1.375rem];
+  }
+  h3 {
+    @apply text-[1.0625rem];
+  }
+  b,
+  strong {
+    @apply font-[650];
   }
   input,
   textarea,
   select,
   button {
     font: inherit;
+  }
+}
+
+/*
+ * A white group on the page's grey. Its padding is `--inset`, which titles,
+ * dividers, labels and amounts all line up on.
+ */
+@utility panel {
+  @apply rounded-lg bg-card p-inset forced-colors:border;
+}
+
+/*
+ * Paper is light whatever the screen is, the page's grey is not wasted ink, and
+ * the bars must reach it.
+ */
+@media print {
+  :root,
+  .dark {
+    color-scheme: light;
+    --background: #ffffff;
+    --foreground: #202423;
+    --card: #ffffff;
+    --field: #fafaf9;
+    --brand: #064673;
+    --brand-foreground: #ffffff;
+    --secondary: #e9f2fa;
+    --muted-foreground: #474d4c;
+    --chosen: #d5e9fb;
+    --destructive: #922439;
+    --destructive-foreground: #ffffff;
+    --border: #dedfdb;
+    --input: #777e7d;
+    --bar: #576563;
+    --rail: #e4e7e5;
+    --tone-0: 0.46;
+    --tone-1: 0.525;
+    --tone-2: 0.59;
+  }
+  * {
+    print-color-adjust: exact;
+  }
+}
+
+/* What is focused or scrolled to stops short of the phone's bottom bar. */
+@media (width < 62rem) {
+  html:has([data-app-shell]) {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 }

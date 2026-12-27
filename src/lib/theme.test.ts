@@ -25,8 +25,8 @@ describe("themeChrome", () => {
   it("uses the light background for both OS schemes when light is selected", () => {
     expect(themeChrome("light")).toEqual({
       themeColor: [
-        { media: "(prefers-color-scheme: light)", color: "#faf6ff" },
-        { media: "(prefers-color-scheme: dark)", color: "#faf6ff" },
+        { media: "(prefers-color-scheme: light)", color: "#f2f1ee" },
+        { media: "(prefers-color-scheme: dark)", color: "#f2f1ee" },
       ],
       colorScheme: "light",
     });
@@ -35,8 +35,8 @@ describe("themeChrome", () => {
   it("uses the dark background for both OS schemes when dark is selected", () => {
     expect(themeChrome("dark")).toEqual({
       themeColor: [
-        { media: "(prefers-color-scheme: light)", color: "#191427" },
-        { media: "(prefers-color-scheme: dark)", color: "#191427" },
+        { media: "(prefers-color-scheme: light)", color: "#141617" },
+        { media: "(prefers-color-scheme: dark)", color: "#141617" },
       ],
       colorScheme: "dark",
     });
@@ -45,8 +45,8 @@ describe("themeChrome", () => {
   it("matches each OS scheme when system is selected", () => {
     expect(themeChrome("system")).toEqual({
       themeColor: [
-        { media: "(prefers-color-scheme: light)", color: "#faf6ff" },
-        { media: "(prefers-color-scheme: dark)", color: "#191427" },
+        { media: "(prefers-color-scheme: light)", color: "#f2f1ee" },
+        { media: "(prefers-color-scheme: dark)", color: "#141617" },
       ],
       colorScheme: "light dark",
     });

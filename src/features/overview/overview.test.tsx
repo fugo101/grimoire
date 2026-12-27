@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MonthComparison } from "@/components/month-comparison";
-import { MonthSeal } from "@/features/overview/month-seal";
+import { monthSoFar } from "@/features/overview/month-days";
+import { MonthRing } from "@/features/overview/month-ring";
 import { PurposeRanking } from "@/features/overview/purpose-ranking";
 import { SixMonths } from "@/features/overview/six-months";
-import { PublicTotal } from "@/features/public-report/public-total";
+import { purposeTone } from "@/lib/purpose-tone";
 import type { PurposeTotal } from "@/lib/types";
 import { withIntl } from "@/test/intl";
 
@@ -26,50 +27,53 @@ describe("MonthComparison", () => {
   const compare = (total: number, previousTotal: number) =>
     text(
       <MonthComparison
+        month="2026-01"
         total={total}
         previousTotal={previousTotal}
-        noneLastMonth="không có gì để so"
       />
     );
 
-  it("says how much more or less than last month, with the percentage", () => {
+  it("says how much more or less, then what the whole month before was", () => {
     expect(compare(1_500_000, 1_000_000)).toBe(
-      "Nhiều hơn tháng trước 500.000 ₫ (50%)"
+      "Nhiều hơn tháng trước (50%)500.000\u00a0₫Cả tháng 12/20251.000.000\u00a0₫"
     );
-    expect(compare(750_000, 1_000_000)).toBe(
-      "Ít hơn tháng trước 250.000 ₫ (25%)"
-    );
-  });
-
-  it("does not call a small change 0%", () => {
-    expect(compare(1_001_000, 1_000_000)).toBe(
-      "Nhiều hơn tháng trước 1.000 ₫ (<1%)"
+    expect(compare(750_000, 1_000_000)).toContain(
+      "Ít hơn tháng trước (25%)250.000\u00a0₫"
     );
   });
 
-  it("handles an identical month and one with nothing to compare to", () => {
-    expect(compare(5, 5)).toBe("Bằng đúng tháng trước");
-    expect(compare(5, 0)).toBe("không có gì để so");
+  it("does not call a small change 0%, nor a huge one a percentage", () => {
+    expect(compare(1_001_000, 1_000_000)).toContain("(<1%)1.000\u00a0₫");
+    expect(compare(12_000_000, 1_000_000)).toContain("(gấp khoảng 12 lần)");
+  });
+
+  it("handles an identical month and ones with nothing to compare", () => {
+    expect(compare(5, 5)).toContain("Bằng đúng tháng trước");
+    expect(compare(5, 0)).toBe("Tháng trước không có khoản chi nào");
+    expect(compare(0, 0)).toBe("");
   });
 });
 
-describe("PublicTotal", () => {
-  const card = (previousTotal: number | null, total = 2_000, count = 2) =>
-    text(
-      <PublicTotal total={total} previousTotal={previousTotal} count={count} />
-    );
-
-  it("keeps its own wording, distinct from the dashboard's", () => {
-    expect(card(1_000)).toContain("Nhiều hơn tháng trước 1.000 ₫ (100%)");
-    expect(card(0, 0, 0)).toContain("Tháng trước không có khoản chi nào");
-    expect(card(0, 0, 0)).toContain("Không có khoản chi nào");
-    expect(card(1, 1, 1234)).toContain("1.234 khoản chi");
+describe("monthSoFar", () => {
+  it("counts only the days that have happened in the current month", () => {
+    expect(monthSoFar("2026-12", "2026-12-07", "2026-12-07")).toEqual({
+      days: 7,
+      until: "07/12",
+    });
   });
 
-  it("shows no comparison when the view is not a single month", () => {
-    expect(card(null)).not.toMatch(/tháng trước/i);
-    // The control: the rest of the card still renders.
-    expect(card(null)).toContain("2 khoản chi");
+  it('does not say "up to today" over a payment entered for later', () => {
+    expect(monthSoFar("2026-12", "2026-12-07", "2026-12-30")).toEqual({
+      days: 7,
+      until: null,
+    });
+  });
+
+  it("counts the whole of any other month", () => {
+    expect(monthSoFar("2028-02", "2028-03-01", null)).toEqual({
+      days: 29,
+      until: null,
+    });
   });
 });
 
@@ -90,58 +94,69 @@ const items: PurposeTotal[] = [
     byFundingSource: [{ id: "s", name: "Nguồn S", total: 10 }],
   },
 ];
-const markOf = (id: string) => (id === "a" ? 3 : 16);
 
-describe("MonthSeal", () => {
-  const seal = (list: PurposeTotal[], total: number, count: number) => (
-    <MonthSeal
+describe("MonthRing", () => {
+  const ring = (
+    list: PurposeTotal[],
+    total: number,
+    { count = 38, until = null as string | null, settle = false } = {}
+  ) => (
+    <MonthRing
       month="2026-02"
+      until={until}
       total={total}
       count={count}
       items={list}
-      markOf={markOf}
-      turnFrom={0}
+      settle={settle}
     />
   );
 
-  it("draws one stroke per transaction and a band per Purpose in its own hue", () => {
-    const out = html(seal(items, 1000, 38));
-    expect(out.match(/data-stroke/g)).toHaveLength(38);
-    expect(out.match(/<title>/g)).toHaveLength(2);
-    expect(out).toContain("var(--p3)");
-    expect(out).toContain("var(--p16)");
+  it("draws a band per Purpose in its own colour and labels the large one", () => {
+    const out = html(ring(items, 1000));
+    expect(out).toContain(`--tone:${purposeTone("a")}`);
+    expect(out).toContain(`--tone:${purposeTone("b")}`);
+    expect(out.match(/<path[^>]*data-band=/g)).toHaveLength(2);
+    expect(out.match(/<span[^>]*data-band=/g)).toHaveLength(1);
+    expect(text(ring(items, 1000))).toContain("99%");
   });
 
-  it("says in text what the drawing shows", () => {
-    const out = text(seal(items, 1000, 38));
-    for (const words of [
-      "1.000 ₫",
-      "38 khoản chi",
-      "1 vạch ngoài = 1 khoản chi",
-      "Mục A 99%",
-      "Mục B 1%",
-    ])
-      expect(out).toContain(words);
+  it("takes the pointer on its bands and labels, not on its hole", () => {
+    const out = html(ring(items, 1000));
+    expect(out).toMatch(/<button[^>]*class="pointer-events-none/);
+    expect(out).toContain("[pointer-events:stroke]");
+    expect(out).toContain("pointer-events-auto");
   });
 
-  it("is a plain drawing with nothing to open in a month with no spending", () => {
-    const out = html(seal([], 0, 0));
+  it("says the total and the count, and up to which day", () => {
+    const running = text(ring(items, 1000, { until: "07/02" }));
+    expect(running).toContain("Tổng chi đến 07/02");
+    expect(running).toContain("1.000\u00a0₫");
+    expect(running).toContain("38 khoản chi");
+    expect(text(ring(items, 1000))).not.toContain("đến");
+  });
+
+  it("is a grey ring with nothing to press in an empty month", () => {
+    const out = html(ring([], 0, { count: 0 }));
+    expect(out).toContain("stroke-rail");
     expect(out).not.toContain("<button");
-    expect(out).not.toContain("data-stroke");
-    expect(text(seal([], 0, 0))).toContain("0 khoản chi");
-    // The control: with spending it is a button.
-    expect(html(seal(items, 1000, 1))).toContain("<button");
+    expect(text(ring([], 0, { count: 0 }))).toBe("Tổng chi0\u00a0₫");
+  });
+
+  it("settles only when asked to", () => {
+    expect(html(ring(items, 1000, { settle: true }))).toContain(
+      "animate-settle motion-reduce:animate-none"
+    );
+    expect(html(ring(items, 1000))).not.toContain("animate-settle");
   });
 });
 
 describe("PurposeRanking", () => {
-  const ranking = (openFirst: boolean) =>
+  const ranking = (openFirst: boolean, list = items) =>
     html(
       <PurposeRanking
         month="2026-02"
-        items={items}
+        items={list}
         total={1000}
-        markOf={markOf}
         openFirst={openFirst}
       />
     );
@@ -153,11 +168,33 @@ describe("PurposeRanking", () => {
     ]);
   });
 
+  it("gives each line the id the ring sends focus to", () => {
+    expect(ranking(true)).toMatch(/<li id="rank-a" tabindex="-1"/);
+  });
+
   it("offers a split only where there is one, open or closed as asked", () => {
     expect(ranking(true).match(/aria-expanded="true"/g)).toHaveLength(1);
-    expect(ranking(true)).not.toMatch(/<ul[^>]*hidden/);
+    expect(ranking(true)).not.toContain("hidden print:block");
     expect(ranking(false).match(/aria-expanded="false"/g)).toHaveLength(1);
-    expect(ranking(false)).toMatch(/<ul[^>]*hidden/);
+    // Closed on screen, still written out on paper.
+    expect(ranking(false)).toContain("hidden print:block");
+  });
+
+  it("shows finer shares only in a long list", () => {
+    const list = Array.from({ length: 7 }, (_, i) => ({
+      ...items[1],
+      id: `p${i}`,
+      total: i === 0 ? 844 : 26,
+    }));
+    expect(ranking(false, list)).toContain("2,6%");
+    expect(ranking(false, list.slice(0, 6))).not.toContain("2,6%");
+  });
+
+  it("gives a long name a line of its own, leaving the columns shared", () => {
+    const long = { ...items[1], name: "Một tên mục đích chi rất là dài" };
+    expect(ranking(false, [long])).toContain("@max-[27rem]:col-span-3");
+    expect(ranking(false, [items[1]])).not.toContain("@max-[27rem]:col-span-3");
+    expect(ranking(false, [long])).toContain("grid-cols-subgrid");
   });
 });
 
@@ -173,6 +210,6 @@ describe("SixMonths", () => {
       "width:25%",
       "width:100%",
     ]);
-    expect(text(<SixMonths series={series} />)).toContain("03/2026200 ₫");
+    expect(text(<SixMonths series={series} />)).toContain("03/2026200\u00a0₫");
   });
 });

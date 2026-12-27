@@ -8,10 +8,8 @@ import {
   shareLinkPurposes,
 } from "@/lib/db/schema";
 import { eq, and, gte, lt, desc, sql, inArray } from "drizzle-orm";
-import type { ShareLink } from "@/lib/db/schema";
-import { withMarks } from "@/lib/purpose-marks";
+import type { Purpose, ShareLink } from "@/lib/db/schema";
 import type { TransactionSearch } from "@/lib/search-params";
-import type { PurposeListItem } from "@/lib/types";
 
 /**
  * By name, the way a Vietnamese reader sorts them. SQLite compares bytes, which
@@ -22,8 +20,8 @@ function byName(a: { name: string }, b: { name: string }): number {
   return a.name.localeCompare(b.name, "vi");
 }
 
-export async function getPurposes(): Promise<PurposeListItem[]> {
-  return withMarks(await db.select().from(purposes)).sort(byName);
+export async function getPurposes(): Promise<Purpose[]> {
+  return (await db.select().from(purposes)).sort(byName);
 }
 
 export async function getFundingSources() {

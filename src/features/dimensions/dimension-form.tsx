@@ -1,13 +1,15 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
+import { useUnsavedGuard } from "@/components/responsive-modal";
 import { SaveBar } from "@/components/save-bar";
 import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { useErrorToast } from "@/hooks/use-error-toast";
+import { atMost } from "@/lib/at-most";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { toastSuccess } from "@/lib/toast";
 import type { ActionError } from "@/i18n/keys";
@@ -16,6 +18,10 @@ import type {
   DimensionCopy,
   DimensionSchema,
 } from "@/features/dimensions/dimension-copy";
+
+function isNameTaken(error: ActionError | null | undefined): boolean {
+  return error?.key.endsWith(".errors.nameTaken") ?? false;
+}
 
 /**
  * Create or rename one entry of either dimension.
@@ -64,23 +70,42 @@ export function DimensionForm({
 
       if (!result.success) {
         setServerError(result.error ?? null);
+        if (isNameTaken(result.error)) focusFirstInvalid(formRef.current);
         return;
       }
 
-      await invalidateDimension(queryClient, copy);
+      await atMost(invalidateDimension(queryClient, copy));
       // Renaming closes its sheet, which still shows the name on the way out.
-      if (!defaultValues) form.reset({ name: "" });
+      // Adding stays on the page, ready for the next name.
+      if (!defaultValues) {
+        form.reset({ name: "" });
+        formRef.current?.querySelector("input")?.focus();
+      }
       toastSuccess(tCommon("saved"));
       onSuccess?.();
     },
   });
 
+  // Only the rename sheet has something to lose by closing.
+  useUnsavedGuard(
+    useStore(
+      form.store,
+      (state) =>
+        defaultValues !== undefined && state.values.name !== defaultValues.name
+    ),
+    useStore(form.store, (state) => state.isSubmitting)
+  );
+  // A name in use is said at the name, anything else under the form.
+  const taken = isNameTaken(serverError) ? serverError : null;
+  const refused = taken ? null : serverError;
+
   return (
     <form
       ref={formRef}
-      className="space-y-4"
+      className={defaultValues ? "space-y-4" : undefined}
       onSubmit={(e) => {
         e.preventDefault();
+        if (form.state.isSubmitting) return;
         setServerError(null);
         void form.handleSubmit().catch(() => showErrorToast());
       }}
@@ -89,6 +114,8 @@ export function DimensionForm({
         {(field) => (
           <TextField
             field={field}
+            refusal={taken}
+            onRefusalStale={() => setServerError(null)}
             label={t("nameLabel")}
             placeholder={t("question")}
             autoComplete="off"
@@ -96,27 +123,26 @@ export function DimensionForm({
         )}
       </form.Field>
 
-      {serverError && !defaultValues && (
-        <p role="alert" className="text-sm font-semibold text-destructive">
-          {errorMessage(serverError)}
+      {/* Mounted while empty, so a screen reader hears the words arrive. */}
+      {!defaultValues && (
+        <p
+          role="alert"
+          className="font-semibold text-destructive not-empty:mt-2"
+        >
+          {refused && errorMessage(refused)}
         </p>
       )}
 
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) =>
           defaultValues ? (
-            <SaveBar error={serverError && errorMessage(serverError)}>
+            <SaveBar error={refused && errorMessage(refused)}>
               <SubmitButton isLoading={isSubmitting}>
                 {tCommon("update")}
               </SubmitButton>
             </SaveBar>
           ) : (
-            <SubmitButton
-              size="lg"
-              variant="outline"
-              className="h-auto min-h-12 w-full border-brand py-2 text-[0.9375rem] whitespace-normal text-brand book:w-auto"
-              isLoading={isSubmitting}
-            >
+            <SubmitButton className="mt-3 w-full" isLoading={isSubmitting}>
               {!isSubmitting && <Plus />}
               {t("createLabel")}
             </SubmitButton>

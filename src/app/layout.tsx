@@ -16,15 +16,14 @@ import { cn } from "@/lib/utils";
 import { Providers } from "./providers";
 
 /*
- * Manrope for text, Literata for headings, notes and amounts. Each is two
- * faces so that each keeps Fontsource's own Unicode range. All four are
- * preloaded: every screen has Vietnamese in both families, ₫ included, so none
- * of them is optional. next/font reads these options at build time, which is
- * why the ranges are written out rather than shared.
+ * Inter in two faces so that each keeps Fontsource's own Unicode range. Both
+ * are preloaded: every screen has Vietnamese, ₫ included, so neither is
+ * optional. next/font reads these options at build time, which is why the
+ * ranges are written out rather than shared.
  */
-const text = localFont({
-  src: "../fonts/manrope-latin-wght-normal.woff2",
-  weight: "200 800",
+const latin = localFont({
+  src: "../fonts/inter-latin-wght-normal.woff2",
+  weight: "100 900",
   display: "swap",
   variable: "--font-text",
   adjustFontFallback: false,
@@ -32,46 +31,16 @@ const text = localFont({
     {
       prop: "unicode-range",
       value:
-        "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0305-0307,U+0328,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+2212,U+FEFF,U+FFFD",
+        "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
     },
   ],
 });
 
-const textVietnamese = localFont({
-  src: "../fonts/manrope-vietnamese-wght-normal.woff2",
-  weight: "200 800",
+const vietnamese = localFont({
+  src: "../fonts/inter-vietnamese-wght-normal.woff2",
+  weight: "100 900",
   display: "swap",
   variable: "--font-text-vietnamese",
-  adjustFontFallback: false,
-  declarations: [
-    {
-      prop: "unicode-range",
-      value:
-        "U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB",
-    },
-  ],
-});
-
-const figure = localFont({
-  src: "../fonts/literata-latin-wght-normal.woff2",
-  weight: "200 900",
-  display: "swap",
-  variable: "--font-figure-latin",
-  adjustFontFallback: false,
-  declarations: [
-    {
-      prop: "unicode-range",
-      value:
-        "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0305-0307,U+0328,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+2212,U+FEFF,U+FFFD",
-    },
-  ],
-});
-
-const figureVietnamese = localFont({
-  src: "../fonts/literata-vietnamese-wght-normal.woff2",
-  weight: "200 900",
-  display: "swap",
-  variable: "--font-figure-vietnamese",
   adjustFontFallback: false,
   declarations: [
     {
@@ -154,10 +123,8 @@ export default async function RootLayout({
     <html
       lang={locale}
       className={cn(
-        text.variable,
-        textVietnamese.variable,
-        figure.variable,
-        figureVietnamese.variable,
+        latin.variable,
+        vietnamese.variable,
         themePreference === "dark" && "dark"
       )}
       suppressHydrationWarning
@@ -175,7 +142,7 @@ export default async function RootLayout({
             messages from `src/i18n/request.ts` without either being passed
             through `Providers` as props. */}
         <NextIntlClientProvider>
-          <Providers themePreference={themePreference}>{children}</Providers>
+          <Providers theme={themePreference}>{children}</Providers>
         </NextIntlClientProvider>
       </body>
     </html>

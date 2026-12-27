@@ -1,6 +1,6 @@
 import "server-only";
 import { getTotalsByMonth, getTransactions } from "@/lib/db/queries";
-import { addMonths } from "@/lib/format";
+import { addMonths, latestDay } from "@/lib/format";
 import { rollUpByPurpose } from "@/lib/roll-up";
 import type { OverviewData } from "@/lib/types";
 
@@ -41,6 +41,7 @@ export async function getOverview(month: string): Promise<OverviewData> {
     total: byMonth.get(month) ?? 0,
     previousTotal: byMonth.get(addMonths(month, -1)) ?? 0,
     count: rows.length,
+    lastDay: latestDay(rows),
     byPurpose: rollUpByPurpose(rows),
     monthlySeries: Array.from({ length: SERIES_MONTHS }, (_, i) => {
       const m = addMonths(seriesStart, i);

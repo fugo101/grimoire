@@ -1,33 +1,37 @@
 import * as React from "react";
 import { ChevronDownIcon } from "lucide-react";
+import { FIELD } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 /**
- * The platform's own picker, for a long list inside a sheet: a phone gives it
- * a wheel, and there is no second popup to layer over the first.
- *
- * Departs from the registry's file in size and colour only: 44px like every
- * control here, and 16px type, below which iOS zooms the page on focus.
+ * The platform's own picker: a phone gives it a wheel, everyone has met it
+ * before, and there is no second popup to layer over a sheet.
  */
 function NativeSelect({
   className,
+  variant = "field",
   ...props
-}: Omit<React.ComponentProps<"select">, "size">) {
+}: Omit<React.ComponentProps<"select">, "size"> & {
+  /** `button` where it stands among buttons, as a chart's unit does. */
+  variant?: "field" | "button";
+}) {
   return (
     <div
-      className={cn(
-        "relative w-fit has-[select:disabled]:opacity-50",
-        className
-      )}
+      className={cn("relative w-fit text-brand", className)}
       data-slot="native-select-wrapper"
     >
       <select
         data-slot="native-select"
-        className="h-11 w-full min-w-0 appearance-none rounded-lg border border-input bg-card py-1 pr-9 pl-3 text-base transition-colors outline-none select-none hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none"
+        className={cn(
+          FIELD,
+          "cursor-pointer appearance-none pr-9 font-semibold text-brand",
+          variant === "button" &&
+            "border-transparent bg-secondary text-small hover:border-current"
+        )}
         {...props}
       />
       <ChevronDownIcon
-        className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute top-1/2 right-2.5 size-5 -translate-y-1/2"
         aria-hidden="true"
       />
     </div>

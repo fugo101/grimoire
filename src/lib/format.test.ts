@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  formatCompactVND,
+  formatDay,
+  formatMonth,
   formatMonthLabel,
   formatRelativeDay,
   formatShare,
@@ -16,34 +17,20 @@ import {
  */
 describe("formatVND", () => {
   it("groups with dots and suffixes ₫ in Vietnamese", () => {
-    expect(formatVND(1_234_567, "vi")).toBe("1.234.567 ₫");
-    expect(formatVND(0, "vi")).toBe("0 ₫");
+    expect(formatVND(1_234_567, "vi")).toBe("1.234.567\u00a0₫");
+    expect(formatVND(0, "vi")).toBe("0\u00a0₫");
   });
 
   it("uses a real minus sign, not a hyphen", () => {
-    expect(formatVND(-1_234, "vi")).toBe("−1.234 ₫");
+    expect(formatVND(-1_234, "vi")).toBe("−1.234\u00a0₫");
   });
 
   it("falls back to zero for a non-finite amount", () => {
-    expect(formatVND(Number.NaN, "vi")).toBe("0 ₫");
+    expect(formatVND(Number.NaN, "vi")).toBe("0\u00a0₫");
   });
 
   it("changes only the grouping with the locale, never the currency", () => {
-    expect(formatVND(1_234_567, "en")).toBe("1,234,567 ₫");
-  });
-});
-
-describe("formatCompactVND", () => {
-  it("keeps the Vietnamese decimal comma", () => {
-    expect(formatCompactVND(1_500_000, "vi")).toBe("1,5M");
-    expect(formatCompactVND(250_000, "vi")).toBe("250K");
-    expect(formatCompactVND(2_000_000, "vi")).toBe("2M");
-    expect(formatCompactVND(999, "vi")).toBe("999");
-    expect(formatCompactVND(-1_500, "vi")).toBe("−1,5K");
-  });
-
-  it("takes the decimal separator from the locale", () => {
-    expect(formatCompactVND(1_500_000, "en")).toBe("1.5M");
+    expect(formatVND(1_234_567, "en")).toBe("1,234,567\u00a0₫");
   });
 });
 
@@ -82,15 +69,35 @@ describe("formatRelativeDay", () => {
 });
 
 describe("formatShare", () => {
-  it("rounds, but never to nothing or to everything", () => {
-    expect([0, 0.0001, 0.01, 0.336, 0.99, 0.9999, 1].map(formatShare)).toEqual([
+  const share = (value: number, fine = false) =>
+    formatShare(value, "vi", { fine });
+
+  it("writes whole numbers, and one decimal in a long list", () => {
+    expect([0, 0.01, 0.336, 1].map((value) => share(value))).toEqual([
       "0%",
-      "<1%",
       "1%",
       "34%",
-      "99%",
-      ">99%",
       "100%",
     ]);
+    expect(share(0.336, true)).toBe("33,6%");
+  });
+
+  it("is never nothing for something, nor everything for less", () => {
+    expect(share(0.0042)).toBe("0,42%");
+    expect(share(0.00001)).toBe("<0,01%");
+    expect(share(0.9867)).toBe("98,67%");
+    expect(share(0.99999)).toBe(">99,99%");
+  });
+
+  it("takes the decimal separator from the locale", () => {
+    expect(formatShare(0.9867, "en")).toBe("98.67%");
+  });
+});
+
+describe("short dates", () => {
+  it("writes a month and a day the way they are read in Vietnam", () => {
+    expect(formatMonth("2026-07")).toBe("07/2026");
+    expect(formatDay("2026-07-05")).toBe("05/07/2026");
+    expect(formatDay("2026-07-05T08:30")).toBe("05/07/2026");
   });
 });

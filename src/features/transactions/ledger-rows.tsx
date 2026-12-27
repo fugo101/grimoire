@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import {
+  defaultRangeExtractor,
+  useWindowVirtualizer,
+} from "@tanstack/react-virtual";
 import { LedgerRow } from "@/features/transactions/ledger-row";
+import { useToday } from "@/hooks/use-today";
 import type { TransactionTableRow } from "@/lib/types";
 
 const ESTIMATED_ROW_HEIGHT = 64;
@@ -13,12 +17,13 @@ const ESTIMATED_ROW_HEIGHT = 64;
  */
 export function LedgerRows({
   rows,
-  markOf,
+  pinnedId,
   onOpen,
 }: {
   rows: TransactionTableRow[];
-  markOf: (purposeId: string) => number;
-  onOpen: (row: TransactionTableRow) => void;
+  /** A row to keep drawn however far off screen, so it can take the focus. */
+  pinnedId: string | null;
+  onOpen: (row: TransactionTableRow, index: number) => void;
 }) {
   /*
    * Opted out of the React Compiler. The virtualizer is one object whose
@@ -32,6 +37,7 @@ export function LedgerRows({
    * `useWindowVirtualizer` is not, so this has to say so.
    */
   "use no memo";
+  const today = useToday();
   const listRef = useRef<HTMLUListElement>(null);
 
   /**
@@ -57,6 +63,13 @@ export function LedgerRows({
     estimateSize: () => ESTIMATED_ROW_HEIGHT,
     getItemKey: (index) => rows[index].id,
     overscan: 10,
+    rangeExtractor: (range) => {
+      const indexes = defaultRangeExtractor(range);
+      const pinned = rows.findIndex((row) => row.id === pinnedId);
+      return pinned < 0 || indexes.includes(pinned)
+        ? indexes
+        : [...indexes, pinned].sort((a, b) => a - b);
+    },
     scrollMargin,
     // There is no window to measure during SSR, and the default zero height
     // would render no rows at all on the server.
@@ -78,13 +91,17 @@ export function LedgerRows({
             ref={(el) => virtualizer.measureElement(el)}
             aria-setsize={rows.length}
             aria-posinset={item.index + 1}
-            className="absolute top-0 left-0 w-full"
+            className="absolute top-0 left-0 w-full border-t"
             style={{ transform: `translateY(${item.start - scrollMargin}px)` }}
           >
             <LedgerRow
               row={row}
-              mark={markOf(row.purposeId)}
-              onOpen={() => onOpen(row)}
+              today={today}
+              sameDay={
+                rows[item.index - 1]?.date.slice(0, 10) ===
+                row.date.slice(0, 10)
+              }
+              onOpen={() => onOpen(row, item.index)}
             />
           </li>
         );

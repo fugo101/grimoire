@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ExternalLink, MoreHorizontal } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -6,15 +6,18 @@ import { CopyButton } from "@/components/copy-button";
 import { EmptyNote } from "@/components/empty-note";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { PurposeFlower } from "@/features/dimensions/purpose-flower";
+import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { ShareLinkRecord } from "@/features/share-links/share-link-record";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import type { ShareLinkWithPurposes } from "@/lib/db/queries";
 import { shareLinksQueryOptions } from "@/lib/query-options";
-import type { PurposeListItem } from "@/lib/types";
+import type { DimensionOption } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { toggleShareLinkEnabled } from "@/server/share-links.actions";
+
+/** The three controls under a link share its width. */
+const TOOL = "flex-auto px-1.5 @min-[43rem]/manage:px-2.5";
 
 /**
  * Every link with what it shows and the three everyday actions in words:
@@ -24,20 +27,32 @@ import { toggleShareLinkEnabled } from "@/server/share-links.actions";
 export function ShareLinkList({
   links,
   purposes,
+  afterDelete,
 }: {
   links: ShareLinkWithPurposes[];
-  purposes: PurposeListItem[];
+  purposes: DimensionOption[];
+  /** Where focus goes once a link, and so its own button, is gone. */
+  afterDelete?: React.RefObject<HTMLElement | null>;
 }) {
   const [opened, setOpened] = useState<ShareLinkWithPurposes | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const deleted = useRef(false);
   const queryClient = useQueryClient();
   const t = useTranslations("shareLinks.list");
   const errorMessage = useErrorMessage();
   const toastError = useErrorToast();
   const linksKey = shareLinksQueryOptions().queryKey;
 
+  const flip = (id: string) =>
+    queryClient.setQueryData<ShareLinkWithPurposes[]>(linksKey, (current) =>
+      current?.map((l) => (l.id === id ? { ...l, enabled: !l.enabled } : l))
+    );
+  /** The links being switched, each on its own: two can be on their way. */
+  const switching = useRef(new Set<string>());
+
   /**
    * Replaces useOptimistic + useTransition. Writing straight into the query
-   * cache and rolling back on failure gives the same instant toggle, but keeps
+   * cache and flipping it back on failure gives the same instant toggle, but keeps
    * the optimistic value and the cached value as one thing instead of two that
    * can disagree.
    */
@@ -45,102 +60,114 @@ export function ShareLinkList({
     mutationFn: (id: string) => toggleShareLinkEnabled(id),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: linksKey });
-      const previous =
-        queryClient.getQueryData<ShareLinkWithPurposes[]>(linksKey);
-      queryClient.setQueryData<ShareLinkWithPurposes[]>(linksKey, (current) =>
-        current?.map((l) => (l.id === id ? { ...l, enabled: !l.enabled } : l))
-      );
-      return { previous };
+      flip(id);
     },
-    onSuccess: (result, _id, ctx) => {
+    onSuccess: (result, id) => {
       if (!result.success) {
-        if (ctx?.previous) queryClient.setQueryData(linksKey, ctx.previous);
+        flip(id);
         toastError(errorMessage(result.error));
       }
     },
-    onError: (_err, _id, ctx) => {
-      if (ctx?.previous) queryClient.setQueryData(linksKey, ctx.previous);
+    onError: (_err, id) => {
+      flip(id);
       toastError();
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: linksKey }),
+    onSettled: (_result, _err, id) => {
+      switching.current.delete(id);
+      // The last one out: a list fetched before then would undo the others.
+      if (switching.current.size === 0)
+        return queryClient.invalidateQueries({ queryKey: linksKey });
+    },
   });
-
-  const action =
-    "gap-1.5 px-1 text-brand max-[23rem]:px-0 max-[23rem]:text-[0.8125rem] book:px-2.5";
 
   return (
     <>
       {links.length === 0 && (
-        <EmptyNote title={t("emptyTitle")} text={t("emptyDescription")} />
+        <div className="panel">
+          <EmptyNote title={t("emptyTitle")} text={t("emptyDescription")} />
+        </div>
       )}
       <ul>
         {links.map((link) => {
           const name = link.name || link.code;
           const path = `/p/${link.code}`;
+          const state = link.enabled ? t("enabled") : t("disabled");
           return (
             <li
               key={link.id}
-              className="items-center gap-x-4 border-b pt-4 pb-2 book:flex book:py-4.5"
+              data-link={link.id}
+              className="mb-gap grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 panel @min-[43rem]/manage:grid-cols-[minmax(0,1fr)_auto_auto] @min-[43rem]/manage:items-center"
             >
-              <div className="min-w-0 flex-1">
-                <h3 className="font-figure text-lg leading-snug font-[540] tracking-figure wrap-anywhere">
-                  {name}
-                </h3>
-                <p className="text-[0.9375rem] break-all text-muted-foreground select-all">
+              <div className="min-w-0 wrap-anywhere">
+                <h3>{name}</h3>
+                <p className="text-small break-all text-muted-foreground select-all">
                   {path}
                 </p>
-                <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
-                  {purposes
-                    .filter(({ id }) => link.purposeIds.includes(id))
-                    .map((purpose) => (
-                      <li
-                        key={purpose.id}
-                        className="flex max-w-full items-center gap-1.5"
-                      >
-                        <PurposeFlower mark={purpose.mark} className="size-5" />
-                        <span className="min-w-0 wrap-anywhere">
-                          {purpose.name}
-                        </span>
-                      </li>
-                    ))}
-                </ul>
               </div>
 
-              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-0.5 book:mt-0 book:gap-1.5">
-                <label className="flex min-h-11 min-w-27 cursor-pointer items-center gap-2 text-sm font-bold max-[23rem]:min-w-24 max-[23rem]:gap-1.5 max-[23rem]:text-[0.8125rem]">
-                  <Switch
-                    checked={link.enabled}
-                    aria-label={name}
-                    disabled={toggle.isPending}
-                    onCheckedChange={() => toggle.mutate(link.id)}
-                  />
-                  {link.enabled ? t("enabled") : t("disabled")}
-                </label>
+              <Button
+                size="icon"
+                data-more=""
+                aria-label={t("more", { name })}
+                aria-haspopup="dialog"
+                className="@min-[43rem]/manage:col-start-3 @min-[43rem]/manage:row-start-1"
+                onClick={(event) => {
+                  opener.current = event.currentTarget;
+                  deleted.current = false;
+                  setOpened(link);
+                }}
+              >
+                <MoreHorizontal aria-hidden />
+              </Button>
+
+              <ul className="col-span-full flex flex-wrap items-baseline gap-x-4 gap-y-1.5 text-small @min-[43rem]/manage:row-start-2 @min-[43rem]/manage:border-t @min-[43rem]/manage:pt-3.5">
+                {purposes
+                  .filter(({ id }) => link.purposeIds.includes(id))
+                  .map((purpose) => (
+                    <li
+                      key={purpose.id}
+                      className="flex min-w-0 items-baseline wrap-anywhere"
+                    >
+                      <PurposeMark id={purpose.id} />
+                      <span className="min-w-0">{purpose.name}</span>
+                    </li>
+                  ))}
+              </ul>
+
+              <div className="col-span-full flex flex-wrap gap-1.5 border-t pt-3 @max-[21rem]/manage:grid @max-[21rem]/manage:grid-cols-2 @max-[15rem]/manage:grid-cols-1 @min-[43rem]/manage:col-[2/3] @min-[43rem]/manage:row-start-1 @min-[43rem]/manage:gap-2 @min-[43rem]/manage:border-0 @min-[43rem]/manage:pt-0">
+                <Switch
+                  checked={link.enabled}
+                  aria-label={t("toggleItem", { state, name })}
+                  // Not `disabled`, which would drop the focus from under
+                  // whoever just pressed it.
+                  onCheckedChange={() => {
+                    if (switching.current.has(link.id)) return;
+                    switching.current.add(link.id);
+                    toggle.mutate(link.id);
+                  }}
+                  className={cn(
+                    TOOL,
+                    "min-w-[7.375rem] @max-[21rem]/manage:col-span-full"
+                  )}
+                >
+                  {state}
+                </Switch>
                 <CopyButton
                   text={() => window.location.origin + path}
                   label={t("copyItem", { name })}
-                  className={action}
+                  copiedLabel={t("copiedItem", { name })}
+                  className={cn(TOOL, "min-w-[6.625rem]")}
                 />
                 <a
                   href={path}
                   target="_blank"
                   rel="noopener"
                   aria-label={t("open", { name })}
-                  className={cn(buttonVariants({ variant: "ghost" }), action)}
+                  className={cn(buttonVariants(), TOOL)}
                 >
-                  <ExternalLink />
+                  <ExternalLink aria-hidden />
                   {t("openShort")}
                 </a>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t("more", { name })}
-                  aria-haspopup="dialog"
-                  className="text-muted-foreground"
-                  onClick={() => setOpened(link)}
-                >
-                  <MoreHorizontal />
-                </Button>
               </div>
             </li>
           );
@@ -150,6 +177,12 @@ export function ShareLinkList({
         link={opened}
         purposes={purposes}
         onClose={() => setOpened(null)}
+        onDeleted={() => {
+          deleted.current = true;
+        }}
+        finalFocus={() =>
+          (deleted.current ? afterDelete?.current : opener.current) ?? true
+        }
       />
     </>
   );

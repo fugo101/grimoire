@@ -8,11 +8,16 @@ import { useErrorToast } from "@/hooks/use-error-toast";
 export function CopyButton({
   text,
   label,
+  copiedLabel,
   className,
 }: {
   text: () => string;
-  /** Which of several copy buttons this is, for assistive technology. */
+  /**
+   * Which of several copy buttons this is, for assistive technology. Both
+   * must hold the words on the button, or voice control cannot press it.
+   */
   label: string;
+  copiedLabel: string;
   className?: string;
 }) {
   const t = useTranslations("shareLinks.list");
@@ -31,14 +36,19 @@ export function CopyButton({
   };
 
   return (
-    <Button
-      variant="ghost"
-      aria-label={copied ? undefined : label}
-      onClick={handleCopy}
-      className={className}
-    >
-      {copied ? <Check /> : <Copy />}
-      <span role="status">{copied ? t("copied") : t("copy")}</span>
-    </Button>
+    <>
+      <Button
+        aria-label={copied ? copiedLabel : label}
+        onClick={handleCopy}
+        className={className}
+      >
+        {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+        {copied ? t("copied") : t("copy")}
+      </Button>
+      {/* A button's children are not announced, so the news is said here. */}
+      <span role="status" className="sr-only">
+        {copied ? copiedLabel : ""}
+      </span>
+    </>
   );
 }

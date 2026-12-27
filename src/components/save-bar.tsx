@@ -14,13 +14,13 @@ export function SaveBar({
   children: React.ReactNode;
 }) {
   return (
-    <div className="sticky bottom-0 z-10 border-t-3 border-double bg-popover pt-3 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+0.5rem))]">
+    <div className="sticky bottom-0 z-10 -mx-inset border-t bg-popover px-inset pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
       {error && (
-        <p role="alert" className="pb-3 text-sm font-semibold text-destructive">
+        <p role="alert" className="pb-2.5 font-semibold text-destructive">
           {error}
         </p>
       )}
-      <div className="flex items-stretch gap-2.5 *:h-auto *:min-h-12 *:flex-1 *:px-2 *:py-2 *:whitespace-normal">
+      <div className="flex items-stretch gap-2 *:flex-1 *:px-1.5">
         {children}
       </div>
     </div>

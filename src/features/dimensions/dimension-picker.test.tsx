@@ -12,11 +12,9 @@ import { messages, withIntl } from "@/test/intl";
  * its error is announced are all decided during render, so static markup is
  * enough and needs no DOM environment.
  */
-const PURPOSES = ["Mục một", "Mục hai", "Mục ba"].map((name, mark) => ({
-  id: `purpose-${mark}`,
+const PURPOSES = ["Mục một", "Mục hai", "Mục ba"].map((name, i) => ({
+  id: `purpose-${i}`,
   name,
-  createdAt: "2026-01-01 00:00:00",
-  mark,
 }));
 const SOURCES = [
   { id: "source-1", name: "Nguồn một" },
@@ -52,7 +50,7 @@ describe("the two required choices", () => {
     expect(checked(ofRole(markup, "radio"))).toEqual([false, true, false]);
   });
 
-  it("draw a flower for a Purpose and never for a Funding Source", () => {
+  it("draw a mark for a Purpose and never for a Funding Source", () => {
     const purposes = html(
       <PurposePicker options={PURPOSES} value="" onChange={noop} errors={[]} />
     );
@@ -64,8 +62,8 @@ describe("the two required choices", () => {
         errors={[]}
       />
     );
-    expect(purposes.match(/<svg/g)).toHaveLength(PURPOSES.length);
-    expect(sources).not.toContain("<svg");
+    expect(purposes.match(/data-mark/g)).toHaveLength(PURPOSES.length);
+    expect(sources).not.toContain("data-mark");
     expect(sources).toContain(SOURCES[0].name);
   });
 

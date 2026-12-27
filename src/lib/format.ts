@@ -9,8 +9,6 @@
  * the ₫ is never the locale's to change.
  */
 const groupingCache = new Map<string, Intl.NumberFormat>();
-const compactCache = new Map<string, Intl.NumberFormat>();
-const decimalCache = new Map<string, string>();
 
 function grouping(locale: string): Intl.NumberFormat {
   let format = groupingCache.get(locale);
@@ -19,18 +17,6 @@ function grouping(locale: string): Intl.NumberFormat {
     groupingCache.set(locale, format);
   }
   return format;
-}
-
-function decimalSeparator(locale: string): string {
-  let separator = decimalCache.get(locale);
-  if (separator === undefined) {
-    separator =
-      new Intl.NumberFormat(locale)
-        .formatToParts(1.5)
-        .find((part) => part.type === "decimal")?.value ?? ".";
-    decimalCache.set(locale, separator);
-  }
-  return separator;
 }
 
 /** The current month as `YYYY-MM`, the key every month-scoped view is built on. */
@@ -60,64 +46,51 @@ export function addMonths(month: string, delta: number): string {
  *
  * Negative amounts render as −1.234 ₫ with a real minus sign rather than a
  * hyphen, so they line up with digits instead of sitting half a pixel high.
+ * The space before the ₫ never breaks, so running text cannot split an amount.
  */
 export function formatVND(amount: number, locale: string): string {
   const value = Number(amount);
-  if (!Number.isFinite(value)) return "0 ₫";
+  if (!Number.isFinite(value)) return "0\u00a0₫";
   const sign = value < 0 ? "−" : "";
-  return `${sign}${grouping(locale).format(Math.abs(value))} ₫`;
+  return `${sign}${grouping(locale).format(Math.abs(value))}\u00a0₫`;
 }
 
 /**
- * Axis and chip label: 1,5M / 250K. The decimal separator is the locale's —
- * the Vietnamese comma for "vi" — and everything else is exactly what this
- * produced when the comma was hardcoded.
+ * A share of a whole as a percentage: whole numbers, or one decimal in a long
+ * list (`fine`), where several small shares would otherwise all read alike.
+ * Near either end two decimals are kept, and the ends themselves are said
+ * rather than rounded away: something that is there is never "0%", and
+ * something that is not everything is never "100%". Shown shares therefore need
+ * not add up to 100.
  */
-export function formatCompactVND(amount: number, locale: string): string {
-  const abs = Math.abs(amount);
-  const sign = amount < 0 ? "−" : "";
-  const fraction = (val: number) =>
-    val % 1 === 0
-      ? String(val)
-      : val.toFixed(1).replace(".", decimalSeparator(locale));
-  if (abs >= 1_000_000) return `${sign}${fraction(abs / 1_000_000)}M`;
-  if (abs >= 1_000) return `${sign}${fraction(abs / 1_000)}K`;
-  return `${sign}${abs}`;
+export function formatShare(
+  share: number,
+  locale: string,
+  { fine = false } = {}
+): string {
+  const percent = 100 * share;
+  const write = (value: number, digits: number) =>
+    `${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value)}%`;
+  if (percent > 0 && percent < 0.01) return `<${write(0.01, 2)}`;
+  if (percent > 99.99 && percent < 100) return `>${write(99.99, 2)}`;
+  return write(percent, percent < 1 || percent > 98 ? 2 : fine ? 1 : 0);
 }
 
-/**
- * A share of a whole as a rounded percentage. The ends are said rather than
- * rounded away: something that is there is never "0%", and something that is
- * not everything is never "100%".
- */
-export function formatShare(share: number): string {
-  if (share > 0 && share < 0.01) return "<1%";
-  if (share > 0.99 && share < 1) return ">99%";
-  return `${Math.round(share * 100)}%`;
+/** The day of the latest of some payments, as `YYYY-MM-DD`. */
+export function latestDay(rows: readonly { date: string }[]): string | null {
+  let latest: string | null = null;
+  for (const { date } of rows) if (!latest || date > latest) latest = date;
+  return latest && latest.slice(0, 10);
 }
 
-/** Locale-specific abbreviations keep tick labels short on the mobile chart. */
-export function formatCompactNumber(value: number, locale: string): string {
-  let format = compactCache.get(locale);
-  if (!format) {
-    format = new Intl.NumberFormat(locale, {
-      notation: "compact",
-      maximumFractionDigits: 1,
-    });
-    compactCache.set(locale, format);
-  }
-  return format.format(value);
+/** `2026-12` as `12/2026`, wherever a month is a label and not a heading. */
+export function formatMonth(month: string): string {
+  return month.split("-").reverse().join("/");
 }
 
-export function formatDateTime(isoString: string): string {
-  const d = new Date(isoString);
-  if (isNaN(d.getTime())) return isoString;
-  const dd = String(d.getDate()).padStart(2, "0");
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const yyyy = d.getFullYear();
-  const hh = String(d.getHours()).padStart(2, "0");
-  const min = String(d.getMinutes()).padStart(2, "0");
-  return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+/** `2026-12-07` (or a full timestamp) as `07/12/2026`. */
+export function formatDay(isoDay: string): string {
+  return isoDay.slice(0, 10).split("-").reverse().join("/");
 }
 
 /**

@@ -6,11 +6,9 @@ import { messages, withIntl } from "@/test/intl";
 
 vi.mock("@/server/share-links.actions", () => ({}));
 
-const PURPOSES = ["Mục một", "Mục hai"].map((name, mark) => ({
-  id: `purpose-${mark}`,
+const PURPOSES = ["Mục một", "Mục hai"].map((name, index) => ({
+  id: `purpose-${index}`,
   name,
-  createdAt: "2026-01-01 00:00:00",
-  mark,
 }));
 const link = {
   id: "link-1",
@@ -32,11 +30,22 @@ const render = (links: (typeof link)[]) =>
   );
 const words = messages.shareLinks.list;
 
+/** Each control's accessible name, beside the words a reader sees on it. */
+const controls = (html: string) =>
+  Array.from(
+    html.matchAll(/<(button|a)\b([^>]*)>(.*?)<\/\1>/g),
+    ([, , attributes, inner]) => ({
+      name: /aria-label="([^"]*)"/.exec(attributes)?.[1] ?? "",
+      visible: inner.replace(/<[^>]+>/g, "").trim(),
+    })
+  );
+
 describe("ShareLinkList", () => {
-  it("shows the Purposes a link covers and not the others", () => {
+  it("shows the Purposes a link covers, marked, and not the others", () => {
     const html = render([link]);
     expect(html).toContain("Mục hai");
     expect(html).not.toContain("Mục một");
+    expect(html.match(/data-mark/g)).toHaveLength(1);
   });
 
   it("lets the code stand in for a missing name", () => {
@@ -46,9 +55,29 @@ describe("ShareLinkList", () => {
     );
   });
 
-  it("says in words whether a link is on", () => {
-    expect(render([link])).toContain(words.enabled);
-    expect(render([{ ...link, enabled: false }])).toContain(words.disabled);
+  it("says in words whether a link is on, on a switch that says it too", () => {
+    const on = render([link]);
+    expect(on).toMatch(/role="switch"[^>]*aria-checked="true"/);
+    expect(on).toContain(words.enabled);
+    const off = render([{ ...link, enabled: false }]);
+    expect(off).toMatch(/role="switch"[^>]*aria-checked="false"/);
+    expect(off).toContain(words.disabled);
+  });
+
+  it("names every control by its link, starting with the words on it", () => {
+    const found = controls(render([{ ...link, name: "Tên link" }]));
+    // Menu, switch, copy, open.
+    expect(found).toHaveLength(4);
+    for (const { name, visible } of found) {
+      expect(name).toContain("Tên link");
+      expect(name.startsWith(visible)).toBe(true);
+    }
+    expect(found.map((control) => control.visible)).toEqual([
+      "",
+      words.enabled,
+      words.copy,
+      words.openShort,
+    ]);
   });
 
   it("says so when there are none", () => {

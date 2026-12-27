@@ -29,7 +29,7 @@ export function FieldError({
     <p
       id={id}
       role="alert"
-      className="mt-1.5 text-sm font-semibold text-destructive"
+      className="mt-1.5 text-small font-[550] text-destructive"
     >
       {t(key)}
     </p>

@@ -21,12 +21,3 @@ it("lists both dimensions in Vietnamese order, not byte order", async () => {
   expect((await getPurposes()).map((p) => p.name)).toEqual(sorted);
   expect((await getFundingSources()).map((s) => s.name)).toEqual(sorted);
 });
-
-it("ships each Purpose with its mark, by creation and not by that order", async () => {
-  expect((await getPurposes()).map((p) => [p.name, p.mark])).toEqual([
-    ["Ăm", 2],
-    ["Bo", 3],
-    ["Đa", 1],
-    ["Zeta", 0],
-  ]);
-});

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -100,7 +99,7 @@ export function ConfirmDialog({
           )}
         </AlertDialogHeader>
         {error && (
-          <p role="alert" className="text-sm font-semibold text-destructive">
+          <p role="alert" className="font-semibold text-destructive">
             {error}
           </p>
         )}
@@ -112,8 +111,9 @@ export function ConfirmDialog({
             variant={variant}
             onClick={handleConfirm}
             disabled={isLoading}
+            focusableWhenDisabled={isLoading}
           >
-            {isLoading ? <Spinner /> : variant === "destructive" && <Trash2 />}
+            {isLoading && <Spinner />}
             {confirmLabel ?? t("delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
