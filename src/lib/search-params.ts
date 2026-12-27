@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import { z } from "zod";
 import { monthRangeSearchSchema, monthSchema } from "@/lib/schemas";
 
@@ -79,6 +80,16 @@ export function toSearchParams(
 
 export function toSearchString(search: Partial<TransactionSearch>): string {
   return toSearchParams(search).toString();
+}
+
+/** The transaction list under these filters. */
+export function transactionsHref(search: Partial<TransactionSearch>): Route {
+  const qs = toSearchString(search);
+  // Non-literal string: typedRoutes can't validate a query-string-bearing
+  // href against its route table, so this is the documented escape hatch.
+  return (
+    qs ? `/dashboard/transactions?${qs}` : "/dashboard/transactions"
+  ) as Route;
 }
 
 export function toOverviewSearchParams(
