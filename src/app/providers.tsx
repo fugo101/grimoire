@@ -1,11 +1,14 @@
 "use client";
 
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useMemo } from "react";
+import { defaultGlassTheme, LiquiThemeProvider } from "@liqui-design/glass";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { z } from "zod";
 import { getQueryClient } from "@/lib/query-client";
 import { Toaster } from "@/components/ui/toast";
 import { followDeviceTheme, type ThemePreference } from "@/lib/theme";
+import { matchPhoneTextSize } from "@/lib/text-size";
+import { useRootScale } from "@/hooks/use-root-scale";
 
 /**
  * Zod probes for JIT support by running `new Function("")` inside a try/catch.
@@ -37,10 +40,22 @@ export function Providers({
   const queryClient = getQueryClient();
   // Before the paint that shows what React did to <html>.
   useLayoutEffect(followDeviceTheme, [theme]);
+  // For the page of a dead report link too, whose inline script never runs.
+  useLayoutEffect(matchPhoneTextSize, []);
+
+  // liqui's corners are numbers of px, so they have to be told when the reader's
+  // text size makes everything around them larger. The rest it leaves alone.
+  const radiusScale = useRootScale();
+  const liqui = useMemo(
+    () => ({ glass: { ...defaultGlassTheme, radiusScale } }),
+    [radiusScale]
+  );
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Toaster>{children}</Toaster>
+      <LiquiThemeProvider theme={liqui}>
+        <Toaster>{children}</Toaster>
+      </LiquiThemeProvider>
     </QueryClientProvider>
   );
 }

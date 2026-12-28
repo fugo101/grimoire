@@ -4,6 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps } from "react";
 
+type Href = ComponentProps<typeof Link>["href"];
+
+/** Whether `href` is the screen being shown, or one above it unless `exact`. */
+export function useIsCurrent(href: Href, exact = false) {
+  const pathname = usePathname();
+  const target = href.toString();
+  return pathname === target || (!exact && pathname.startsWith(`${target}/`));
+}
+
 /**
  * `next/link` has no `activeProps`/`activeOptions` of its own —
  * `usePathname()` plus a manual comparison is the App Router's answer to
@@ -13,23 +22,17 @@ import type { ComponentProps } from "react";
  */
 export function NavLink({
   href,
-  exact = false,
+  exact,
   className,
   ...props
 }: ComponentProps<typeof Link> & {
   /** Exact match only — e.g. "/dashboard" must not stay lit on every child. */
   exact?: boolean;
 }) {
-  const pathname = usePathname();
-  const target = href.toString();
-  const isActive = exact
-    ? pathname === target
-    : pathname === target || pathname.startsWith(`${target}/`);
-
   return (
     <Link
       href={href}
-      aria-current={isActive ? "page" : undefined}
+      aria-current={useIsCurrent(href, exact) ? "page" : undefined}
       className={className}
       {...props}
     />

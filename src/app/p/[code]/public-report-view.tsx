@@ -5,6 +5,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { CloseInWords } from "@/components/responsive-modal";
 import { ThemeButton } from "@/components/theme-button";
 import {
   FUNDING_SOURCE_COPY,
@@ -41,16 +42,22 @@ function buildHref(code: string, next: Partial<PublicReportUrlSearch>): Route {
   return (qs ? `/p/${code}?${qs}` : `/p/${code}`) as Route;
 }
 
-export function PublicReportView({
-  code,
-  search,
-  today,
-}: {
+type ReportProps = {
   code: string;
   search: PublicReportUrlSearch;
   /** The day in Vietnam, whatever the reader's own clock says. */
   today: string;
-}) {
+};
+
+export function PublicReportView(props: ReportProps) {
+  return (
+    <CloseInWords value={true}>
+      <Report {...props} />
+    </CloseInWords>
+  );
+}
+
+function Report({ code, search, today }: ReportProps) {
   const t = useTranslations();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const router = useRouter();
@@ -144,7 +151,7 @@ export function PublicReportView({
               {t("publicReport.sharedWithYou")}
             </p>
           </div>
-          <ThemeButton className="bg-card print:hidden" />
+          <ThemeButton className="print:hidden" />
         </header>
 
         {/*

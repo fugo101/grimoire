@@ -1,9 +1,8 @@
 import { useId } from "react";
 import type { ActionError } from "@/i18n/keys";
 import { FieldError } from "@/components/field-error";
-import { FIELD, Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 
 /** What a text field needs of a TanStack Form field, whatever its form. */
 type TextFieldApi = {
@@ -57,15 +56,17 @@ export function TextField({
     "aria-describedby": invalid ? errorId : undefined,
   };
   return (
-    <div>
-      <Label htmlFor={id}>{label}</Label>
+    <Field invalid={invalid}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {grows ? (
-        <textarea
+        <Input
           {...control}
-          rows={1}
+          render={<textarea rows={1} />}
           autoComplete={props.autoComplete}
           placeholder={props.placeholder}
-          className={cn(FIELD, "field-sizing-content resize-none", "block")}
+          // A margin for the padding, which Safari leaves out of the height of
+          // a placeholder of more than one line, cutting its foot.
+          inputClassName="my-[0.3125rem] field-sizing-content resize-none py-0"
           onChange={(e) => change(e.target.value)}
           onKeyDown={(e) => {
             // Still one line of text, so Enter saves as it does in any field.
@@ -84,6 +85,6 @@ export function TextField({
         />
       )}
       <FieldError id={errorId} errors={errors} />
-    </div>
+    </Field>
   );
 }

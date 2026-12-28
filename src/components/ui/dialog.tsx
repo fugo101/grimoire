@@ -1,78 +1,107 @@
-import * as React from "react";
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+// Adapted from liqui's Dialog (MIT, © 2026 Fan Li, see THIRD_PARTY_NOTICES.md).
+"use client";
 
+import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import { LiquiGlass, type LiquiGlassProps } from "@liqui-design/glass";
+
+import { OnGlass } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
-}
+export const Dialog = BaseDialog.Root;
+export const DialogTrigger = BaseDialog.Trigger;
+export const DialogClose = BaseDialog.Close;
 
-function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
-}
+const POPUP_GLASS = {
+  elevated: true,
+  radius: 22,
+  blur: 1,
+  refraction: 130,
+  bezel: 30,
+} satisfies Partial<LiquiGlassProps>;
 
-function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
-}
-
-function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
-}
-
-function DialogOverlay({
+/**
+ * Without liqui's padding, `SHEET_PADDING`: a form scrolls between the title and
+ * the buttons, so each part has its own.
+ */
+export function DialogContent({
+  children,
+  glass,
   className,
-  ...props
-}: DialogPrimitive.Backdrop.Props) {
+  ...popupProps
+}: Omit<BaseDialog.Popup.Props, "className"> & {
+  className?: string;
+  glass?: Partial<LiquiGlassProps>;
+}) {
   return (
-    <DialogPrimitive.Backdrop
-      data-slot="dialog-overlay"
-      className={cn(
-        "pointer-events-none fixed inset-0 isolate z-50 bg-veil duration-180 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
-        className
-      )}
-      {...props}
-    />
+    <BaseDialog.Portal>
+      <BaseDialog.Backdrop
+        data-slot="dialog-overlay"
+        className="fixed inset-0 z-200 bg-[var(--lq-scrim)] backdrop-blur-[2px] transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
+      />
+      <BaseDialog.Popup
+        data-slot="dialog-content"
+        {...popupProps}
+        className={cn(
+          "fixed top-1/2 left-1/2 z-201 flex max-h-[94dvh] w-108 max-w-[calc(100vw-2rem)] -translate-1/2 flex-col wrap-anywhere outline-none",
+          "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,1.05,0.3,1)]",
+          "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
+          className
+        )}
+        render={
+          <LiquiGlass
+            {...POPUP_GLASS}
+            {...glass}
+            contentClassName="flex min-h-0 flex-col overflow-hidden"
+          />
+        }
+      >
+        <OnGlass value={true}>{children}</OnGlass>
+      </BaseDialog.Popup>
+    </BaseDialog.Portal>
   );
 }
 
-function DialogContent({
+export const SHEET_TITLE =
+  "text-base leading-normal font-bold tracking-[-0.01em] text-[var(--lq-text)]";
+
+export function DialogTitle({ className, ...props }: BaseDialog.Title.Props) {
+  return <BaseDialog.Title {...props} className={cn(SHEET_TITLE, className)} />;
+}
+
+const XIcon = (
+  <svg viewBox="0 0 12 12" className="size-[0.6875rem]" fill="none" aria-hidden>
+    <path
+      d="M2.5 2.5 9.5 9.5M9.5 2.5 2.5 9.5"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+/**
+ * What closes a dialog or a sheet, for the `render` of its Close. Not a glass
+ * button: it lies on the sheet's own glass and would refract that.
+ */
+export function Dismiss({
   className,
   children,
   ...props
-}: DialogPrimitive.Popup.Props) {
+}: React.ComponentProps<"button">) {
   return (
-    <DialogPortal>
-      <DialogOverlay />
-      <DialogPrimitive.Popup
-        data-slot="dialog-content"
-        className={cn(
-          "pointer-events-auto fixed top-1/2 left-1/2 z-50 flex max-h-[94dvh] w-full max-w-[min(32rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col rounded-lg bg-popover wrap-anywhere text-popover-foreground duration-180 outline-none motion-reduce:animate-none forced-colors:border data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
-          className
-        )}
-        {...props}
-      >
-        {children}
-      </DialogPrimitive.Popup>
-    </DialogPortal>
-  );
-}
-
-function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
-  return (
-    <DialogPrimitive.Title
-      data-slot="dialog-title"
-      className={className}
+    <button
+      type="button"
       {...props}
-    />
+      className={cn(
+        "tap relative inline-flex min-h-7 min-w-7 flex-none cursor-default touch-manipulation items-center justify-center rounded-full text-[0.8125rem]",
+        "text-[var(--lq-text-dim)] transition-[background-color,color] duration-150 outline-none",
+        "hover:bg-[color-mix(in_srgb,var(--lq-highlight)_45%,transparent)] hover:text-[var(--lq-text)]",
+        "focus-visible:shadow-[0_0_0_3.5px_var(--lq-accent)]",
+        className
+      )}
+    >
+      {XIcon}
+      <span className="sr-only">{children}</span>
+    </button>
   );
 }
-
-export {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogOverlay,
-  DialogPortal,
-  DialogTitle,
-  DialogTrigger,
-};

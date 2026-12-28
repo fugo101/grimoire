@@ -30,14 +30,11 @@ const render = (links: (typeof link)[]) =>
   );
 const words = messages.shareLinks.list;
 
-/** Each control's accessible name, beside the words a reader sees on it. */
+/** Each control's accessible name, whatever element it is. */
 const controls = (html: string) =>
   Array.from(
-    html.matchAll(/<(button|a)\b([^>]*)>(.*?)<\/\1>/g),
-    ([, , attributes, inner]) => ({
-      name: /aria-label="([^"]*)"/.exec(attributes)?.[1] ?? "",
-      visible: inner.replace(/<[^>]+>/g, "").trim(),
-    })
+    html.matchAll(/<\w+\b[^>]*(?:role="(?:button|switch)"|href=)[^>]*>/g),
+    ([tag]) => /aria-label="([^"]*)"/.exec(tag)?.[1] ?? ""
   );
 
 describe("ShareLinkList", () => {
@@ -65,19 +62,16 @@ describe("ShareLinkList", () => {
   });
 
   it("names every control by its link, starting with the words on it", () => {
-    const found = controls(render([{ ...link, name: "Tên link" }]));
-    // Menu, switch, copy, open.
-    expect(found).toHaveLength(4);
-    for (const { name, visible } of found) {
-      expect(name).toContain("Tên link");
-      expect(name.startsWith(visible)).toBe(true);
-    }
-    expect(found.map((control) => control.visible)).toEqual([
-      "",
-      words.enabled,
-      words.copy,
-      words.openShort,
-    ]);
+    const html = render([{ ...link, name: "Tên link" }]);
+    const names = controls(html);
+    const visible = ["", words.enabled, words.copy, words.openShort];
+    const text = html.replace(/<[^>]+>/g, " ");
+    expect(names).toHaveLength(visible.length);
+    visible.forEach((word, index) => {
+      expect(names[index]).toContain("Tên link");
+      expect(names[index].startsWith(word)).toBe(true);
+      expect(text).toContain(word);
+    });
   });
 
   it("says so when there are none", () => {

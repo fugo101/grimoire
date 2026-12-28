@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
+import type { Route } from "next";
 import { useTranslations } from "next-intl";
 import { ExternalLink, MoreHorizontal } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CopyButton } from "@/components/copy-button";
 import { EmptyNote } from "@/components/empty-note";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Switch, SwitchLabel } from "@/components/ui/switch";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { ShareLinkRecord } from "@/features/share-links/share-link-record";
 import { useErrorMessage } from "@/hooks/use-error-message";
@@ -13,11 +14,10 @@ import { useErrorToast } from "@/hooks/use-error-toast";
 import type { ShareLinkWithPurposes } from "@/lib/db/queries";
 import { shareLinksQueryOptions } from "@/lib/query-options";
 import type { DimensionOption } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import { toggleShareLinkEnabled } from "@/server/share-links.actions";
 
 /** The three controls under a link share its width. */
-const TOOL = "flex-auto px-1.5 @min-[43rem]/manage:px-2.5";
+const TOOL = { className: "flex-auto" };
 
 /**
  * Every link with what it shows and the three everyday actions in words:
@@ -90,7 +90,7 @@ export function ShareLinkList({
       <ul>
         {links.map((link) => {
           const name = link.name || link.code;
-          const path = `/p/${link.code}`;
+          const path = `/p/${link.code}` as Route;
           const state = link.enabled ? t("enabled") : t("disabled");
           return (
             <li
@@ -134,40 +134,38 @@ export function ShareLinkList({
                   ))}
               </ul>
 
-              <div className="col-span-full flex flex-wrap gap-1.5 border-t pt-3 @max-[21rem]/manage:grid @max-[21rem]/manage:grid-cols-2 @max-[15rem]/manage:grid-cols-1 @min-[43rem]/manage:col-[2/3] @min-[43rem]/manage:row-start-1 @min-[43rem]/manage:gap-2 @min-[43rem]/manage:border-0 @min-[43rem]/manage:pt-0">
-                <Switch
-                  checked={link.enabled}
-                  aria-label={t("toggleItem", { state, name })}
-                  // Not `disabled`, which would drop the focus from under
-                  // whoever just pressed it.
-                  onCheckedChange={() => {
-                    if (switching.current.has(link.id)) return;
-                    switching.current.add(link.id);
-                    toggle.mutate(link.id);
-                  }}
-                  className={cn(
-                    TOOL,
-                    "min-w-[7.375rem] @max-[21rem]/manage:col-span-full"
-                  )}
-                >
+              <div className="col-span-full flex flex-wrap gap-apart border-t pt-3 @max-[21rem]/manage:grid @max-[21rem]/manage:grid-cols-2 @max-[21rem]/manage:gap-y-4 @max-[15rem]/manage:grid-cols-1 @min-[43rem]/manage:col-[2/3] @min-[43rem]/manage:row-start-1 @min-[43rem]/manage:border-0 @min-[43rem]/manage:pt-0">
+                <SwitchLabel className="flex-auto @max-[21rem]/manage:col-span-full @min-[43rem]/manage:mr-3">
                   {state}
-                </Switch>
+                  <Switch
+                    checked={link.enabled}
+                    aria-label={t("toggleItem", { state, name })}
+                    // Not `disabled`, which would drop the focus from under
+                    // whoever just pressed it.
+                    onCheckedChange={() => {
+                      if (switching.current.has(link.id)) return;
+                      switching.current.add(link.id);
+                      toggle.mutate(link.id);
+                    }}
+                  />
+                </SwitchLabel>
                 <CopyButton
                   text={() => window.location.origin + path}
                   label={t("copyItem", { name })}
                   copiedLabel={t("copiedItem", { name })}
-                  className={cn(TOOL, "min-w-[6.625rem]")}
+                  {...TOOL}
                 />
-                <a
+                <ButtonLink
                   href={path}
+                  prefetch={false}
                   target="_blank"
                   rel="noopener"
                   aria-label={t("open", { name })}
-                  className={cn(buttonVariants(), TOOL)}
+                  {...TOOL}
                 >
                   <ExternalLink aria-hidden />
                   {t("openShort")}
-                </a>
+                </ButtonLink>
               </div>
             </li>
           );

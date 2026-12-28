@@ -6,7 +6,7 @@ export default function NotFound() {
   const t = useTranslations("app.notFound");
   return (
     <CenteredMessage title={t("title")} text={t("description")}>
-      <HomeLink variant="default" />
+      <HomeLink variant="accent" />
     </CenteredMessage>
   );
 }

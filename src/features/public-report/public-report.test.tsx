@@ -40,7 +40,7 @@ describe("PublicTransactionList", () => {
   it("offers nothing more once all are shown", () => {
     const html = renderList(transactions(50));
     expect(html.match(/<li\b/g)).toHaveLength(50);
-    expect(html).not.toMatch(/<button\b/);
+    expect(html).not.toContain('role="button"');
   });
 
   it("heads each day once, with its whole date", () => {
@@ -54,7 +54,11 @@ describe("PublicTransactionList", () => {
       "02/07/2025",
       "01/07/2025",
     ]);
-    expect(headings[0][0]).toContain("sticky");
+    // Plain until the page is scrolled: glass here would not be measured yet.
+    expect(
+      html.match(/<div class="[^"]*sticky[^"]*bg-card"><h3/g)
+    ).toHaveLength(2);
+    expect(html).not.toContain("liqui-glass");
     expect(html.match(/<li\b/g)).toHaveLength(3);
   });
 
@@ -90,14 +94,19 @@ describe("PublicSummary", () => {
         />
       )
     );
-  const buttons = (html: string) => html.match(/<button\b.*?<\/button>/g) ?? [];
+  const buttons = (html: string) =>
+    html.match(
+      /<(?:button|div)\b[^>]*data-slot="button".*?(?:<\/button>|<\/div><\/div>)/g
+    ) ?? [];
 
   it("states the month, the total so far and the way to the payments", () => {
     const html = render();
     expect(text(html)).toContain("Tháng 12 / 2026");
     expect(text(html)).toContain("Tổng chi đến 27/12");
     expect(text(html)).toContain("1.200.000\u00a0₫");
-    expect(html).toMatch(/<a [^>]*href="#khoan-chi"[^>]*>120 khoản chi/);
+    expect(text(html.match(/<a [^>]*href="#khoan-chi".*?<\/a>/)![0])).toContain(
+      "120 khoản chi"
+    );
   });
 
   it('does not say "up to today" over a payment entered for later', () => {
@@ -188,13 +197,17 @@ describe("PublicRanking", () => {
 
   it("shows every split in a short ranking", () => {
     const html = render(6);
-    expect(html).not.toContain("<button");
+    expect(html).not.toContain("aria-expanded");
     expect(html).toContain("Source 5");
   });
 
   it("closes the splits of a long one, each button saying whose it is", () => {
     const html = render(7);
-    expect(html.match(/<button\b[^>]*aria-expanded="false"/g)).toHaveLength(7);
+    expect(
+      html.match(
+        /role="button"[^>]*aria-expanded="false"|aria-expanded="false"[^>]*role="button"/g
+      )
+    ).toHaveLength(7);
     expect(html).toContain('aria-label="Nguồn tiền, Purpose 6"');
     expect(html.match(/hidden print:block/g)).toHaveLength(7);
   });

@@ -7,7 +7,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { ChoiceSheet } from "@/features/dimensions/choice-sheet";
+import { CHOICE, ChoiceSheet } from "@/features/dimensions/choice-sheet";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { addMonths, formatMonth, getCurrentMonth } from "@/lib/format";
 import type { TransactionSearch } from "@/lib/search-params";
@@ -77,12 +77,7 @@ export function TransactionFilters({
   );
 
   return (
-    <div
-      className={cn(
-        "flex flex-wrap gap-1.5 @max-[23rem]:gap-1",
-        stacked && "flex-col"
-      )}
-    >
+    <div className={cn("flex gap-apart", stacked ? "flex-col" : "flex-wrap")}>
       <RangeFilter
         ref={rangeRef}
         value={range}
@@ -100,11 +95,11 @@ export function TransactionFilters({
         trigger={
           <FilterButton
             label={t("dimensions.purpose.plural")}
-            chosen={purposeName}
+            value={purposeName}
             unset={t("common.all")}
             icon={
               purposes.some((o) => o.id === purpose) && (
-                <PurposeMark id={purpose!} className="mr-0" />
+                <PurposeMark id={purpose!} className="mr-0.5" />
               )
             }
           />
@@ -118,7 +113,7 @@ export function TransactionFilters({
         trigger={
           <FilterButton
             label={t("dimensions.fundingSource.plural")}
-            chosen={fundingName}
+            value={fundingName}
             unset={t("common.all")}
           />
         }
@@ -133,15 +128,15 @@ export function TransactionFilters({
  */
 function FilterButton({
   label,
-  chosen,
+  value,
   unset,
   icon,
   className,
   ...props
-}: React.ComponentProps<typeof Button> & {
+}: Omit<React.ComponentProps<typeof Button>, "value" | "chosen"> & {
   label: string;
   /** What it is set to, or `null` while nothing is. */
-  chosen: string | null;
+  value: string | null;
   /** What a screen reader hears as the value while nothing is chosen. */
   unset: string;
   icon?: React.ReactNode;
@@ -149,19 +144,16 @@ function FilterButton({
   const t = useTranslations("transactions.filter");
   return (
     <Button
-      aria-label={t("label", { label, value: chosen ?? unset })}
-      data-set={chosen === null ? undefined : ""}
-      className={cn(
-        "min-w-0 flex-auto justify-between gap-1 px-2 text-left @max-[23rem]:gap-0.5 @max-[23rem]:px-1 @max-[23rem]:text-[0.8125rem] @max-[23rem]:tracking-[-0.015em]",
-        chosen !== null &&
-          "border-current bg-chosen font-[675] inset-ring inset-ring-current forced-colors:outline-3 forced-colors:-outline-offset-3 forced-colors:outline-[Highlight]",
-        className
-      )}
+      aria-label={t("label", { label, value: value ?? unset })}
+      data-set={value === null ? undefined : ""}
+      chosen={value !== null}
+      className={cn("min-w-0 flex-auto", className)}
+      contentClassName="text-left"
       {...props}
     >
-      {chosen !== null && <Check aria-hidden className="size-4" />}
+      {value !== null && <Check aria-hidden className="size-4" />}
       {icon}
-      <span className="min-w-0 flex-1">{chosen ?? label}</span>
+      <span className="min-w-0 flex-1">{value ?? label}</span>
       <ChevronDown aria-hidden className="size-4" />
     </Button>
   );
@@ -195,10 +187,11 @@ function RangeFilter({
         <FilterButton
           ref={ref}
           label={value === null ? t("common.allTime") : label}
-          chosen={value}
+          value={value}
           unset={t("common.allTime")}
-          // Too long to share a phone's line with both others.
-          className={cn(value === null && "@max-[23rem]:basis-full")}
+          // The three do not fit on a phone's line. A width and not a basis,
+          // which would be a height where they are stacked.
+          className="@max-[23rem]:w-full"
           aria-label={t("transactions.filter.label", {
             label,
             value: value ?? t("common.allTime"),
@@ -265,10 +258,10 @@ function RangeForm({
     value: string | undefined,
     onPick: (month: string | undefined) => void
   ) => (
-    <label className="flex-[1_1_8rem] font-semibold">
+    <label className="flex flex-[1_1_8rem] flex-col gap-1.5 text-[0.8125rem] font-medium">
       {label}
       <NativeSelect
-        className="mt-1.5 w-full"
+        className="w-full"
         value={value ?? ""}
         onChange={(event) => onPick(event.target.value || undefined)}
       >
@@ -291,13 +284,14 @@ function RangeForm({
         onChange({ fromMonth: from, toMonth: to });
       }}
     >
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(10rem,100%),1fr))] gap-2">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-apart">
         {presets.map(([label, start, end]) => {
           const isPressed = start === fromMonth && end === toMonth;
           return (
             <li key={label} className="flex first:col-span-full">
               <Button
                 aria-pressed={isPressed}
+                glass={CHOICE.glass}
                 className="flex-1"
                 onClick={() => onChange({ fromMonth: start, toMonth: end })}
               >
@@ -320,7 +314,7 @@ function RangeForm({
           if (month && from && month < from) setFrom(month);
         })}
       </div>
-      <Button type="submit" variant="default" className="w-full">
+      <Button type="submit" variant="accent" className="w-full">
         {t("common.apply")}
       </Button>
     </form>

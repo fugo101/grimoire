@@ -54,7 +54,7 @@ export function LedgerRow({
       className={cn(
         // Wider than its column by its padding, so that a focus outline or a
         // hover wash does not touch the words.
-        "-mx-1.5 flex w-[calc(100%+0.75rem)] scroll-my-4 flex-wrap items-start gap-x-3 gap-y-0.5 px-1.5 py-3 text-left wrap-anywhere -outline-offset-2 hover:bg-accent",
+        "-mx-1.5 flex w-[calc(100%+0.75rem)] scroll-my-4 flex-wrap items-start gap-x-3 gap-y-0.5 rounded-lg px-1.5 py-3 text-left wrap-anywhere -outline-offset-2 hover:bg-accent",
         LEDGER_GRID,
         "@min-[43rem]:items-center"
       )}

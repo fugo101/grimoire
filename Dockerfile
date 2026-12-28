@@ -61,6 +61,8 @@ COPY --from=builder --chown=grimoire:nodejs /app/public ./public
 # migrate.ts resolves path.join(process.cwd(), "drizzle"), so this has to
 # land at /app, matching the WORKDIR every other stage already uses.
 COPY --from=builder --chown=grimoire:nodejs /app/drizzle ./drizzle
+# The licence of liqui's components, which are in the built pages.
+COPY --from=builder --chown=grimoire:nodejs /app/THIRD_PARTY_NOTICES.md ./
 
 USER grimoire
 EXPOSE 3000

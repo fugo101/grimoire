@@ -1,12 +1,10 @@
 import { useTranslations } from "next-intl";
-import { NavLink } from "@/components/nav-link";
-import { buttonVariants } from "@/components/ui/button";
+import { TabsList, TabsTab } from "@/components/ui/tabs";
 import { AppVersion } from "./app-version";
 import {
   FUNDING_SOURCE_COPY,
   PURPOSE_COPY,
 } from "@/features/dimensions/dimension-copy";
-import { cn } from "@/lib/utils";
 
 /**
  * Each tab's label is a catalog key. The two dimension tabs reuse the
@@ -32,17 +30,17 @@ const TABS = [
  *
  * The tabs grow from their content (`flex-auto`) rather than taking a third
  * each: equal thirds of a 360px phone leave "Mục đích chi" wrapping while
- * "Link" has room to spare (#138). Under 15rem of width they stack.
+ * "Link" has room to spare (#138). Under 14rem of width they stack.
  *
- * Built from plain nav links rather than the Tabs component on purpose.
- * Tabs is a tab-*panel* widget: it owns the selected value and pairs each
+ * Plain nav links inside the Tabs' look, on purpose. Base UI's Tabs is a
+ * tab-*panel* widget: it owns the selected value and pairs each
  * `role="tab"` with a `tabpanel` in the same document. These switch routes,
  * so the URL is the selected value and there is no panel — `<nav>` with
  * `aria-current="page"` is the honest markup.
  *
  * No data to prefetch here, so unlike the pages below this is a plain
  * server component with no HydrationBoundary — it just composes markup
- * around `{children}`, interleaving `NavLink` (a client leaf) the way any
+ * around `{children}`, interleaving `TabsTab` (a client leaf) the way any
  * Server Component may.
  */
 export default function ManageLayout({
@@ -57,21 +55,17 @@ export default function ManageLayout({
       <h1 className="mx-inset mt-2 mb-3.5">{t("dashboard.manage.title")}</h1>
 
       <nav aria-label={t("dashboard.manage.nav")} className="mb-3.5">
-        <ul className="flex flex-wrap gap-2 @max-[21rem]/manage:gap-1 @max-[15rem]/manage:grid">
+        <TabsList className="@max-[14rem]/manage:grid @max-[14rem]/manage:gap-y-1">
           {TABS.map((tab) => (
-            <li key={tab.href} className="flex flex-auto">
-              <NavLink
-                href={tab.href}
-                className={cn(
-                  buttonVariants(),
-                  "w-full px-2 text-center @max-[21rem]/manage:px-1 @max-[21rem]/manage:text-[0.8125rem]"
-                )}
-              >
-                {t(tab.label)}
-              </NavLink>
-            </li>
+            <TabsTab
+              key={tab.href}
+              href={tab.href}
+              className="@max-[17rem]/manage:px-2"
+            >
+              {t(tab.label)}
+            </TabsTab>
           ))}
-        </ul>
+        </TabsList>
       </nav>
 
       {children}

@@ -1,8 +1,7 @@
 /**
- * The page a Public Report is read on. `data-reader` is what turns the whole
- * page, sheets included, one step up in size (app.css): whoever was sent the
- * link did not choose this app, so no text here is under 1.0625rem and no
- * control under 3rem.
+ * The page a Public Report is read on, and what else its address can show.
+ * `data-reader` is for the few parts shared with the app that sit differently
+ * here: `in-data-reader:`.
  *
  * No directive: pure markup, safe to render from the segment's server `page.tsx`, its Server
  * Component `not-found.tsx`, and its Client Component `error.tsx` alike.

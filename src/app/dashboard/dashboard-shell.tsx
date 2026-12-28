@@ -4,13 +4,11 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { NavLink } from "@/components/nav-link";
 import { PreferencesMenu } from "@/components/preferences-menu";
 import { UpdateWatcher } from "@/features/app-update/update-watcher";
 import { AddTransactionButton } from "@/features/transactions/add-transaction-button";
-import { buttonVariants } from "@/components/ui/button";
+import { TabBar, TabBarDock, TabBarItem } from "@/components/ui/tab-bar";
 import { useErrorToast } from "@/hooks/use-error-toast";
-import { cn } from "@/lib/utils";
 import { logout } from "@/server/auth.actions";
 
 const NAV: {
@@ -36,8 +34,10 @@ const NAV: {
  * everywhere and visibly jump on hydration. The three screens are words, with
  * no icons to learn.
  *
- * The bottom bar is opaque and the header scrolls away with the page: nothing
- * translucent moves over the figures.
+ * The bar is thin glass and floats: figures do pass under it. The page melts
+ * away around it, which is what keeps its words legible over any of them and
+ * leaves no half line of figures to be misread.
+ * The header scrolls away with the page and covers nothing.
  */
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("dashboard");
@@ -87,42 +87,32 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           Grimoire
         </Link>
 
-        <nav
-          aria-label={t("nav.label")}
-          className="max-desk:@container/nav max-desk:fixed max-desk:inset-x-0 max-desk:bottom-0 max-desk:z-40 max-desk:border-t max-desk:bg-card desk:mr-auto"
-        >
-          {/* Three equal columns, where large text leaves no room for a row. */}
-          <ul className="flex gap-1 max-desk:pt-2 max-desk:pr-[calc(4.25rem+env(safe-area-inset-right))] max-desk:pb-[calc(0.5rem+env(safe-area-inset-bottom))] max-desk:pl-[max(0.4rem,env(safe-area-inset-left))] @max-[15rem]/nav:grid @max-[15rem]/nav:grid-cols-3 @max-[15rem]/nav:gap-0 @max-[15rem]/nav:pr-[calc(3.8rem+env(safe-area-inset-right))] @max-[15rem]/nav:pl-0.5">
-            {NAV.map(({ href, label, exact }) => (
-              <li key={href} className="flex max-desk:flex-auto">
-                <NavLink
-                  href={href}
-                  exact={exact}
-                  className={cn(
-                    buttonVariants({ variant: "ghost" }),
-                    "text-[clamp(0.8125rem,3.6vw,0.9375rem)] font-[520] text-muted-foreground max-desk:w-full max-desk:px-0.5 desk:text-small @max-[15rem]/nav:px-0 @max-[15rem]/nav:text-center @max-[15rem]/nav:text-[0.8125rem] @max-[15rem]/nav:leading-[1.23] @max-[11rem]/nav:text-[0.7rem]"
-                  )}
-                >
+        <TabBarDock>
+          <nav
+            aria-label={t("nav.label")}
+            className="max-desk:min-w-0 max-desk:flex-1 desk:mr-auto"
+          >
+            <TabBar>
+              {NAV.map(({ href, label, exact }) => (
+                <TabBarItem key={href} href={href} exact={exact}>
                   {t(`nav.${label}`)}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <AddTransactionButton />
+                </TabBarItem>
+              ))}
+            </TabBar>
+          </nav>
+          <AddTransactionButton />
+        </TabBarDock>
 
         <PreferencesMenu
           onSignOut={() => signOut.mutateAsync().catch(() => {})}
-          className="bg-card"
         />
       </header>
 
-      {/* The bottom padding clears the phone's bar. */}
+      {/* The last row comes to rest above the phone's bar. */}
       <main
         id="main"
         tabIndex={-1}
-        className="pb-8 outline-none max-desk:pb-[calc(6rem+env(safe-area-inset-bottom))]"
+        className="pb-8 outline-none max-desk:pb-(--dock-room)"
       >
         {children}
       </main>

@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useUnsavedGuard } from "@/components/responsive-modal";
-import { SaveBar } from "@/components/save-bar";
+import { SaveBar, SHEET_FORM, SheetFields } from "@/components/save-bar";
 import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
 import { useErrorMessage } from "@/hooks/use-error-message";
@@ -99,10 +99,12 @@ export function DimensionForm({
   const taken = isNameTaken(serverError) ? serverError : null;
   const refused = taken ? null : serverError;
 
+  const Fields = defaultValues ? SheetFields : Fragment;
+
   return (
     <form
       ref={formRef}
-      className={defaultValues ? "space-y-4" : undefined}
+      className={defaultValues && SHEET_FORM}
       onSubmit={(e) => {
         e.preventDefault();
         if (form.state.isSubmitting) return;
@@ -110,28 +112,30 @@ export function DimensionForm({
         void form.handleSubmit().catch(() => showErrorToast());
       }}
     >
-      <form.Field name="name">
-        {(field) => (
-          <TextField
-            field={field}
-            refusal={taken}
-            onRefusalStale={() => setServerError(null)}
-            label={t("nameLabel")}
-            placeholder={t("question")}
-            autoComplete="off"
-          />
-        )}
-      </form.Field>
+      <Fields>
+        <form.Field name="name">
+          {(field) => (
+            <TextField
+              field={field}
+              refusal={taken}
+              onRefusalStale={() => setServerError(null)}
+              label={t("nameLabel")}
+              placeholder={t("question")}
+              autoComplete="off"
+            />
+          )}
+        </form.Field>
 
-      {/* Mounted while empty, so a screen reader hears the words arrive. */}
-      {!defaultValues && (
-        <p
-          role="alert"
-          className="font-semibold text-destructive not-empty:mt-2"
-        >
-          {refused && errorMessage(refused)}
-        </p>
-      )}
+        {/* Mounted while empty, so a screen reader hears the words arrive. */}
+        {!defaultValues && (
+          <p
+            role="alert"
+            className="font-semibold text-destructive not-empty:mt-2"
+          >
+            {refused && errorMessage(refused)}
+          </p>
+        )}
+      </Fields>
 
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) =>

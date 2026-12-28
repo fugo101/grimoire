@@ -6,21 +6,23 @@ import {
   useState,
   useCallback,
 } from "react";
-import { XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonRender } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
   DialogContent,
   DialogTitle,
   DialogTrigger,
+  Dismiss,
 } from "@/components/ui/dialog";
 import {
   Drawer,
+  DrawerBody,
   DrawerClose,
   DrawerContent,
+  DrawerHandle,
   DrawerTitle,
   DrawerTrigger,
   DrawerVirtualKeyboardProvider,
@@ -48,6 +50,12 @@ export function useUnsavedGuard(unsaved: boolean, saving: boolean) {
   }, [report, pending]);
 }
 
+/**
+ * For a page whose sheets close with a word on a button, as a Public Report's
+ * do: its readers should not have to know what a cross means.
+ */
+export const CloseInWords = createContext(false);
+
 type ResponsiveModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -57,6 +65,7 @@ type ResponsiveModalProps = {
    * stops short of its `SaveBar`.
    */
   kind?: "plain" | "form";
+  /** A `Button`. */
   trigger?: React.ReactElement;
   /** What to focus on opening; `true` keeps the usual first control. */
   initialFocus?: () => HTMLElement | true;
@@ -95,23 +104,29 @@ export function ResponsiveModal({
     } else onOpenChange(next);
   }
 
-  // The same words everywhere: the cross alone is not enough on a report.
-  const close = (
-    <Button size="icon" className="ml-auto reader:w-auto reader:px-4">
-      <XIcon aria-hidden className="reader:hidden" />
-      <span className="sr-only reader:not-sr-only">{t("close")}</span>
-    </Button>
-  );
+  // No taller than the title's line, and the cross liqui's .875rem from the edge.
+  const close = useContext(CloseInWords)
+    ? buttonRender(
+        <Button size="sm" className="-my-0.5 ml-auto">
+          {t("close")}
+        </Button>
+      )
+    : {
+        render: (
+          <Dismiss className="-my-0.5 -mr-2.5 ml-auto">{t("close")}</Dismiss>
+        ),
+      };
   const header =
-    "flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-inset";
+    "flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-sheet";
   // With very large text the close button moves to a line of its own.
-  const heading = "min-w-0 flex-[1_1_9rem]";
+  const heading = "min-w-0 flex-[1_1_6rem]";
   const body = cn(
-    // The room at the top is the first control's focus outline.
-    "min-h-0 overflow-y-auto overscroll-contain px-inset pt-1.5",
+    "min-h-0 overflow-y-auto overscroll-contain px-sheet",
     isForm
-      ? "scroll-pb-24"
-      : "pb-[calc(var(--inset)+env(safe-area-inset-bottom))]"
+      ? // Its form scrolls inside, down to where that has no room left.
+        "flex flex-col *:flex *:min-h-0 *:flex-col"
+      : // A finger's 44px of the close button end where the first control's begin.
+        "pt-2 pointer-coarse:pt-[max(0.875rem,44px-1.875rem)] pb-[calc(var(--sheet-foot)+var(--sheet-safe))]"
   );
   const content = (
     <PendingContext value={reportPending}>
@@ -131,45 +146,46 @@ export function ResponsiveModal({
   if (isWide) {
     return (
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        {trigger && <DialogTrigger render={trigger} />}
+        {trigger && <DialogTrigger {...buttonRender(trigger)} />}
         <DialogContent initialFocus={initialFocus} finalFocus={finalFocus}>
-          <div className={cn(header, "pt-3 pb-1.5")}>
+          <div className={cn(header, "pt-[1.375rem]")}>
             <DialogTitle className={heading}>{title}</DialogTitle>
-            <DialogClose render={close} />
+            <DialogClose {...close} />
           </div>
-          <div className={body}>{content}</div>
+          <div data-sheet-body="" className={body}>
+            {content}
+          </div>
         </DialogContent>
       </Dialog>
     );
   }
 
-  // The inset animates margin-bottom so the scroll body shrinks smoothly.
-  // Drawer.VirtualKeyboardProvider writes its own inline padding-bottom on
-  // the scroll body to give focused fields room to scroll into view. See ADR-0007.
+  // The body ends above the keyboard. In one step: the glass draws itself anew
+  // for every height it is given. See ADR-0007.
   return (
-    <Drawer open={open} onOpenChange={handleOpenChange} showSwipeHandle>
-      {trigger && <DrawerTrigger render={trigger} />}
+    <Drawer open={open} onOpenChange={handleOpenChange}>
+      {trigger && <DrawerTrigger {...buttonRender(trigger)} />}
       <DrawerVirtualKeyboardProvider>
         <DrawerContent
           initialFocus={initialFocus}
           finalFocus={finalFocus}
-          className={cn(
-            isForm && "data-[swipe-axis=y]:[--drawer-content-max-height:96dvh]"
-          )}
+          className={cn(isForm && "max-h-[96dvh]")}
         >
-          <div className={cn(header, "pt-1.5 pb-1")}>
+          <DrawerHandle />
+          <div className={cn(header, "pt-4")}>
             <DrawerTitle className={heading}>{title}</DrawerTitle>
-            <DrawerClose render={close} />
+            <DrawerClose {...close} />
           </div>
-          <div
+          <DrawerBody
             className={cn(
               body,
-              "mb-[var(--drawer-keyboard-inset,0px)] flex-1 transition-[margin-bottom] duration-260 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+              "mb-[max(0px,var(--drawer-keyboard-inset,0px)-var(--drawer-gap))]"
             )}
+            data-sheet-body=""
             data-base-ui-swipe-ignore
           >
             {content}
-          </div>
+          </DrawerBody>
         </DrawerContent>
       </DrawerVirtualKeyboardProvider>
     </Drawer>

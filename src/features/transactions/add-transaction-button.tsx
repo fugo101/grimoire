@@ -12,7 +12,8 @@ import {
 
 /**
  * The one way to add a transaction, reachable from every dashboard screen: at
- * the end of the phone's bottom bar, in the header on a desktop.
+ * the end of the phone's bar, in the header on a desktop. Solid and not glass:
+ * it is the action, and stays the strongest sign on the screen.
  *
  * It is the only part of the shell that reads data, and it uses `useQuery`, not
  * `useSuspenseQuery`, so the shell needs no Suspense boundary: the layout's
@@ -42,12 +43,11 @@ export function AddTransactionButton() {
       title={t("add")}
       kind="form"
       trigger={
-        <Button
-          variant="default"
-          aria-label={t("add")}
-          className="max-desk:fixed max-desk:right-[calc(0.65rem+env(safe-area-inset-right))] max-desk:bottom-[calc(0.5rem+env(safe-area-inset-bottom))] max-desk:z-40 max-desk:size-12 max-desk:p-0"
-        >
-          <Plus aria-hidden className="size-6.5 desk:size-5" />
+        <Button variant="accent" size="dock" aria-label={t("add")}>
+          <Plus
+            aria-hidden
+            className="size-7 desk:size-5 @max-[18rem]/dock:size-6.5"
+          />
           <span className="max-desk:hidden">{t("add")}</span>
         </Button>
       }

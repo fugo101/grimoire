@@ -9,7 +9,7 @@ export function CopyButton({
   text,
   label,
   copiedLabel,
-  className,
+  ...props
 }: {
   text: () => string;
   /**
@@ -18,8 +18,10 @@ export function CopyButton({
    */
   label: string;
   copiedLabel: string;
-  className?: string;
-}) {
+} & Pick<
+  React.ComponentProps<typeof Button>,
+  "className" | "contentClassName"
+>) {
   const t = useTranslations("shareLinks.list");
   const showErrorToast = useErrorToast();
   const [copied, setCopied] = useState(false);
@@ -40,7 +42,7 @@ export function CopyButton({
       <Button
         aria-label={copied ? copiedLabel : label}
         onClick={handleCopy}
-        className={className}
+        {...props}
       >
         {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
         {copied ? t("copied") : t("copy")}

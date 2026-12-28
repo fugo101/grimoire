@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { ArrowDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { HeadlineAmount } from "@/components/amount";
 import { MonthComparison } from "@/components/month-comparison";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { useFormatters } from "@/hooks/use-formatters";
 import { addMonths, formatDay } from "@/lib/format";
@@ -122,7 +121,7 @@ export function PublicSummary({
           {heading}
         </h2>
         {count > 0 && (
-          <Link
+          <ButtonLink
             href={`#${PAYMENTS_ID}`}
             // The router keeps Back right but does nothing the second time, nor
             // does it bring the keyboard along.
@@ -131,11 +130,11 @@ export function PublicSummary({
               payments?.focus({ preventScroll: true });
               payments?.scrollIntoView();
             }}
-            className={cn(buttonVariants(), "ml-auto px-[0.45rem]")}
+            className="ml-auto"
           >
             {t("total.count", { count })}
             <ArrowDown aria-hidden />
-          </Link>
+          </ButtonLink>
         )}
       </div>
 
@@ -190,7 +189,7 @@ export function PublicSummary({
        * drops the keyboard's place on every step) and, being `busy`, keep
        * their look instead of flashing as unavailable.
        */}
-      <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+      <div className="mt-4 flex flex-wrap gap-apart print:hidden">
         {month && (
           <>
             <Button

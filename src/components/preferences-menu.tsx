@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ResponsiveModal } from "@/components/responsive-modal";
 import { ThemeButton } from "@/components/theme-button";
 import { Button } from "@/components/ui/button";
+import { CHOICE } from "@/features/dimensions/choice-sheet";
 
 /**
  * Theme and sign-out behind one quiet button: both are rare, and the shell's
@@ -46,10 +47,10 @@ export function PreferencesMenu({
           </Button>
         }
       >
-        <ThemeButton className="w-full justify-start" />
+        <ThemeButton {...CHOICE} />
         <hr className="my-3" />
         <Button
-          className="w-full justify-start"
+          {...CHOICE}
           onClick={() => {
             setOpen(false);
             setConfirming(true);
@@ -64,7 +65,7 @@ export function PreferencesMenu({
         title={t("signOutConfirm")}
         description={null}
         confirmLabel={t("signOut")}
-        variant="default"
+        variant="accent"
         onConfirm={onSignOut}
       />
     </>

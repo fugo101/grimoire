@@ -83,25 +83,23 @@ export function ShareLinkRecord({
           />
         </div>
       ) : (
-        <div className="flex flex-col gap-1.5">
-          <Button className={CHOICE} onClick={() => setIsEditing(true)}>
+        <div className="flex flex-col gap-apart">
+          <Button {...CHOICE} onClick={() => setIsEditing(true)}>
             {t("common.edit")}
           </Button>
           <ConfirmDialog
-            trigger={
-              <Button className={CHOICE}>{t("shareLinks.list.rotate")}</Button>
-            }
+            trigger={<Button {...CHOICE}>{t("shareLinks.list.rotate")}</Button>}
             title={t("shareLinks.list.rotate")}
             description={t("shareLinks.list.rotateConfirm")}
             confirmLabel={t("shareLinks.list.rotateAction")}
             // Serious, but not a deletion, so it is not dressed as one.
-            variant="default"
+            variant="accent"
             onConfirm={() => rotate.mutateAsync(link.id)}
           />
-          <hr className="my-1.5" />
+          <hr className="my-1" />
           <ConfirmDialog
             trigger={
-              <Button variant="danger" className={CHOICE}>
+              <Button removes {...CHOICE}>
                 {t("common.delete")}
               </Button>
             }

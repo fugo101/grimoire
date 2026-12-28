@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
+import { LiquiGlass } from "@liqui-design/glass";
 import { Amount } from "@/components/amount";
 import { Button } from "@/components/ui/button";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
@@ -23,6 +24,55 @@ function groupByDay(rows: TransactionTableRow[]) {
     else days.push({ day, rows: [row] });
   }
   return days;
+}
+
+/**
+ * A day's heading, which stays while its payments pass under it. It is glass
+ * only then: at rest, on paper and in the server's HTML it is plain, so
+ * however long the list, one heading at most has a filter.
+ */
+function DayHeading({ children }: { children: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+
+  useEffect(() => {
+    const day = ref.current?.parentElement;
+    if (!day) return;
+    // A line just above the window, which only the day now leaving it crosses.
+    // The browser reports the crossing, so scrolling runs no script, and a
+    // line at the top needs no new measuring when a phone's toolbar folds.
+    const observer = new IntersectionObserver(
+      (entries) => setStuck(entries.at(-1)?.isIntersecting ?? false),
+      { rootMargin: "1px 0px -100% 0px" }
+    );
+    observer.observe(day);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        "sticky top-0 z-10 -mx-inset px-inset print:static print:bg-card",
+        !stuck && "bg-card"
+      )}
+    >
+      {stuck && (
+        <LiquiGlass
+          aria-hidden
+          // A strip from edge to edge of its group: no corners, no flanks to
+          // light, and no shadow to fall outside it.
+          radius={0}
+          corner="round"
+          specular={0}
+          blur={1}
+          refraction={0}
+          className="absolute inset-0 [--lq-rim-hi:transparent] [--lq-rim-lo:transparent] print:hidden"
+        />
+      )}
+      <h3 className="relative border-b pt-2.5 pb-2">{children}</h3>
+    </div>
+  );
 }
 
 /**
@@ -80,9 +130,7 @@ export function PublicTransactionList({
     <>
       {groupByDay(transactions.slice(0, shownCount)).map(({ day, rows }) => (
         <div key={day}>
-          <h3 className="sticky top-0 z-10 border-b bg-card pt-3 pb-1.5 print:static">
-            {formatDay(day)}
-          </h3>
+          <DayHeading>{formatDay(day)}</DayHeading>
           <ul>
             {rows.map((tx) => {
               const stacked =

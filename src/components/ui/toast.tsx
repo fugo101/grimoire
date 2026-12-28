@@ -1,223 +1,202 @@
+// Adapted from liqui's Toast (MIT, © 2026 Fan Li, see THIRD_PARTY_NOTICES.md).
 "use client";
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { Toast as ToastPrimitive } from "@base-ui/react/toast";
+import { Toast as BaseToast } from "@base-ui/react/toast";
+import { LiquiGlass, type LiquiGlassProps } from "@liqui-design/glass";
 
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { XIcon, CheckIcon, CircleAlertIcon, RefreshCwIcon } from "lucide-react";
 
-const toast = ToastPrimitive.createToastManager();
+/**
+ * Notices in a column and never a stack: the glass of the front one would have
+ * nothing behind it but the card it covers. The gap between them is what makes
+ * the material work.
+ *
+ * The column hangs from the top, where liqui's rises from the bottom: that is
+ * where a phone has its navigation and an open sheet its buttons.
+ */
 
-function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
-  return <ToastPrimitive.Provider {...props} />;
-}
+/** Outside React, so that a mutation's callback can add to it. */
+export const toast = BaseToast.createToastManager();
 
-function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
-  return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />;
-}
+const TOAST_GLASS = {
+  elevated: true,
+  radius: 18,
+  blur: 1,
+  refraction: 130,
+  bezel: 26,
+} satisfies Partial<LiquiGlassProps>;
 
-function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
-  const t = useTranslations("common.toast");
-  return (
-    <ToastPrimitive.Viewport
-      data-slot="toast-viewport"
-      aria-label={t("region")}
-      className={cn(
-        // Above the dialog/drawer layer (z-50): the viewport portals earlier
-        // in the DOM than a popup, so at equal z-index a toast raised while a
-        // sheet is open sits underneath it, unseen and unclickable — and the
-        // "new version" toast is exactly the one meant for that moment.
-        // At the top, because the bottom of a phone holds the navigation and
-        // an open sheet's save button. On a wide screen, below the row that
-        // holds "Thêm giao dịch", which is often the next thing pressed.
-        "pointer-events-none fixed top-[calc(0.75rem+env(safe-area-inset-top))] right-3 z-[100] w-[min(25rem,100%-1.5rem)] outline-none desk:top-20",
-        className
-      )}
-      {...props}
-    />
-  );
-}
+/** Vertical gap between toasts. Referenced by the transform and the hover bridge. */
+const GAP = "0.75rem";
 
-function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
-  return (
-    <ToastPrimitive.Root
-      data-slot="toast"
-      swipeDirection={["up", "right"]}
-      className={cn(
-        "group/toast pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top rounded-lg border border-input bg-popover wrap-anywhere text-popover-foreground will-change-transform select-none data-[type=error]:text-destructive",
-        // The registry's stack, mirrored to hang from the top: later toasts
-        // peek out below the front one and spread downwards.
-        "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)+var(--toast-index)*var(--gap)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
-        "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+(var(--toast-index)*var(--peek))+(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms] motion-reduce:transition-none",
-        "after:absolute after:bottom-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
-        "data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
-        "data-limited:opacity-0 data-starting-style:[transform:translateY(-150%)]",
-        "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(-150%)]",
-        "data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
-        "data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
-  return (
-    <ToastPrimitive.Content
-      data-slot="toast-content"
-      className={cn(
-        "flex h-full items-center gap-3 overflow-hidden py-2.5 pr-2 pl-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
-  return (
-    <ToastPrimitive.Title
-      data-slot="toast-title"
-      className={cn(
-        "text-[0.9375rem] leading-[1.48] font-semibold tracking-normal reader:text-small",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function ToastDescription({
-  className,
-  ...props
-}: ToastPrimitive.Description.Props) {
-  return (
-    <ToastPrimitive.Description
-      data-slot="toast-description"
-      className={cn("text-[0.9375rem] reader:text-small", className)}
-      {...props}
-    />
-  );
-}
-
-function ToastAction({
-  className,
-  render = <Button variant="secondary" />,
-  ...props
-}: ToastPrimitive.Action.Props) {
-  return (
-    <ToastPrimitive.Action
-      data-slot="toast-action"
-      render={render}
-      className={cn("mt-1.5 self-start", className)}
-      {...props}
-    />
-  );
-}
-
-function ToastClose({
-  className,
+export function Toast({
+  toast,
+  glass,
   children,
-  render = <Button variant="ghost" size="icon" />,
+  className,
   ...props
-}: ToastPrimitive.Close.Props) {
+}: Omit<BaseToast.Root.Props, "className"> & {
+  className?: string;
+  glass?: Partial<LiquiGlassProps>;
+}) {
+  return (
+    <BaseToast.Root
+      data-slot="toast"
+      toast={toast}
+      swipeDirection={["up", "right"]}
+      {...props}
+      style={{ "--gap": GAP } as React.CSSProperties}
+      className={cn(
+        "pointer-events-auto absolute top-0 right-0 left-auto w-full origin-top wrap-anywhere select-none",
+        "z-[calc(1000-var(--toast-index))]",
+        // Every toast sits below the ones after it: their measured heights
+        // (`--toast-offset-y`) plus one gap each.
+        "[--offset-y:calc(var(--toast-offset-y)+var(--toast-index)*var(--gap)+var(--toast-swipe-movement-y))]",
+        "[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
+        "transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+        // Dragging has to track the pointer, not ease towards it.
+        "data-[swiping]:transition-none",
+        "data-[starting-style]:[transform:translateY(-150%)]",
+        "data-[limited]:opacity-0",
+        "data-[ending-style]:opacity-0",
+        "data-[ending-style]:[transform:translateY(-150%)]",
+        "data-[ending-style]:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
+        "data-[ending-style]:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
+        // Bridges the gap to the toast above, so moving the pointer down the
+        // column never leaves the viewport and restarts the dismiss timers.
+        "after:absolute after:bottom-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
+        "focus-visible:shadow-[0_0_0_3.5px_color-mix(in_srgb,var(--lq-accent)_70%,transparent)]",
+        className
+      )}
+      render={<LiquiGlass {...TOAST_GLASS} {...glass} />}
+    >
+      <BaseToast.Content className="flex items-start gap-3 px-4 py-3.5">
+        {children}
+      </BaseToast.Content>
+    </BaseToast.Root>
+  );
+}
+
+export function ToastTitle({ className, ...props }: BaseToast.Title.Props) {
+  return (
+    <BaseToast.Title
+      {...props}
+      className={cn(
+        "text-[0.8125rem] leading-normal font-bold tracking-[-0.005em] text-[var(--lq-text)]",
+        className
+      )}
+    />
+  );
+}
+
+export function ToastDescription({
+  className,
+  ...props
+}: BaseToast.Description.Props) {
+  return (
+    <BaseToast.Description
+      {...props}
+      className={cn(
+        "mt-1 text-[0.8125rem] leading-[1.5] text-[var(--lq-text-dim)]",
+        className
+      )}
+    />
+  );
+}
+
+/**
+ * Flat, like every control that lives on a glass surface: a lens here would
+ * bend the card it is lying on.
+ */
+export function ToastAction({ className, ...props }: BaseToast.Action.Props) {
+  return (
+    <BaseToast.Action
+      {...props}
+      className={cn(
+        "lq-squircle tap relative mt-2.5 inline-flex cursor-default touch-manipulation items-center justify-center px-2.5 py-1.5 [--lq-h:1.6875rem] [--lq-r:8px]",
+        "text-xs font-semibold text-[var(--lq-accent)] outline-none",
+        "transition-[background-color] duration-150",
+        "hover:bg-[color-mix(in_srgb,var(--lq-highlight)_45%,transparent)]",
+        "focus-visible:shadow-[0_0_0_3.5px_color-mix(in_srgb,var(--lq-accent)_70%,transparent)]",
+        className
+      )}
+    />
+  );
+}
+
+const XIcon = (
+  <svg viewBox="0 0 12 12" className="size-2.5" fill="none" aria-hidden>
+    <path
+      d="M2.5 2.5 9.5 9.5M9.5 2.5 2.5 9.5"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+export function ToastClose({ className, ...props }: BaseToast.Close.Props) {
   const t = useTranslations("common.toast");
   return (
-    <ToastPrimitive.Close
-      data-slot="toast-close"
-      aria-label={t("close")}
-      render={render}
-      className={cn("shrink-0 text-muted-foreground", className)}
+    <BaseToast.Close
       {...props}
+      className={cn(
+        "tap relative ml-auto inline-flex size-6 flex-none cursor-default touch-manipulation items-center justify-center rounded-full",
+        "text-[var(--lq-text-dim)] transition-[background-color,color] duration-150 outline-none",
+        "hover:bg-[color-mix(in_srgb,var(--lq-highlight)_45%,transparent)] hover:text-[var(--lq-text)]",
+        "focus-visible:shadow-[0_0_0_3.5px_color-mix(in_srgb,var(--lq-accent)_70%,transparent)]",
+        className
+      )}
     >
-      {children ?? <XIcon aria-hidden="true" />}
-    </ToastPrimitive.Close>
+      {XIcon}
+      <span className="sr-only">{t("close")}</span>
+    </BaseToast.Close>
   );
 }
 
-function ToastIcon({ type }: { type: string | undefined }) {
-  let icon: React.ReactNode = null;
-
-  if (type === "success") {
-    icon = <CheckIcon aria-hidden="true" />;
-  }
-
-  // The one notice of this kind is "a new version is out".
-  if (type === "info") {
-    icon = <RefreshCwIcon aria-hidden="true" />;
-  }
-
-  if (type === "error") {
-    icon = <CircleAlertIcon aria-hidden="true" />;
-  }
-
-  if (!icon) {
-    return null;
-  }
-
-  return (
-    <span
-      data-slot="toast-icon"
-      className="shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-5"
-    >
-      {icon}
-    </span>
-  );
-}
-
-function ToastList() {
-  const { toasts } = ToastPrimitive.useToastManager();
-
-  return toasts.map((toastItem) => (
-    <Toast key={toastItem.id} toast={toastItem}>
-      <ToastContent>
-        <ToastIcon type={toastItem.type} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <ToastTitle />
-          <ToastDescription />
-          <ToastAction />
-        </div>
-        <ToastClose />
-      </ToastContent>
+function ToastList({ glass }: { glass?: Partial<LiquiGlassProps> }) {
+  const { toasts } = BaseToast.useToastManager();
+  return toasts.map((item) => (
+    <Toast key={item.id} toast={item} glass={glass}>
+      <div className="min-w-0 flex-1">
+        <ToastTitle
+          className={cn(
+            item.type === "error" && "text-[var(--lq-danger-text)]"
+          )}
+        />
+        <ToastDescription />
+        {item.actionProps ? <ToastAction /> : null}
+      </div>
+      <ToastClose />
     </Toast>
   ));
 }
 
-function Toaster({
+/** Wraps the app, and shows what `toast` is given anywhere in it. */
+export function Toaster({
+  glass,
   children,
-  toastManager = toast,
-  ...props
-}: ToastPrimitive.Provider.Props) {
+}: {
+  glass?: Partial<LiquiGlassProps>;
+  children: React.ReactNode;
+}) {
+  const t = useTranslations("common.toast");
   return (
-    <ToastProvider toastManager={toastManager} {...props}>
+    <BaseToast.Provider toastManager={toast}>
       {children}
-      <ToastPortal>
-        <ToastViewport>
-          <ToastList />
-        </ToastViewport>
-      </ToastPortal>
-    </ToastProvider>
+      <BaseToast.Portal>
+        <BaseToast.Viewport
+          data-slot="toast-viewport"
+          aria-label={t("region")}
+          // On a wide screen, below the row that holds "Thêm giao dịch", which
+          // is often the next thing pressed.
+          className="pointer-events-none fixed top-[calc(0.75rem+env(safe-area-inset-top))] right-[max(var(--gutter),env(safe-area-inset-right))] z-300 w-[min(22.5rem,100%-2*var(--gutter))] outline-none desk:top-20"
+        >
+          <ToastList glass={glass} />
+        </BaseToast.Viewport>
+      </BaseToast.Portal>
+    </BaseToast.Provider>
   );
 }
-
-const createToastManager = ToastPrimitive.createToastManager;
-const useToastManager = ToastPrimitive.useToastManager;
-
-export {
-  Toaster,
-  Toast,
-  ToastAction,
-  ToastClose,
-  ToastContent,
-  ToastDescription,
-  ToastPortal,
-  ToastProvider,
-  ToastTitle,
-  ToastViewport,
-  createToastManager,
-  toast,
-  useToastManager,
-};

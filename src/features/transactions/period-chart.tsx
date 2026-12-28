@@ -100,14 +100,10 @@ export function PeriodChart({
       aria-labelledby="period-chart-title"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2
-          id="period-chart-title"
-          className="text-base desk:text-lg reader:text-lg"
-        >
+        <h2 id="period-chart-title" className="text-base desk:text-lg">
           {title}
         </h2>
         <NativeSelect
-          variant="button"
           aria-label={t("unit")}
           value={unit}
           onChange={(event) => setUnit(event.target.value as Granularity)}
@@ -121,19 +117,19 @@ export function PeriodChart({
       </div>
 
       {count <= LINES ? (
-        <ul className="mt-2.5 grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-2.5 gap-y-2 text-small @max-[17rem]:gap-y-3.5 reader:mt-4 reader:gap-y-3 reader:@max-[24rem]:gap-y-4">
+        <ul className="mt-2.5 grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-2.5 gap-y-2 text-small @max-[17rem]:gap-y-3.5">
           {periods.map((period, i) => (
             <li
               key={period.key}
               className={cn(
-                "col-span-3 grid grid-cols-subgrid items-center gap-y-1 @max-[17rem]:flex @max-[17rem]:flex-wrap reader:@max-[24rem]:flex reader:@max-[24rem]:flex-wrap",
+                "col-span-3 grid grid-cols-subgrid items-center gap-y-1 @max-[17rem]:flex @max-[17rem]:flex-wrap",
                 i === peakIndex && peak.total > 0 && "font-[650]"
               )}
             >
               <span>{name(period)}</span>
               <Meter
                 ratio={ratio(period)}
-                className="@max-[17rem]:order-1 @max-[17rem]:w-full reader:@max-[24rem]:order-1 reader:@max-[24rem]:w-full"
+                className="@max-[17rem]:order-1 @max-[17rem]:w-full"
               />
               <Amount value={period.total} className="ml-auto" />
             </li>

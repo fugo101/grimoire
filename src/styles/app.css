@@ -1,14 +1,17 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* liqui's own fourteen tokens; what is ours follows them below. */
+@import "@liqui-design/glass/tokens.css";
 
-@custom-variant dark (&:is(.dark *));
-
-/*
- * Anything on a page that holds a Public Report, its sheets and notices
- * included: those are portalled to <body>, out of reach of a wrapper's class.
- */
-@custom-variant reader (:root:has([data-reader]) &);
+/* Paper is always light: see `.dark` below. */
+@custom-variant dark {
+  @media not print {
+    &:is(.dark *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -19,11 +22,9 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-destructive-foreground: var(--destructive-foreground);
-  --color-field: var(--field);
   --color-chosen: var(--chosen);
   --color-bar: var(--bar);
   --color-rail: var(--rail);
-  --color-veil: var(--veil);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -40,17 +41,20 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  /* One radius for groups, fields and buttons. */
+  /* The page's own small things; groups are rounder. */
   --radius-sm: calc(var(--radius) * 0.5);
   --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
   --radius-xl: var(--radius);
-  /* The sizes that differ between the app and the Public Report. */
+  --radius-card: 1.375rem;
   --text-small: var(--small);
+  --text-typed: var(--typed);
   --spacing-hit: var(--hit);
   --spacing-gap: var(--gap);
   --spacing-inset: var(--inset);
+  --spacing-sheet: var(--sheet);
   --spacing-gutter: var(--gutter);
+  --spacing-apart: var(--apart);
 }
 
 /*
@@ -94,18 +98,16 @@
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  /* Inside a field, or an option not chosen yet. */
-  --field: #fafaf9;
   /* --primary aliases the brand so every registry component that reaches for
      bg-primary picks it up without being touched. */
   --brand: #064673;
   --brand-foreground: #ffffff;
   --primary: var(--brand);
   --primary-foreground: var(--brand-foreground);
-  /* A button at rest. */
+  /* Under a pointed-out line, or a word about what just happened. */
   --secondary: #e9f2fa;
   --secondary-foreground: var(--brand);
-  --muted: var(--field);
+  --muted: #fafaf9;
   --muted-foreground: #474d4c;
   /* The wash under a hovered or pointed-out thing. */
   --accent: var(--secondary);
@@ -120,52 +122,110 @@
   /* A quantity, and the full length it is measured against. */
   --bar: #576563;
   --rail: #e4e7e5;
-  /* Behind a dialog or a sheet. */
-  --veil: #141b207d;
   /* A Purpose's lightness, by tier, and the chroma they all share. */
   --tone-0: 0.46;
   --tone-1: 0.525;
   --tone-2: 0.59;
   --tone-chroma: 0.11;
-  --radius: 0.75rem;
+  --radius: 0.875rem;
 
-  /* The least a control may measure, and the size of the text on it. */
-  --hit: 2.75rem;
+  /*
+   * liqui's tokens in our colours. Made of a var(), they follow .dark by
+   * themselves, since it is set on this same element. The rest of the fourteen
+   * keep the library's own values.
+   */
+  --lq-text: var(--foreground);
+  --lq-accent: var(--brand);
+  --lq-danger: var(--destructive);
+  /* .48 and .14 by default. Even at .58 and .36 a red error came to 3.5:1 and a
+     sheet's title to 4.4:1 over a solid button of the page behind. */
+  --lq-tint: rgba(255, 255, 255, 0.64);
+  --lq-tint-deep: rgba(255, 255, 255, 0.44);
+  /* These two are darker than on a plain group, for a sheet over a dimmed page,
+     which is what lets the tint stay that thin. */
+  --lq-text-dim: #303534;
+  --lq-danger-text: #5a0f1f;
+  /* A field's edge is what shows where it is, so it has to be 3:1. */
+  --lq-control-rim: var(--input);
+  /* Not one of the fourteen: liqui's grey of a switch that is off is 1.6:1. */
+  --lq-switch-off: #777e7d;
+  /* In a field, which is lighter than the sheet around it: as far from an entry
+     as 4.5:1 lets it be. */
+  --placeholder: #535a59;
+  /* The highlight in the phone's bar, for liqui's `--lq-highlight` and rim. */
+  --pill: color-mix(in srgb, var(--brand) 20%, rgba(255, 255, 255, 0.5));
+  --pill-rim: var(--brand);
+
+  /* liqui's padding of a dialog and of a sheet, which a 320px phone and very
+     large text cannot spare. */
+  --sheet: min(1.5rem, 6.25vw);
+  --sheet-foot: 1.125rem;
+  /* What the home indicator still asks of a sheet's foot. */
+  --sheet-safe: env(safe-area-inset-bottom);
+  /* How much of the page the strip around the phone's bar hides. */
+  --melt: 30%;
+
+  /*
+   * Everything is in rem, and nothing here sets a font size on <html>: whoever
+   * has large text on in their phone gets it all larger (`lib/text-size.ts`).
+   */
   --small: 0.875rem;
+  /* The least a line of a list that opens something measures. liqui's controls
+     have its own measures. */
+  --hit: 2.75rem;
+  /* The text in a field, and how far a select reaches past what it looks like
+     (see `tap`). */
+  --typed: 0.8125rem;
+  --reach: 0px;
+  /* Between two controls that each `tap` 44px, however small the text is. */
+  --apart: max(0.5rem, 44px - 2.25rem);
   /* Between groups, inside them, and beside the page. */
   --gap: 1rem;
   --inset: min(3.9vw, 1.375rem);
   --gutter: min(3vw, 1.5rem);
 }
 
-/* One step up for whoever was sent the link: they did not choose this app. */
-:root:has([data-reader]) {
-  --hit: 3rem;
-  --small: 1.0625rem;
-  --gap: 1.25rem;
+@media (pointer: coarse) {
+  :root {
+    /* Under 16px iOS zooms the page when the field takes the focus. */
+    --typed: max(1rem, 16px);
+    --reach: max(0px, (44px - 2.25rem) / 2);
+  }
 }
 
-.dark {
-  color-scheme: dark;
-  --background: #141617;
-  --foreground: #f8f9f8;
-  --card: #222627;
-  --field: #303537;
-  --brand: #bfe2ff;
-  --brand-foreground: #092639;
-  --secondary: #273947;
-  --muted-foreground: #ced3d1;
-  --chosen: #254357;
-  --destructive: #ffb9bc;
-  --destructive-foreground: #092639;
-  --border: #464d4d;
-  --input: #939f9f;
-  --bar: #bac8c5;
-  --rail: #434c4c;
-  --veil: #070a0bb3;
-  --tone-0: 0.75;
-  --tone-1: 0.81;
-  --tone-2: 0.87;
+/* Not on paper, which is light whatever the screen is. */
+@media not print {
+  .dark {
+    color-scheme: dark;
+    --background: #141617;
+    --foreground: #f8f9f8;
+    --card: #222627;
+    --muted: #303537;
+    --brand: #bfe2ff;
+    --brand-foreground: #092639;
+    --secondary: #273947;
+    --muted-foreground: #ced3d1;
+    --chosen: #254357;
+    --destructive: #ffb9bc;
+    --destructive-foreground: #092639;
+    --border: #464d4d;
+    --input: #939f9f;
+    --bar: #bac8c5;
+    --rail: #434c4c;
+    --lq-tint: rgba(30, 32, 46, 0.62);
+    --lq-tint-deep: rgba(18, 20, 32, 0.4);
+    --lq-text-dim: #ced3d1;
+    --lq-danger-text: var(--destructive);
+    --lq-switch-off: #7c8787;
+    --placeholder: #b3bbb9;
+    --pill: rgba(255, 255, 255, 0.18);
+    --pill-rim: rgba(255, 255, 255, 0.12);
+    /* Light bars of a chart pass under the lit pill and its pale words. */
+    --melt: 66%;
+    --tone-0: 0.75;
+    --tone-1: 0.81;
+    --tone-2: 0.87;
+  }
 }
 
 /*
@@ -182,17 +242,23 @@
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring;
+  :not(.liqui-glass, [class*="liqui-glass__"]) {
+    @apply border-border;
   }
-  /* Clear of the edge, so a field in error keeps showing its red one. */
+  /* liqui's figures on its parts; an `Amount` on a sheet keeps ours. */
+  .liqui-glass {
+    @apply leading-normal normal-nums;
+  }
+  /* For the page's own controls: liqui's bring their ring as a shadow. */
   :focus-visible {
     outline: 3px solid var(--ring);
     outline-offset: 2px;
   }
-  /* What is chosen has an outline of its own there, drawn inside. */
+  /* Where no shadow is drawn, and what is chosen has an outline inside. */
   @media (forced-colors: active) {
-    :focus-visible {
+    :focus-visible:not([data-control], [role="dialog"], [role="alertdialog"]),
+    .liqui-glass:has([data-control]:focus-visible) {
+      outline: 3px solid Highlight !important;
       outline-offset: 2px !important;
     }
   }
@@ -201,18 +267,16 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-background text-base leading-[1.48] text-foreground tabular-nums reader:text-[1.125rem];
+    @apply bg-background text-base leading-[1.48] text-foreground tabular-nums;
   }
-  h1,
-  h2,
-  h3 {
+  :is(h1, h2, h3):not(.liqui-glass *) {
     @apply leading-[1.36] font-[675] tracking-[-0.025em] text-pretty;
   }
   h1 {
     @apply text-2xl;
   }
   h2 {
-    @apply text-[1.1875rem] reader:text-[1.375rem];
+    @apply text-[1.1875rem];
   }
   h3 {
     @apply text-[1.0625rem];
@@ -234,44 +298,224 @@
  * dividers, labels and amounts all line up on.
  */
 @utility panel {
-  @apply rounded-lg bg-card p-inset forced-colors:border;
+  @apply rounded-card bg-card p-inset forced-colors:border;
 }
 
 /*
- * Paper is light whatever the screen is, the page's grey is not wasted ink, and
- * the bars must reach it.
+ * A finger gets 44px of whatever looks smaller, without the look changing. For
+ * something positioned, and at least `--apart` from the next one, of which each
+ * takes half. In px, since a finger does not grow with text.
+ */
+@utility tap {
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset: min(0px, (100% - 44px) / 2);
+    }
+  }
+}
+
+/* The page's own muted and red words, once they stand on glass. */
+.liqui-glass {
+  --muted-foreground: var(--lq-text-dim);
+  --destructive: var(--lq-danger-text);
+}
+
+/*
+ * The strip around the bar, where the page melts into the foot of the screen
+ * instead of showing half a line of figures between two pieces of glass.
+ */
+@utility melt {
+  background: color-mix(in srgb, var(--background) var(--melt), transparent);
+  backdrop-filter: blur(0.625rem);
+  mask-image: linear-gradient(transparent, #000 1.375rem);
+}
+
+/*
+ * Whoever asks for less transparency or more contrast, and a browser that
+ * cannot blur, gets the same shapes in solid colour with a plain outline. What
+ * is pressed or chosen keeps its accent. The kernel writes its filters and the
+ * tint's opacity inline, hence the `!important`s.
+ */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .liqui-glass > .liqui-glass__tint {
+    outline: 1px solid var(--foreground);
+    outline-offset: -1px;
+    opacity: 1 !important;
+  }
+  .liqui-glass:not([aria-pressed="true"], [data-chosen]) > .liqui-glass__tint {
+    background: var(--popover);
+  }
+  .liqui-glass > :not(.liqui-glass__content, .liqui-glass__tint) {
+    display: none !important;
+  }
+  /* The bar's pill is as white as its solid surface. */
+  [data-tabbar-press][aria-current="page"] {
+    outline: 2px solid var(--lq-accent);
+    outline-offset: -2px;
+  }
+  .melt {
+    background: var(--background);
+    backdrop-filter: none;
+  }
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .liqui-glass:not([aria-pressed="true"], [data-chosen]) > .liqui-glass__tint {
+    background: var(--popover);
+    opacity: 1 !important;
+  }
+  .melt {
+    background: var(--background);
+  }
+}
+@media (forced-colors: active) {
+  .liqui-glass > :not(.liqui-glass__content, .liqui-glass__tint) {
+    display: none !important;
+  }
+  .liqui-glass > .liqui-glass__tint {
+    background: Canvas;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+    opacity: 1 !important;
+  }
+  .liqui-glass:is([aria-pressed="true"], [data-chosen]) > .liqui-glass__tint {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  /* liqui's flat controls, which are fills and shadows only. */
+  button[data-slot="button"],
+  a[data-slot="button"]:not(:has(.liqui-glass)),
+  [role="switch"],
+  [role="radio"],
+  [role="checkbox"] {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+  [data-tabbar-press][aria-current="page"],
+  .liqui-glass + [aria-current="page"],
+  [role="switch"][aria-checked="true"],
+  [role="radio"][aria-checked="true"],
+  [role="checkbox"][aria-checked="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  /* Its thumb is all that shows its state, and its layers hide an outline. */
+  [role="switch"] {
+    forced-color-adjust: none;
+    outline-offset: 1px !important;
+  }
+  .melt {
+    background: Canvas;
+    backdrop-filter: none;
+  }
+}
+
+/* Sheets, presses and highlights change at once. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+  }
+  [data-slot="button"],
+  [data-tabbar-press] > span {
+    scale: none !important;
+  }
+}
+
+/*
+ * The page's grey is not wasted ink, and the bars must reach the paper. A dark
+ * screen prints as a light one: `.dark` above is not for print, and these are
+ * liqui's light values of what its own .dark still sets there.
  */
 @media print {
-  :root,
-  .dark {
-    color-scheme: light;
+  :root {
     --background: #ffffff;
-    --foreground: #202423;
-    --card: #ffffff;
-    --field: #fafaf9;
-    --brand: #064673;
-    --brand-foreground: #ffffff;
-    --secondary: #e9f2fa;
-    --muted-foreground: #474d4c;
-    --chosen: #d5e9fb;
-    --destructive: #922439;
-    --destructive-foreground: #ffffff;
-    --border: #dedfdb;
-    --input: #777e7d;
-    --bar: #576563;
-    --rail: #e4e7e5;
-    --tone-0: 0.46;
-    --tone-1: 0.525;
-    --tone-2: 0.59;
+    --lq-shadow: none;
+    --lq-highlight: rgba(255, 255, 255, 0.5);
+    --lq-control: rgba(255, 255, 255, 0.72);
+    --lq-rim-hi: rgba(255, 255, 255, 0.85);
+    --lq-rim-lo: rgba(255, 255, 255, 0.28);
+  }
+  :root .liqui-glass.liqui-glass--clear {
+    --lq-clear-wash: rgba(255, 255, 255, 0.55);
+    --lq-clear-wash-deep: rgba(255, 255, 255, 0.42);
   }
   * {
     print-color-adjust: exact;
   }
+  .liqui-glass > :not(.liqui-glass__content, .liqui-glass__tint) {
+    display: none !important;
+  }
 }
 
-/* What is focused or scrolled to stops short of the phone's bottom bar. */
+/* ------------------------------ The phone's bar ------------------------------
+ *
+ * A pill with the three screens and a round "+", as tall as each other. They
+ * float 1.25rem up whatever the phone: with a home indicator that leaves 7px
+ * above it, and adding the whole safe area instead would hang them in the
+ * middle of nowhere. Only the attached strip, which reaches the edge, adds it.
+ */
+:root {
+  /* The bar, the room under it, the melt above it and a little air. */
+  /* Under 18rem of width the bar is a lower strip at the very edge. */
+  --dock-room: calc(
+    clamp(4.25rem, 4.25rem + (100vw - 18rem) * 99, 6.75rem) +
+      clamp(0px, (18rem - 100vw) * 99, env(safe-area-inset-bottom))
+  );
+}
+
 @media (width < 62rem) {
+  /* What is focused or scrolled to stops short of it. */
   html:has([data-app-shell]) {
-    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--dock-room);
+  }
+  .dock {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    container: dock / inline-size;
+    pointer-events: none;
+  }
+  .dock-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-bottom: 1.25rem;
+    padding-left: max(var(--gutter), env(safe-area-inset-left));
+    padding-right: max(var(--gutter), env(safe-area-inset-right));
+  }
+  .dock-row > :not(.melt) {
+    pointer-events: auto;
+  }
+  /* "+" would shine through the foot of a sheet as a blue patch. Once the sheet
+     is over it, and back at once: it is where the focus returns to. */
+  :root:has(
+      :is([data-slot="drawer-popup"], [data-slot="dialog-content"])[data-open]
+    )
+    .dock {
+    visibility: hidden;
+    transition: visibility 0s 200ms;
+  }
+  @container dock (width < 18rem) {
+    .dock-row {
+      gap: 0.125rem;
+      padding-block: 0.25rem calc(0.25rem + env(safe-area-inset-bottom));
+      padding-left: max(0.125rem, env(safe-area-inset-left));
+      padding-right: max(0.1875rem, env(safe-area-inset-right));
+      border-top: 1px solid var(--border);
+      background: var(--card);
+      pointer-events: auto;
+    }
+  }
+}
+@media (width >= 62rem) {
+  .dock,
+  .dock-row {
+    display: contents;
   }
 }

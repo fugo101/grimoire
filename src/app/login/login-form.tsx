@@ -95,17 +95,14 @@ export function LoginForm() {
 
         <form.Subscribe selector={(s) => s.isSubmitting}>
           {(isSubmitting) => (
-            <SubmitButton
-              className="mt-6 w-full text-base"
-              isLoading={isSubmitting}
-            >
+            <SubmitButton className="mt-6 w-full" isLoading={isSubmitting}>
               {t("submit")}
             </SubmitButton>
           )}
         </form.Subscribe>
       </form>
       {/* The dashboard's own theme choice is out of reach while signed out. */}
-      <ThemeButton className="justify-self-center bg-card" />
+      <ThemeButton className="justify-self-center" />
     </main>
   );
 }

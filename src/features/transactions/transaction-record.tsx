@@ -128,17 +128,17 @@ export function TransactionRecord({
             )}
             {field(t("dimensions.fundingSource.plural"), row.fundingSourceName)}
           </dl>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-apart">
             <Button
-              variant="default"
-              className="flex-[1_1_8rem]"
+              variant="accent"
+              className="flex-[1_1_7rem]"
               onClick={() => setIsEditing(true)}
             >
               {t("common.edit")}
             </Button>
             <ConfirmDialog
               trigger={
-                <Button variant="danger" className="flex-[1_1_8rem]">
+                <Button removes className="flex-[1_1_7rem]">
                   {t("common.delete")}
                 </Button>
               }
