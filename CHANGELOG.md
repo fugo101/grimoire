@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.0](https://github.com/fugo101/grimoire/compare/v2.10.0...v2.11.0) (2026-12-28)
+
+
+### Features
+
+* dress every control and layer in liqui's liquid glass ([#221](https://github.com/fugo101/grimoire/issues/221)) ([5e6b733](https://github.com/fugo101/grimoire/commit/5e6b73382718f9e05b6cfeacafbcd2ddbb5cdb65))
+
 ## [2.10.0](https://github.com/fugo101/grimoire/compare/v2.9.0...v2.10.0) (2026-12-27)
 
 
