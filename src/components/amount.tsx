@@ -20,7 +20,7 @@ export function Amount({
   return (
     <span
       className={cn(
-        "text-[min(1em,10.4cqi)] tracking-[-0.015em] whitespace-nowrap",
+        "text-[min(1em,10.4cqi)] tracking-[-0.015em] whitespace-nowrap tabular-nums",
         className
       )}
     >

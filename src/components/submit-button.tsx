@@ -16,11 +16,14 @@ export function SubmitButton({
   isLoading,
   loadingText,
   disabled,
-  variant = "default",
+  variant = "accent",
   ...props
 }: React.ComponentProps<typeof Button> & {
   isLoading: boolean;
-  /** Said instead of the label while it is busy. */
+  /**
+   * For a button with no room for a spinner beside its words: the spinner stands
+   * in their place, which they keep, and this is read out.
+   */
   loadingText?: string;
   /** Required: a default label would be text outside the catalog. */
   children: React.ReactNode;
@@ -35,8 +38,17 @@ export function SubmitButton({
       aria-busy={isLoading || undefined}
       {...props}
     >
-      {isLoading && <Spinner />}
-      {(isLoading && loadingText) || children}
+      {isLoading && loadingText ? (
+        <>
+          <Spinner className="absolute size-4" aria-label={loadingText} />
+          <span className="invisible">{children}</span>
+        </>
+      ) : (
+        <>
+          {isLoading && <Spinner className="size-4" />}
+          {children}
+        </>
+      )}
     </Button>
   );
 }

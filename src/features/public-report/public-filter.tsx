@@ -6,7 +6,6 @@ import { ChoiceSheet } from "@/features/dimensions/choice-sheet";
 import type { DimensionCopy } from "@/features/dimensions/dimension-copy";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import type { DimensionOption } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 /**
  * One question about the report, asked in the words of the dashboard, with its
@@ -50,10 +49,9 @@ export function PublicFilter({
           <Button
             id={`${id}-answer`}
             aria-labelledby={`${id}-question ${id}-answer`}
-            className={cn(
-              "ml-auto text-left",
-              value && "border-current bg-chosen font-[675]"
-            )}
+            chosen={Boolean(value)}
+            className="ml-auto"
+            contentClassName="text-left"
           >
             <span className="min-w-0">
               {marked && selected && <PurposeMark id={selected.id} />}

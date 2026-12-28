@@ -1,185 +1,95 @@
-import * as React from "react";
-import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
+// Adapted from liqui's AlertDialog (MIT, © 2026 Fan Li, see THIRD_PARTY_NOTICES.md).
+"use client";
 
+import type { ReactNode } from "react";
+import { AlertDialog as BaseAlertDialog } from "@base-ui/react/alert-dialog";
+import { LiquiGlass, type LiquiGlassProps } from "@liqui-design/glass";
+
+import { OnGlass } from "@/components/ui/button";
+import { SHEET_TITLE } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
-}
+export const AlertDialog = BaseAlertDialog.Root;
+export const AlertDialogTrigger = BaseAlertDialog.Trigger;
+export const AlertDialogClose = BaseAlertDialog.Close;
 
-function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
-  return (
-    <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />
-  );
-}
+// macOS draws alerts noticeably rounder than its windows and sheets.
+const POPUP_GLASS = {
+  elevated: true,
+  radius: 26,
+  blur: 1,
+  refraction: 130,
+  bezel: 30,
+} satisfies Partial<LiquiGlassProps>;
 
-function AlertDialogPortal({ ...props }: AlertDialogPrimitive.Portal.Props) {
-  return (
-    <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
-  );
-}
-
-function AlertDialogOverlay({
+/**
+ * A step above a sheet and with a scrim of its own even inside one, which Base
+ * UI leaves out: without it a question over a sheet reads as part of the sheet.
+ */
+export function AlertDialogContent({
+  children,
+  glass,
   className,
-  ...props
-}: AlertDialogPrimitive.Backdrop.Props) {
-  return (
-    <AlertDialogPrimitive.Backdrop
-      data-slot="alert-dialog-overlay"
-      // Base UI leaves out a nested dialog's own veil, and without one a
-      // question over a sheet reads as part of the sheet.
-      forceRender
-      className={cn(
-        "fixed inset-0 isolate z-50 bg-veil duration-180 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function AlertDialogContent({
-  className,
-  size = "default",
-  ...props
-}: AlertDialogPrimitive.Popup.Props & {
-  size?: "default" | "sm";
+  ...popupProps
+}: Omit<BaseAlertDialog.Popup.Props, "className"> & {
+  className?: string;
+  glass?: Partial<LiquiGlassProps>;
 }) {
   return (
-    <AlertDialogPortal>
-      <AlertDialogOverlay />
-      <AlertDialogPrimitive.Popup
+    <BaseAlertDialog.Portal>
+      <BaseAlertDialog.Backdrop
+        data-slot="alert-dialog-overlay"
+        forceRender
+        className="fixed inset-0 z-210 bg-[var(--lq-scrim)] backdrop-blur-[2px] transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
+      />
+      <BaseAlertDialog.Popup
         data-slot="alert-dialog-content"
-        data-size={size}
+        {...popupProps}
         className={cn(
-          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full max-w-[min(32rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg bg-popover p-inset wrap-anywhere text-popover-foreground duration-180 outline-none data-[size=sm]:max-w-xs motion-reduce:animate-none forced-colors:border data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+          "fixed top-1/2 left-1/2 z-211 w-95 max-w-[calc(100vw-2rem)] -translate-1/2 wrap-anywhere outline-none",
+          "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,1.05,0.3,1)]",
+          "data-[ending-style]:scale-90 data-[ending-style]:opacity-0 data-[starting-style]:scale-90 data-[starting-style]:opacity-0",
           className
         )}
-        {...props}
-      />
-    </AlertDialogPortal>
+        render={<LiquiGlass {...POPUP_GLASS} {...glass} />}
+      >
+        {/* Very large text can make a question taller than a phone. */}
+        <div className="max-h-[calc(100dvh-1rem)] overflow-y-auto px-sheet pt-[1.375rem] pb-4.5">
+          <OnGlass value={true}>{children}</OnGlass>
+        </div>
+      </BaseAlertDialog.Popup>
+    </BaseAlertDialog.Portal>
   );
 }
 
-function AlertDialogHeader({
+export function AlertDialogTitle({
   className,
   ...props
-}: React.ComponentProps<"div">) {
+}: BaseAlertDialog.Title.Props) {
   return (
-    <div
-      data-slot="alert-dialog-header"
+    <BaseAlertDialog.Title {...props} className={cn(SHEET_TITLE, className)} />
+  );
+}
+
+export function AlertDialogDescription({
+  className,
+  ...props
+}: BaseAlertDialog.Description.Props) {
+  return (
+    <BaseAlertDialog.Description
+      {...props}
       className={cn(
-        "grid grid-rows-[auto_1fr] gap-1.5 has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-4 sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]",
+        "mt-2 text-[0.8125rem] leading-[1.55] text-[var(--lq-text-dim)]",
         className
       )}
-      {...props}
     />
   );
 }
 
-function AlertDialogFooter({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+export function AlertDialogActions({ children }: { children: ReactNode }) {
   return (
-    <div
-      data-slot="alert-dialog-footer"
-      className={cn("flex flex-wrap gap-2 *:flex-[1_0_8rem]", className)}
-      {...props}
-    />
+    <div className="mt-5 flex flex-wrap justify-end gap-[max(0.625rem,var(--apart))]">
+      {children}
+    </div>
   );
 }
-
-function AlertDialogMedia({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="alert-dialog-media"
-      className={cn(
-        "mb-2 inline-flex size-10 items-center justify-center rounded-md bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-6",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function AlertDialogTitle({
-  className,
-  ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
-  return (
-    <AlertDialogPrimitive.Title
-      data-slot="alert-dialog-title"
-      className={cn(
-        "sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function AlertDialogDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
-  return (
-    <AlertDialogPrimitive.Description
-      data-slot="alert-dialog-description"
-      className={cn(
-        "text-pretty text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function AlertDialogAction({
-  className,
-  ...props
-}: React.ComponentProps<typeof Button>) {
-  return (
-    <Button
-      data-slot="alert-dialog-action"
-      className={cn(className)}
-      {...props}
-    />
-  );
-}
-
-function AlertDialogCancel({
-  className,
-  variant = "secondary",
-  size = "default",
-  ...props
-}: AlertDialogPrimitive.Close.Props &
-  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
-  return (
-    <AlertDialogPrimitive.Close
-      data-slot="alert-dialog-cancel"
-      className={cn(className)}
-      render={<Button variant={variant} size={size} />}
-      {...props}
-    />
-  );
-}
-
-export {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogOverlay,
-  AlertDialogPortal,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-};

@@ -46,7 +46,7 @@ function GlobalErrorMessage({ reset }: { reset: () => void }) {
   const t = useTranslations("app.error");
   return (
     <CenteredMessage title={t("title")} text={t("description")}>
-      <Button variant="default" onClick={reset}>
+      <Button variant="accent" onClick={reset}>
         {t("retry")}
       </Button>
       <HomeLink />

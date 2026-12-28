@@ -16,7 +16,7 @@ PR #21 turned off vaul's input repositioning, which let the browser pan the fixe
 
 ## Decision
 
-Use shadcn's base-nova Drawer, now built on Base UI, and remove vaul. Wrap the mobile sheet in `Drawer.VirtualKeyboardProvider` so Base UI can scroll focused fields into view. Animate the clearance below the form's scroll body using the reported keyboard inset. Exclude the scroll body from swipe dismissal so scrolling and tapping chips leave the sheet open.
+Use shadcn's base-nova Drawer, now built on Base UI, and remove vaul. Wrap the mobile sheet in `Drawer.VirtualKeyboardProvider` so Base UI can scroll focused fields into view. Clear the space below the form's scroll body by the reported keyboard inset. Exclude the scroll body from swipe dismissal so scrolling and tapping chips leave the sheet open.
 
 ## Considered options
 
@@ -25,6 +25,7 @@ Use shadcn's base-nova Drawer, now built on Base UI, and remove vaul. Wrap the m
 
 ## Consequences
 
+- The clearance was animated at first. Since the sheet became glass (2026-12-28) it is made in one step: the material draws itself anew for every height, which made frames of up to 175ms on a slowed-down CPU.
 - The project has one fewer library exception.
 - Swipe dismissal starts from the handle or the header.
 - Confirm keyboard transitions, focus, and chip taps on a real iPhone in Safari and in the installed app.

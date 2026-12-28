@@ -41,6 +41,8 @@ const projects = [
       name: "components",
       environment: "node" as const,
       include: ["src/**/*.test.tsx"],
+      // It imports its own stylesheet, which node alone cannot load.
+      server: { deps: { inline: ["@liqui-design/glass"] } },
     },
   },
 ];

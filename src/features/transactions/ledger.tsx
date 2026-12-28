@@ -105,21 +105,18 @@ export function Ledger({
     const Icon = !sorted ? ArrowUpDown : sorted === "asc" ? ArrowUp : ArrowDown;
     return (
       <Button
-        variant="ghost"
+        size="sm"
         aria-pressed={Boolean(sorted)}
         aria-label={
           sorted
             ? t("transactions.sorted", { column: label, direction: sorted })
             : label
         }
-        // Pulled out into the panel's inset, so the words line up with the rows'
-        // while the current heading's fill keeps its room around them. In px:
-        // the inset does not grow with the text, so neither may the pull.
-        className={cn("gap-1 px-2.5", className)}
+        className={className}
         onClick={column?.getToggleSortingHandler()}
       >
         {label}
-        <Icon aria-hidden className="size-4" />
+        <Icon aria-hidden className="size-3.5" />
       </Button>
     );
   };
@@ -141,32 +138,28 @@ export function Ledger({
           >
             <div
               className={cn(
-                "flex flex-wrap items-center justify-between gap-x-3 py-1",
+                "flex flex-wrap items-center justify-between gap-2 py-[max(0.5rem,22px-0.875rem)]",
                 LEDGER_GRID
               )}
             >
-              {heading(
-                "date",
-                t("transactions.columns.date"),
-                "-ml-[10px] w-fit"
-              )}
+              {heading("date", t("transactions.columns.date"), "w-fit")}
               <span className="text-small font-semibold @max-[43rem]:hidden">
                 {t("transactions.columns.note")}
               </span>
               {heading(
                 "purpose",
                 t("dimensions.purpose.plural"),
-                "-ml-[10px] w-fit @max-[43rem]:hidden"
+                "w-fit @max-[43rem]:hidden"
               )}
               {heading(
                 "fundingSource",
                 t("dimensions.fundingSource.plural"),
-                "-ml-[10px] w-fit @max-[43rem]:hidden"
+                "w-fit @max-[43rem]:hidden"
               )}
               {heading(
                 "amount",
                 t("transactions.columns.amount"),
-                "-mr-[10px] ml-auto w-fit justify-self-end"
+                "ml-auto w-fit justify-self-end"
               )}
             </div>
             <LedgerRows

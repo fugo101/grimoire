@@ -13,7 +13,7 @@ describe("THEME_BACKGROUND", () => {
     );
     const background = (selector: string) =>
       new RegExp(
-        `^${selector} \\{[^}]*?--background: (#[0-9a-f]{6});`,
+        `^\\s*${selector} \\{[^}]*?--background: (#[0-9a-f]{6});`,
         "m"
       ).exec(css)?.[1];
     expect(background(":root")).toBe(THEME_BACKGROUND.light);

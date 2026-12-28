@@ -12,6 +12,7 @@ import {
   isThemePreference,
   themeChrome,
 } from "@/lib/theme";
+import { TEXT_SIZE_INIT_SCRIPT } from "@/lib/text-size";
 import { cn } from "@/lib/utils";
 import { Providers } from "./providers";
 
@@ -113,12 +114,13 @@ export default async function RootLayout({
   return (
     /*
      * The server adds "dark" for an explicit dark preference. For "system",
-     * THEME_INIT_SCRIPT resolves the theme in <head> before first paint.
+     * THEME_INIT_SCRIPT resolves the theme in <head> before first paint, and
+     * TEXT_SIZE_INIT_SCRIPT an iPhone's text size.
      *
-     * suppressHydrationWarning is required precisely because of that script: it
-     * mutates this element's class between SSR and hydration, which React would
-     * otherwise report as a mismatch. It suppresses the warning for this element
-     * only, not its subtree.
+     * suppressHydrationWarning is required precisely because of those scripts:
+     * they mutate this element's class and style between SSR and hydration,
+     * which React would otherwise report as a mismatch. It suppresses the
+     * warning for this element only, not its subtree.
      */
     <html
       lang={locale}
@@ -130,11 +132,16 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* Android's text size (lib/text-size.ts). Written here because Next
+            may stream what is in `metadata` after the first paint. */}
+        <meta name="text-scale" content="scale" />
         {/* Same inline, dependency-free init script as __root.tsx: must run
             synchronously in <head>, before the browser paints anything. */}
         <script
           nonce={nonce}
-          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
+          dangerouslySetInnerHTML={{
+            __html: THEME_INIT_SCRIPT + TEXT_SIZE_INIT_SCRIPT,
+          }}
         />
       </head>
       <body className="antialiased">

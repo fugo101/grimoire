@@ -1,8 +1,7 @@
 import { useId, useLayoutEffect, useRef } from "react";
 import { FieldError } from "@/components/field-error";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
 
 const GROUPING = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
 
@@ -41,7 +40,6 @@ export function AmountField({
 }) {
   const { value, meta } = field.state;
   const text = value ? GROUPING.format(value) : "";
-  const digits = countDigits(text);
   const invalid = meta.errors.length > 0;
   const id = useId();
   const errorId = `${id}-error`;
@@ -58,54 +56,42 @@ export function AmountField({
   });
 
   return (
-    <div>
-      <Label htmlFor={id}>{label}</Label>
-      <div className="relative">
-        <Input
-          ref={ref}
-          id={id}
-          name={field.name}
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="0"
-          value={text}
-          onChange={(e) => {
-            const { value: typed, selectionStart } = e.target;
-            const caret = selectionStart ?? typed.length;
-            let before = digitsIn(typed.slice(0, caret));
-            let after = digitsIn(typed.slice(caret));
-            if (
-              typed.length < text.length &&
-              before + after === digitsIn(text)
-            ) {
-              const { inputType } = e.nativeEvent as InputEvent;
-              if (inputType === "deleteContentForward") after = after.slice(1);
-              else before = before.slice(0, -1);
-            }
-            digitsAfterCaret.current = after.length;
-            field.handleChange(Number(before + after));
-          }}
-          aria-invalid={invalid}
-          aria-describedby={invalid ? errorId : undefined}
-          className={cn(
-            "min-h-14.5 py-1 pr-10 font-[675] tracking-[-0.025em]",
-            // The figure steps down before it could run out of the field.
-            digits > 9
-              ? "text-[max(1rem,min(1.25rem,6.5cqi))]"
-              : digits > 7
-                ? "text-[max(1rem,min(1.625rem,8cqi))]"
-                : "text-[min(2rem,10cqi)]"
-          )}
-        />
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xl text-muted-foreground"
-        >
-          ₫
-        </span>
-      </div>
+    <Field invalid={invalid}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Input
+        ref={ref}
+        id={id}
+        name={field.name}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder="0"
+        value={text}
+        onChange={(e) => {
+          const { value: typed, selectionStart } = e.target;
+          const caret = selectionStart ?? typed.length;
+          let before = digitsIn(typed.slice(0, caret));
+          let after = digitsIn(typed.slice(caret));
+          if (typed.length < text.length && before + after === digitsIn(text)) {
+            const { inputType } = e.nativeEvent as InputEvent;
+            if (inputType === "deleteContentForward") after = after.slice(1);
+            else before = before.slice(0, -1);
+          }
+          digitsAfterCaret.current = after.length;
+          field.handleChange(Number(before + after));
+        }}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? errorId : undefined}
+        end={
+          <span aria-hidden className="text-xl">
+            ₫
+          </span>
+        }
+        inputClassName="min-h-14.5 py-1 font-[675] tracking-[-0.025em] text-[max(1rem,min(2rem,(100cqi-3.5rem)/(0.64*var(--figure))))]"
+        // The figure shrinks before it could run out of the field.
+        style={{ "--figure": Math.max(text.length, 1) } as React.CSSProperties}
+      />
       <FieldError id={errorId} errors={meta.errors} />
-    </div>
+    </Field>
   );
 }

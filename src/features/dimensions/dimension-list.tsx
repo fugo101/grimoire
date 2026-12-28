@@ -88,7 +88,7 @@ export function DimensionList({
           {entries.map((entry) => (
             <li
               key={entry.id}
-              className="flex flex-wrap items-center gap-2 border-t py-1 last:pb-0"
+              className="flex flex-wrap items-center gap-apart border-t py-[calc(var(--apart)/2)] last:pb-0"
             >
               {/* Flex, so the mark stays beside the first line of any name. */}
               <span className="flex min-w-0 flex-[1_0_40%] items-baseline font-[550] wrap-anywhere @max-[15rem]/manage:basis-[70%]">
@@ -97,11 +97,10 @@ export function DimensionList({
               </span>
 
               {/* Large text: the pair moves under the name, never past the edge. */}
-              <div className="ml-auto flex flex-wrap gap-2">
+              <div className="ml-auto flex flex-wrap gap-apart">
                 <Button
                   aria-label={tCommon("editItem", { name: entry.name })}
                   onClick={() => setEditing(entry)}
-                  className="@max-[21rem]/manage:px-[0.55rem]"
                 >
                   {tCommon("edit")}
                 </Button>
@@ -109,10 +108,9 @@ export function DimensionList({
                 <ConfirmDialog
                   trigger={
                     <Button
-                      variant="danger"
+                      removes
                       data-delete=""
                       aria-label={tCommon("deleteItem", { name: entry.name })}
-                      className="@max-[21rem]/manage:px-[0.55rem]"
                     >
                       {tCommon("delete")}
                     </Button>

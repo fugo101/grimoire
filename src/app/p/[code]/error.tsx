@@ -23,7 +23,7 @@ export default function PublicError() {
           offline ? "common.toast.offline" : "publicReport.error.description"
         )}
       >
-        <Button variant="default" onClick={() => window.location.reload()}>
+        <Button variant="accent" onClick={() => window.location.reload()}>
           {t("publicReport.error.reload")}
         </Button>
       </CenteredMessage>

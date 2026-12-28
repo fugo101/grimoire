@@ -3,7 +3,8 @@ import { useTranslations } from "next-intl";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUnsavedGuard } from "@/components/responsive-modal";
-import { SaveBar } from "@/components/save-bar";
+import { SaveBar, SHEET_FORM, SheetFields } from "@/components/save-bar";
+import { cn } from "@/lib/utils";
 import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
 import { useErrorMessage } from "@/hooks/use-error-message";
@@ -108,7 +109,7 @@ export function ShareLinkForm({
   return (
     <form
       ref={formRef}
-      className="@container/form space-y-4"
+      className={cn("@container/form", SHEET_FORM)}
       onSubmit={(e) => {
         e.preventDefault();
         if (form.state.isSubmitting || stored.current) return;
@@ -116,58 +117,60 @@ export function ShareLinkForm({
         void form.handleSubmit().catch(() => showErrorToast());
       }}
     >
-      <form.Field name="name">
-        {(field) => (
-          <TextField
-            field={field}
-            label={t("shareLinks.form.name")}
-            placeholder={t("shareLinks.form.namePlaceholder")}
-            autoComplete="off"
-          />
-        )}
-      </form.Field>
-      <form.Field name="code">
-        {(field) => (
-          <TextField
-            field={field}
-            refusal={refusal.code}
-            onRefusalStale={() => setServerError(null)}
-            label={t("shareLinks.form.code")}
-            placeholder={t(
-              defaultValues
-                ? "shareLinks.form.codeKeepPlaceholder"
-                : "shareLinks.form.codePlaceholder"
-            )}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-          />
-        )}
-      </form.Field>
-
-      {/*
-       * Purposes only. A link's scope is one-dimensional by decision
-       * (ADR-0002): its readers see every Funding Source of what is ticked
-       * here, which is what keeps the permission model small enough to verify
-       * by reading it.
-       */}
-      {purposes.length > 0 ? (
-        <form.Field name="purposeIds">
+      <SheetFields className="space-y-4">
+        <form.Field name="name">
           {(field) => (
-            <PurposeMultiPicker
-              label={t("shareLinks.form.purposes")}
-              options={purposes}
-              value={field.state.value}
-              onChange={field.handleChange}
-              errors={field.state.meta.errors}
+            <TextField
+              field={field}
+              label={t("shareLinks.form.name")}
+              placeholder={t("shareLinks.form.namePlaceholder")}
+              autoComplete="off"
             />
           )}
         </form.Field>
-      ) : (
-        <p className="text-muted-foreground">
-          {t("shareLinks.form.noPurposes")}
-        </p>
-      )}
+        <form.Field name="code">
+          {(field) => (
+            <TextField
+              field={field}
+              refusal={refusal.code}
+              onRefusalStale={() => setServerError(null)}
+              label={t("shareLinks.form.code")}
+              placeholder={t(
+                defaultValues
+                  ? "shareLinks.form.codeKeepPlaceholder"
+                  : "shareLinks.form.codePlaceholder"
+              )}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+            />
+          )}
+        </form.Field>
+
+        {/*
+         * Purposes only. A link's scope is one-dimensional by decision
+         * (ADR-0002): its readers see every Funding Source of what is ticked
+         * here, which is what keeps the permission model small enough to verify
+         * by reading it.
+         */}
+        {purposes.length > 0 ? (
+          <form.Field name="purposeIds">
+            {(field) => (
+              <PurposeMultiPicker
+                label={t("shareLinks.form.purposes")}
+                options={purposes}
+                value={field.state.value}
+                onChange={field.handleChange}
+                errors={field.state.meta.errors}
+              />
+            )}
+          </form.Field>
+        ) : (
+          <p className="text-muted-foreground">
+            {t("shareLinks.form.noPurposes")}
+          </p>
+        )}
+      </SheetFields>
 
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) => (

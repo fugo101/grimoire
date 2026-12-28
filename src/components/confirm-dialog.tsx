@@ -4,15 +4,14 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
+  AlertDialogActions,
+  AlertDialogClose,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Button, buttonRender } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { isOffline } from "@/hooks/use-offline";
@@ -34,10 +33,11 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   cancelLabel,
-  variant = "destructive",
+  variant = "danger",
   onConfirm,
 }: {
-  trigger?: React.ReactNode;
+  /** A `Button`. */
+  trigger?: React.ReactElement;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   title?: string;
@@ -46,7 +46,7 @@ export function ConfirmDialog({
   confirmLabel?: string;
   cancelLabel?: string;
   /** Not every confirmation is a deletion — rotating a share code is not. */
-  variant?: React.ComponentProps<typeof AlertDialogAction>["variant"];
+  variant?: "danger" | "accent";
   /** A refusal it returns, or a failure it throws, is said in the dialog. */
   onConfirm: () => Promise<ActionState | void>;
 }) {
@@ -88,35 +88,38 @@ export function ConfirmDialog({
         if (!next) setError(null);
       }}
     >
-      {trigger && <AlertDialogTrigger render={trigger as React.ReactElement} />}
+      {trigger && <AlertDialogTrigger {...buttonRender(trigger)} />}
       <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title ?? t("confirm.title")}</AlertDialogTitle>
-          {description !== null && (
-            <AlertDialogDescription>
-              {description ?? t("confirm.description")}
-            </AlertDialogDescription>
-          )}
-        </AlertDialogHeader>
+        <AlertDialogTitle>{title ?? t("confirm.title")}</AlertDialogTitle>
+        {description !== null && (
+          <AlertDialogDescription>
+            {description ?? t("confirm.description")}
+          </AlertDialogDescription>
+        )}
         {error && (
-          <p role="alert" className="font-semibold text-destructive">
+          <p
+            role="alert"
+            className="mt-3 text-[0.8125rem] leading-normal font-semibold text-[var(--lq-danger-text)]"
+          >
             {error}
           </p>
         )}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isLoading}>
-            {cancelLabel ?? t("cancel")}
-          </AlertDialogCancel>
-          <AlertDialogAction
+        <AlertDialogActions>
+          <AlertDialogClose
+            disabled={isLoading}
+            {...buttonRender(<Button>{cancelLabel ?? t("cancel")}</Button>)}
+          />
+          <Button
             variant={variant}
             onClick={handleConfirm}
             disabled={isLoading}
+            aria-busy={isLoading || undefined}
             focusableWhenDisabled={isLoading}
           >
-            {isLoading && <Spinner />}
+            {isLoading && <Spinner className="size-4" />}
             {confirmLabel ?? t("delete")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
+          </Button>
+        </AlertDialogActions>
       </AlertDialogContent>
     </AlertDialog>
   );

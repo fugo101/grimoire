@@ -1,9 +1,13 @@
 import { useId } from "react";
 import { useTranslations } from "next-intl";
-import { Check } from "lucide-react";
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
 import { FieldError } from "@/components/field-error";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { LEGEND } from "@/components/ui/field";
+import {
+  CHOICE_TILE,
+  RadioGroup,
+  RadioTile,
+} from "@/components/ui/radio-group";
 import {
   FUNDING_SOURCE_COPY,
   PURPOSE_COPY,
@@ -17,8 +21,6 @@ type Errors = ReadonlyArray<{ message: string } | undefined>;
 
 /** Past this many letters a name needs the whole line, not a third of it. */
 const LONG_NAME = 21;
-/** Past this many Purposes the tiles close up, to keep the form in view. */
-const MANY = 9;
 
 /**
  * Three equal columns, so a choice stays where the hand has learned to find
@@ -27,22 +29,26 @@ const MANY = 9;
  */
 const grid = (options: DimensionOption[]) =>
   cn(
-    "relative grid gap-1.5",
-    options.length > MANY && "gap-1",
+    "relative grid gap-apart",
     options.some((option) => option.name.length > LONG_NAME)
       ? "grid-cols-1"
-      : "grid-cols-3 @max-[18rem]/form:grid-cols-2 @max-[14rem]/form:grid-cols-1"
+      : "grid-cols-3 @max-[17rem]/form:grid-cols-2 @max-[14rem]/form:grid-cols-1"
   );
 
-/** Chosen is said three times over: filled, edged and ticked. */
-const TILE =
-  "relative flex min-h-hit cursor-pointer items-center rounded-lg border border-input bg-field px-2 py-1 text-left text-[0.9375rem] leading-[1.32] font-medium wrap-anywhere select-none hover:border-current data-checked:border-brand data-checked:bg-chosen data-checked:font-[650] data-checked:text-brand data-checked:inset-ring data-checked:inset-ring-brand forced-colors:data-checked:outline-3 forced-colors:data-checked:-outline-offset-3 forced-colors:data-checked:outline-[Highlight] @max-[21rem]/form:px-1.5 @max-[21rem]/form:text-sm";
+const TILE = cn(
+  CHOICE_TILE,
+  "group/tile justify-center text-center",
+  // Thirds of a phone leave liqui's padding no room for the words.
+  "@max-[25rem]/form:px-1.5"
+);
 
-/** In the corner, so that ticking never moves the name. */
-const TICK = "pointer-events-none absolute top-0.5 right-0.5 size-3.5";
+/** On a chosen tile, outlined to stand off the accent. */
+const MARK =
+  "mr-1.5 group-data-checked/tile:outline-2 group-data-checked/tile:outline-current";
 
-const errorEdge = (invalid: boolean) =>
-  invalid && "border-l-3 border-destructive pl-2";
+/** What is wrong is said under it in red; the question itself stays legible. */
+const question = (invalid: boolean) =>
+  cn("flex flex-col gap-1.5", invalid && "border-l-3 border-destructive pl-2");
 
 /**
  * One required choice from one dimension, every option on screen and one tap
@@ -58,25 +64,17 @@ function RequiredChoice({
   value,
   onChange,
   errors,
-  centred = false,
   marked = false,
 }: PickerProps & {
   copy: DimensionCopy;
-  centred?: boolean;
   marked?: boolean;
 }) {
   const t = useTranslations(copy.namespace);
   const id = useId();
   const invalid = errors.length > 0;
   return (
-    <div className={cn(errorEdge(invalid))}>
-      <p
-        id={id}
-        className={cn(
-          "mb-1.5 leading-[1.4] font-semibold",
-          invalid && "text-destructive"
-        )}
-      >
+    <div className={question(invalid)}>
+      <p id={id} className={LEGEND}>
         {t("question")}
       </p>
       <RadioGroup
@@ -90,23 +88,10 @@ function RequiredChoice({
         className={grid(options)}
       >
         {options.map((option) => (
-          <RadioGroupItem
-            key={option.id}
-            value={option.id}
-            className={cn(
-              TILE,
-              "group",
-              centred && "justify-center text-center"
-            )}
-          >
-            {marked && <PurposeMark id={option.id} className="mr-1.5" />}
+          <RadioTile key={option.id} value={option.id} className={TILE}>
+            {marked && <PurposeMark id={option.id} className={MARK} />}
             <span className="min-w-0">{option.name}</span>
-            <Check
-              aria-hidden
-              strokeWidth={3}
-              className={cn(TICK, "hidden group-data-checked:block")}
-            />
-          </RadioGroupItem>
+          </RadioTile>
         ))}
       </RadioGroup>
       {options.length === 0 && (
@@ -131,11 +116,11 @@ export function PurposePicker(props: PickerProps) {
 }
 
 /**
- * Which pot it came from: centred and without a mark, so the second question
- * never looks like more answers to the first.
+ * Which pot it came from: without a mark, so the second question never looks
+ * like more answers to the first.
  */
 export function FundingSourcePicker(props: PickerProps) {
-  return <RequiredChoice copy={FUNDING_SOURCE_COPY} centred {...props} />;
+  return <RequiredChoice copy={FUNDING_SOURCE_COPY} {...props} />;
 }
 
 /**
@@ -162,15 +147,9 @@ export function PurposeMultiPicker({
       role="group"
       aria-labelledby={id}
       aria-describedby={invalid ? `${id}-error` : undefined}
-      className={cn(errorEdge(invalid))}
+      className={question(invalid)}
     >
-      <p
-        id={id}
-        className={cn(
-          "mb-1.5 leading-[1.4] font-semibold",
-          invalid && "text-destructive"
-        )}
-      >
+      <p id={id} className={LEGEND}>
         {label}
       </p>
       <div className={grid(options)}>
@@ -191,12 +170,8 @@ export function PurposeMultiPicker({
             }
             className={TILE}
           >
-            <PurposeMark id={option.id} className="mr-1.5" />
+            <PurposeMark id={option.id} className={MARK} />
             <span className="min-w-0">{option.name}</span>
-            <CheckboxPrimitive.Indicator
-              render={<Check strokeWidth={3} />}
-              className={TICK}
-            />
           </CheckboxPrimitive.Root>
         ))}
       </div>

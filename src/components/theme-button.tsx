@@ -15,11 +15,14 @@ import { toggleTheme } from "@/lib/theme";
  * JavaScript would show the wrong one until hydration.
  */
 export function ThemeButton({
-  className,
-}: Pick<React.ComponentProps<typeof Button>, "className">) {
+  ...props
+}: Pick<
+  React.ComponentProps<typeof Button>,
+  "className" | "contentClassName"
+>) {
   const t = useTranslations("common.theme");
   return (
-    <Button className={className} onClick={toggleTheme}>
+    <Button {...props} onClick={toggleTheme}>
       <span className="contents dark:hidden">
         <Moon aria-hidden />
         {t("toDark")}

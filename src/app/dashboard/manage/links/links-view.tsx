@@ -53,7 +53,7 @@ export function LinksView() {
             initialFocus={() => formRef.current?.querySelector("input") ?? true}
             finalFocus={() => newLinkButton() ?? true}
             trigger={
-              <Button ref={createButton} variant="default">
+              <Button ref={createButton} variant="accent">
                 <Plus aria-hidden />
                 {t("createTitle")}
               </Button>

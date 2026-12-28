@@ -8,8 +8,9 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ["small"],
-      spacing: ["hit", "gap", "inset", "gutter"],
+      text: ["small", "typed"],
+      spacing: ["hit", "gap", "inset", "sheet", "gutter", "apart"],
+      radius: ["card"],
     },
   },
 });

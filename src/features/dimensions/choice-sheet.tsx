@@ -6,8 +6,15 @@ import { Button } from "@/components/ui/button";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import type { DimensionOption } from "@/lib/types";
 
-/** One line to choose in a sheet, pressed when it is the current choice. */
-export const CHOICE = "w-full justify-start text-left";
+/**
+ * One line to choose in a sheet, pressed when it is the current choice. Clear
+ * even there: a filter for each line of a list is more than a phone should do.
+ */
+export const CHOICE = {
+  glass: { material: "clear" },
+  className: "w-full",
+  contentClassName: "justify-start text-left",
+} as const;
 
 /**
  * Every entry of one dimension, and "all", in a sheet that opens at the
@@ -64,7 +71,7 @@ export function ChoiceSheet({
       }}
       trigger={trigger}
     >
-      <ul className="flex flex-col gap-1.5">
+      <ul className="flex flex-col gap-apart">
         {[{ id: undefined, name: t("all") }, ...options].map((option) => {
           const isPressed = option.id === value;
           return (
@@ -72,7 +79,7 @@ export function ChoiceSheet({
               <Button
                 ref={isPressed ? pressed : undefined}
                 aria-pressed={isPressed}
-                className={CHOICE}
+                {...CHOICE}
                 onClick={() => choose(option.id)}
               >
                 {marked && option.id !== undefined && (
