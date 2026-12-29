@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { writeTransaction } from "@/lib/db";
 import { transactionSchema, type TransactionInput } from "@/lib/schemas";
 import { requireAuthForAction } from "@/server/auth-guard";
 import {
@@ -18,7 +18,7 @@ export async function createTransaction(
   if (authError) return authError;
 
   const data = transactionSchema.parse(input);
-  return db.transaction((tx) => insertTransaction(tx, data));
+  return writeTransaction((tx) => insertTransaction(tx, data));
 }
 
 export async function updateTransaction(
@@ -30,7 +30,7 @@ export async function updateTransaction(
   z.string().min(1).parse(id);
 
   const data = transactionSchema.parse(input);
-  return db.transaction((tx) => changeTransaction(tx, id, data));
+  return writeTransaction((tx) => changeTransaction(tx, id, data));
 }
 
 export async function deleteTransaction(id: string): Promise<ActionState> {
@@ -38,5 +38,5 @@ export async function deleteTransaction(id: string): Promise<ActionState> {
   if (authError) return authError;
   z.string().min(1).parse(id);
 
-  return db.transaction((tx) => removeTransaction(tx, id));
+  return writeTransaction((tx) => removeTransaction(tx, id));
 }

@@ -175,6 +175,16 @@ describe("updateTransaction", () => {
     });
   });
 
+  it("names the transaction, not its Purpose, when both are gone", async () => {
+    // A stale list after another device removed the one, then the other.
+    const result = await updateTransaction(
+      "no-such-transaction",
+      input({ purposeId: "no-such-purpose" })
+    );
+
+    expect(result.error).toEqual({ key: "errors.transactions.notFound" });
+  });
+
   it("refuses a move onto a Purpose that does not exist, and leaves the row untouched", async () => {
     const before = await reload(TXN.janXA.id);
 

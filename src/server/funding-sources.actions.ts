@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { writeTransaction } from "@/lib/db";
 import {
   fundingSourceSchema,
   type FundingSourceFormValues,
@@ -28,7 +28,7 @@ export async function createFundingSource(
   if (authError) return authError;
 
   const data = fundingSourceSchema.parse(input);
-  return db.transaction((tx) =>
+  return writeTransaction((tx) =>
     createDimension(tx, FUNDING_SOURCE_DIMENSION, data.name)
   );
 }
@@ -42,7 +42,7 @@ export async function updateFundingSource(
   z.string().min(1).parse(id);
 
   const data = fundingSourceSchema.parse(input);
-  return db.transaction((tx) =>
+  return writeTransaction((tx) =>
     renameDimension(tx, FUNDING_SOURCE_DIMENSION, id, data.name)
   );
 }
@@ -52,7 +52,7 @@ export async function deleteFundingSource(id: string): Promise<ActionState> {
   if (authError) return authError;
   z.string().min(1).parse(id);
 
-  return db.transaction((tx) =>
+  return writeTransaction((tx) =>
     deleteDimension(tx, FUNDING_SOURCE_DIMENSION, id)
   );
 }

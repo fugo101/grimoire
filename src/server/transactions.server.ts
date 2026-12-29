@@ -25,9 +25,9 @@ const NOT_FOUND = actionError("errors.transactions.notFound");
 /**
  * Both dimensions must name something that exists.
  *
- * This is the whole validation now. The rule that a transaction could only
- * attach to a *leaf* is gone with the hierarchy (ADR-0001): every Purpose is
- * attachable, which is the point — the tree's leaf level was the Purpose
+ * That is all there is to check about them. The rule that a transaction could
+ * only attach to a *leaf* is gone with the hierarchy (ADR-0001): every Purpose
+ * is attachable, which is the point — the tree's leaf level was the Purpose
  * dimension all along, and its non-leaf level was the Funding Source.
  *
  * Checked here rather than left to the foreign keys so the caller gets an
@@ -52,14 +52,28 @@ function missingDimension(
   return null;
 }
 
+function transactionExists(tx: DatabaseTransaction, id: string): boolean {
+  const [row] = tx
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(eq(transactions.id, id))
+    .limit(1)
+    .all();
+  return Boolean(row);
+}
+
+/** `id` works as it does for `createDimension`. */
 export function insertTransaction(
   tx: DatabaseTransaction,
-  data: TransactionInput
+  data: TransactionInput,
+  id?: string
 ): ActionState {
   const missing = missingDimension(tx, data);
   if (missing) return missing;
 
-  tx.insert(transactions).values(data).run();
+  tx.insert(transactions)
+    .values({ ...data, id })
+    .run();
   return { success: true };
 }
 
@@ -67,30 +81,28 @@ export function insertTransaction(
  * An id that names nothing is refused here and in `removeTransaction`, not
  * passed over: an UPDATE or DELETE that matches no row is no error to SQLite,
  * so the caller would be told that something was saved or removed.
+ *
+ * It is checked before the dimensions, which may be gone as well once nothing
+ * pointed at them. The missing transaction is then the thing to report.
  */
 export function changeTransaction(
   tx: DatabaseTransaction,
   id: string,
   data: TransactionInput
 ): ActionState {
+  if (!transactionExists(tx, id)) return { success: false, error: NOT_FOUND };
   const missing = missingDimension(tx, data);
   if (missing) return missing;
 
-  const { changes } = tx
-    .update(transactions)
-    .set(data)
-    .where(eq(transactions.id, id))
-    .run();
-  return changes ? { success: true } : { success: false, error: NOT_FOUND };
+  tx.update(transactions).set(data).where(eq(transactions.id, id)).run();
+  return { success: true };
 }
 
 export function removeTransaction(
   tx: DatabaseTransaction,
   id: string
 ): ActionState {
-  const { changes } = tx
-    .delete(transactions)
-    .where(eq(transactions.id, id))
-    .run();
-  return changes ? { success: true } : { success: false, error: NOT_FOUND };
+  if (!transactionExists(tx, id)) return { success: false, error: NOT_FOUND };
+  tx.delete(transactions).where(eq(transactions.id, id)).run();
+  return { success: true };
 }

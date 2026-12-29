@@ -1,5 +1,6 @@
+import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
-import { db, type DatabaseTransaction } from "@/lib/db";
+import { db, writeTransaction, type DatabaseTransaction } from "@/lib/db";
 import {
   fundingSources,
   purposes,
@@ -34,7 +35,7 @@ type Write = (tx: DatabaseTransaction) => ActionState;
 function runTogether(...writes: Write[]): ActionState {
   let refusal: ActionState | undefined;
   try {
-    db.transaction((tx) => {
+    writeTransaction((tx) => {
       for (const write of writes) {
         const result = write(tx);
         if (result.success) continue;
@@ -102,6 +103,24 @@ describe("writes sharing one database transaction", () => {
     expect(everything().purposes.map((row) => row.id)).not.toContain(PURPOSE.y);
   });
 
+  it("lets a write use the Transaction an earlier one created", () => {
+    const row = {
+      amount: 12345,
+      note: "",
+      date: "2026-04-01T08:30",
+      purposeId: PURPOSE.x,
+      fundingSourceId: FUNDING.a,
+    };
+
+    const result = runTogether(
+      (tx) => insertTransaction(tx, row, "txn-new"),
+      (tx) => changeTransaction(tx, "txn-new", { ...row, purposeId: PURPOSE.z })
+    );
+
+    expect(result).toEqual({ success: true });
+    expect(purposeOf("txn-new")).toBe(PURPOSE.z);
+  });
+
   it("undoes every kind of write when a later one is refused", () => {
     const before = everything();
     const writes: Write[] = [
@@ -143,5 +162,32 @@ describe("writes sharing one database transaction", () => {
     expect(after.scope.map((row) => row.purposeId)).toEqual([PURPOSE.x]);
     expect(after.transactions.map((row) => row.amount)).toContain(12345);
     expect(after.transactions.map((row) => row.id)).not.toContain(TXN.janXA.id);
+  });
+});
+
+describe("writeTransaction", () => {
+  /** Whether another process could start writing right now. */
+  function othersCanWrite(): boolean {
+    const other = new Database(process.env.DATABASE_URL, { timeout: 0 });
+    try {
+      other.exec("BEGIN IMMEDIATE; ROLLBACK");
+      return true;
+    } catch (error) {
+      expect(error).toMatchObject({ code: "SQLITE_BUSY" });
+      return false;
+    } finally {
+      other.close();
+    }
+  }
+
+  it("holds the write lock from the start, before anything is read", () => {
+    // Taken only at the first write, the lock would be asked for from inside a
+    // read, where SQLite fails at once instead of waiting for its turn.
+    expect(writeTransaction(() => othersCanWrite())).toBe(false);
+
+    // The controls: a plain transaction does not hold it yet, and the lock is
+    // let go afterwards.
+    expect(db.transaction(() => othersCanWrite())).toBe(true);
+    expect(othersCanWrite()).toBe(true);
   });
 });
