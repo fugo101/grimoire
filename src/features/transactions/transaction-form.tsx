@@ -27,6 +27,7 @@ import type { ActionError } from "@/i18n/keys";
 import { toastSuccess } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { FundingSource, Purpose } from "@/lib/db/schema";
+import type { ActionState } from "@/lib/types";
 
 function nowLocalString() {
   const now = new Date();
@@ -114,12 +115,6 @@ export function TransactionForm({
     fundingSourceId: defaultValues?.fundingSourceId ?? "",
   }));
 
-  const invalidate = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["transactions"] }),
-      queryClient.invalidateQueries({ queryKey: ["overview"] }),
-    ]);
-
   const form = useForm({
     defaultValues: start,
     validators: { onSubmit: transactionSchema },
@@ -131,10 +126,11 @@ export function TransactionForm({
 
       if (!result.success) {
         setServerError(result.error ?? null);
+        if (isTransactionGone(result)) void invalidateTransactions(queryClient);
         return;
       }
 
-      await atMost(invalidate());
+      await atMost(invalidateTransactions(queryClient));
 
       if (keepOpen.current) {
         // Keep both dimensions and the time, clear what changes per entry,
@@ -294,4 +290,23 @@ export function TransactionForm({
       </form.Subscribe>
     </form>
   );
+}
+
+/** What a write to a transaction makes out of date, whichever sheet made it. */
+export function invalidateTransactions(
+  queryClient: ReturnType<typeof useQueryClient>
+): Promise<unknown> {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["transactions"] }),
+    queryClient.invalidateQueries({ queryKey: ["overview"] }),
+  ]);
+}
+
+/**
+ * Whether a write was refused because the transaction no longer exists, deleted
+ * on another device since this list was drawn. The list is then wrong as well,
+ * and has to be fetched again although nothing was saved.
+ */
+export function isTransactionGone(result: ActionState): boolean {
+  return result.error?.key === "errors.transactions.notFound";
 }

@@ -1,49 +1,15 @@
 "use server";
 
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { transactions } from "@/lib/db/schema";
 import { transactionSchema, type TransactionInput } from "@/lib/schemas";
 import { requireAuthForAction } from "@/server/auth-guard";
 import {
-  FUNDING_SOURCE_DIMENSION,
-  PURPOSE_DIMENSION,
-  dimensionExists,
-} from "@/server/dimensions.server";
-import { actionError } from "@/i18n/keys";
+  changeTransaction,
+  insertTransaction,
+  removeTransaction,
+} from "@/server/transactions.server";
 import type { ActionState } from "@/lib/types";
-
-/**
- * Both dimensions must name something that exists.
- *
- * This is the whole validation now. The rule that a transaction could only
- * attach to a *leaf* is gone with the hierarchy (ADR-0001): every Purpose is
- * attachable, which is the point — the tree's leaf level was the Purpose
- * dimension all along, and its non-leaf level was the Funding Source.
- *
- * Checked here rather than left to the foreign keys so the caller gets an
- * `ActionState` naming the missing dimension instead of a raw SQLite throw.
- */
-async function validateDimensions(
-  data: TransactionInput
-): Promise<ActionState | null> {
-  if (!(await dimensionExists(PURPOSE_DIMENSION, data.purposeId))) {
-    return {
-      success: false,
-      error: actionError(PURPOSE_DIMENSION.errors.notFound),
-    };
-  }
-  if (
-    !(await dimensionExists(FUNDING_SOURCE_DIMENSION, data.fundingSourceId))
-  ) {
-    return {
-      success: false,
-      error: actionError(FUNDING_SOURCE_DIMENSION.errors.notFound),
-    };
-  }
-  return null;
-}
 
 export async function createTransaction(
   input: TransactionInput
@@ -52,11 +18,7 @@ export async function createTransaction(
   if (authError) return authError;
 
   const data = transactionSchema.parse(input);
-  const invalid = await validateDimensions(data);
-  if (invalid) return invalid;
-
-  await db.insert(transactions).values(data);
-  return { success: true };
+  return db.transaction((tx) => insertTransaction(tx, data));
 }
 
 export async function updateTransaction(
@@ -68,11 +30,7 @@ export async function updateTransaction(
   z.string().min(1).parse(id);
 
   const data = transactionSchema.parse(input);
-  const invalid = await validateDimensions(data);
-  if (invalid) return invalid;
-
-  await db.update(transactions).set(data).where(eq(transactions.id, id));
-  return { success: true };
+  return db.transaction((tx) => changeTransaction(tx, id, data));
 }
 
 export async function deleteTransaction(id: string): Promise<ActionState> {
@@ -80,6 +38,5 @@ export async function deleteTransaction(id: string): Promise<ActionState> {
   if (authError) return authError;
   z.string().min(1).parse(id);
 
-  await db.delete(transactions).where(eq(transactions.id, id));
-  return { success: true };
+  return db.transaction((tx) => removeTransaction(tx, id));
 }

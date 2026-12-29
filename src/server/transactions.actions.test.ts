@@ -199,6 +199,23 @@ describe("updateTransaction", () => {
     expect(await reload(TXN.janXA.id)).toEqual(before);
   });
 
+  it("refuses an id that does not exist, and changes nothing", async () => {
+    const before = await allRows();
+
+    const result = await updateTransaction("no-such-transaction", input());
+
+    expect(result).toEqual({
+      success: false,
+      error: { key: "errors.transactions.notFound" },
+    });
+    expect(await allRows()).toEqual(before);
+
+    // The control: the identical input is accepted for an id that does exist.
+    await expect(updateTransaction(TXN.janXA.id, input())).resolves.toEqual({
+      success: true,
+    });
+  });
+
   it("refuses a signed-out caller, and leaves the row untouched", async () => {
     const before = await reload(TXN.janXA.id);
     signOut();
@@ -220,6 +237,20 @@ describe("deleteTransaction", () => {
     expect(ids).not.toContain(TXN.febXB.id);
     expect(ids).toHaveLength(SEEDED_ROWS - 1);
     expect(ids).toContain(TXN.febXA.id);
+  });
+
+  it("refuses an id that does not exist, and deletes nothing", async () => {
+    // What a second tab sees: the row was there when its list was drawn.
+    await expect(deleteTransaction(TXN.febXB.id)).resolves.toEqual({
+      success: true,
+    });
+    const before = await allRows();
+
+    await expect(deleteTransaction(TXN.febXB.id)).resolves.toEqual({
+      success: false,
+      error: { key: "errors.transactions.notFound" },
+    });
+    expect(await allRows()).toEqual(before);
   });
 
   it("refuses a signed-out caller, and deletes nothing", async () => {

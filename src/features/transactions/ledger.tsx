@@ -88,9 +88,11 @@ export function Ledger({
   }
 
   function focusAfterSheet() {
-    const target = focusId
-      ? section.current?.querySelector<HTMLElement>(`[data-row="${focusId}"]`)
-      : fallbackFocus.current;
+    // The row can have left the list while its sheet was open, when it turned
+    // out to be deleted on another device.
+    const target =
+      section.current?.querySelector<HTMLElement>(`[data-row="${focusId}"]`) ??
+      fallbackFocus.current;
     if (!target) return true;
     const show = () => target.scrollIntoView({ block: "nearest" });
     show();

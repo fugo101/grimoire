@@ -1,10 +1,7 @@
 import "server-only";
 import { and, eq, ne } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
-import { db } from "@/lib/db";
-
-/** The handle `db.transaction` hands its callback. */
-type DrizzleTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+import type { DatabaseTransaction } from "@/lib/db";
 import {
   fundingSources,
   purposes,
@@ -39,7 +36,7 @@ export type Dimension = {
    * connection. Only Purposes have any: they are what a share link's scope is
    * made of.
    */
-  detach?: (tx: DrizzleTransaction, id: string) => void;
+  detach?: (tx: DatabaseTransaction, id: string) => void;
 };
 
 export const PURPOSE_DIMENSION: Dimension = {
@@ -70,18 +67,6 @@ export const FUNDING_SOURCE_DIMENSION: Dimension = {
   reference: transactions.fundingSourceId,
 };
 
-export async function dimensionExists(
-  dimension: Dimension,
-  id: string
-): Promise<boolean> {
-  const [row] = await db
-    .select({ id: dimension.table.id })
-    .from(dimension.table)
-    .where(eq(dimension.table.id, id))
-    .limit(1);
-  return Boolean(row);
-}
-
 /**
  * Whether another row of this dimension already carries `name`.
  *
@@ -92,7 +77,7 @@ export async function dimensionExists(
  * breadcrumb which used to disambiguate same-named leaves went with the tree.
  */
 function nameTaken(
-  tx: DrizzleTransaction,
+  tx: DatabaseTransaction,
   dimension: Dimension,
   name: string,
   exceptId?: string
@@ -108,8 +93,8 @@ function nameTaken(
   return Boolean(row);
 }
 
-function exists(
-  tx: DrizzleTransaction,
+export function dimensionExists(
+  tx: DatabaseTransaction,
   dimension: Dimension,
   id: string
 ): boolean {
@@ -123,7 +108,7 @@ function exists(
 }
 
 function hasTransactions(
-  tx: DrizzleTransaction,
+  tx: DatabaseTransaction,
   dimension: Dimension,
   id: string
 ): boolean {
@@ -137,47 +122,58 @@ function hasTransactions(
 }
 
 /**
- * Every guard below runs *inside* the transaction that acts on it.
+ * Every write below runs inside a transaction its caller opened, so the guard
+ * and the act it guards are one uninterrupted step.
  *
- * Read outside it, each would be a time-of-check/time-of-use window: two tabs,
- * or the mobile form retrying, is all it takes for a transaction to be inserted
- * between "this Purpose has none" and the delete — and the loser gets a raw
- * `FOREIGN KEY constraint failed` thrown across the action boundary instead of
- * the message in `errors`. better-sqlite3 is synchronous, so closing the
- * window costs nothing: the whole check-and-act is one uninterrupted callback.
+ * Read outside it, each guard would be a time-of-check/time-of-use window: two
+ * tabs, or the mobile form retrying, is all it takes for a transaction to be
+ * inserted between "this Purpose has none" and the delete — and the loser gets
+ * a raw `FOREIGN KEY constraint failed` thrown across the action boundary
+ * instead of the message in `errors`. better-sqlite3 is synchronous, so closing
+ * the window costs nothing.
+ *
+ * The handle is a parameter so that several writes can share one transaction
+ * (ADR-0006); a Server Action opens one for its single write. A refusal is
+ * *returned*, and a returned value commits: a caller running several has to
+ * throw on a refusal to undo the ones before it.
  */
-export async function createDimension(
+
+/**
+ * `id` is for a caller whose next write in the same transaction refers to the
+ * new row. It has to be freshly generated on the server, never taken from a
+ * request. Left out, the table's own default makes one.
+ */
+export function createDimension(
+  tx: DatabaseTransaction,
   dimension: Dimension,
-  name: string
-): Promise<ActionState> {
-  return db.transaction((tx) => {
-    if (nameTaken(tx, dimension, name)) {
-      return { success: false, error: actionError(dimension.errors.nameTaken) };
-    }
-    tx.insert(dimension.table).values({ name }).run();
-    return { success: true };
-  });
+  name: string,
+  id?: string
+): ActionState {
+  if (nameTaken(tx, dimension, name)) {
+    return { success: false, error: actionError(dimension.errors.nameTaken) };
+  }
+  tx.insert(dimension.table).values({ id, name }).run();
+  return { success: true };
 }
 
-export async function renameDimension(
+export function renameDimension(
+  tx: DatabaseTransaction,
   dimension: Dimension,
   id: string,
   name: string
-): Promise<ActionState> {
-  return db.transaction((tx) => {
-    if (!exists(tx, dimension, id)) {
-      return { success: false, error: actionError(dimension.errors.notFound) };
-    }
-    // Excluding itself, so re-saving an unchanged name is not a collision.
-    if (nameTaken(tx, dimension, name, id)) {
-      return { success: false, error: actionError(dimension.errors.nameTaken) };
-    }
-    tx.update(dimension.table)
-      .set({ name })
-      .where(eq(dimension.table.id, id))
-      .run();
-    return { success: true };
-  });
+): ActionState {
+  if (!dimensionExists(tx, dimension, id)) {
+    return { success: false, error: actionError(dimension.errors.notFound) };
+  }
+  // Excluding itself, so re-saving an unchanged name is not a collision.
+  if (nameTaken(tx, dimension, name, id)) {
+    return { success: false, error: actionError(dimension.errors.nameTaken) };
+  }
+  tx.update(dimension.table)
+    .set({ name })
+    .where(eq(dimension.table.id, id))
+    .run();
+  return { success: true };
 }
 
 /**
@@ -188,27 +184,26 @@ export async function renameDimension(
  * deleting the admin's transactions or silently reassigning them, and neither
  * is a thing a delete button should do without being asked.
  */
-export async function deleteDimension(
+export function deleteDimension(
+  tx: DatabaseTransaction,
   dimension: Dimension,
   id: string
-): Promise<ActionState> {
-  return db.transaction((tx) => {
-    // Checked rather than treated as a no-op success, to match
-    // `renameDimension` — and because the two dimensions are separate tables,
-    // so an id from the wrong one is a real mistake that should say so instead
-    // of reporting that it deleted something.
-    if (!exists(tx, dimension, id)) {
-      return { success: false, error: actionError(dimension.errors.notFound) };
-    }
-    if (hasTransactions(tx, dimension, id)) {
-      return { success: false, error: actionError(dimension.errors.inUse) };
-    }
+): ActionState {
+  // Checked rather than treated as a no-op success, to match
+  // `renameDimension` — and because the two dimensions are separate tables,
+  // so an id from the wrong one is a real mistake that should say so instead
+  // of reporting that it deleted something.
+  if (!dimensionExists(tx, dimension, id)) {
+    return { success: false, error: actionError(dimension.errors.notFound) };
+  }
+  if (hasTransactions(tx, dimension, id)) {
+    return { success: false, error: actionError(dimension.errors.inUse) };
+  }
 
-    // Atomic with the guards above, and with each other: a detach that
-    // succeeded next to a delete that failed would leave a share link quietly
-    // missing a Purpose it still has every right to show.
-    dimension.detach?.(tx, id);
-    tx.delete(dimension.table).where(eq(dimension.table.id, id)).run();
-    return { success: true };
-  });
+  // Atomic with the guards above, and with each other: a detach that
+  // succeeded next to a delete that failed would leave a share link quietly
+  // missing a Purpose it still has every right to show.
+  dimension.detach?.(tx, id);
+  tx.delete(dimension.table).where(eq(dimension.table.id, id)).run();
+  return { success: true };
 }

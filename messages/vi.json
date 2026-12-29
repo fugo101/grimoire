@@ -313,6 +313,9 @@
       "tooManyAttempts": "Quá nhiều lần đăng nhập sai. Vui lòng thử lại sau {minutes, number} phút.",
       "sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
     },
+    "transactions": {
+      "notFound": "Không tìm thấy giao dịch."
+    },
     "shareLinks": {
       "notFound": "Không tìm thấy liên kết.",
       "codeTaken": "Mã này đã tồn tại.",
