@@ -87,6 +87,13 @@ export function Ledger({
     });
   }
 
+  function closed() {
+    // The row can have left the list while its sheet was open, when it turned
+    // out to be deleted on another device. That is a delete to this list too.
+    if (opened && !listed.current.includes(opened.row.id)) changed(true);
+    else setOpened(null);
+  }
+
   function focusAfterSheet() {
     const target = focusId
       ? section.current?.querySelector<HTMLElement>(`[data-row="${focusId}"]`)
@@ -177,7 +184,7 @@ export function Ledger({
         row={opened?.row ?? null}
         purposes={purposes}
         fundingSources={fundingSources}
-        onClose={() => setOpened(null)}
+        onClose={closed}
         onChanged={changed}
         finalFocus={focusAfterSheet}
       />

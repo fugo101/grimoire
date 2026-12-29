@@ -63,6 +63,24 @@ export const db: BetterSQLite3Database<typeof schema> = new Proxy(
   }
 );
 
+/** The handle `db.transaction` hands its callback. */
+export type DatabaseTransaction = Parameters<
+  Parameters<typeof db.transaction>[0]
+>[0];
+
+/**
+ * Runs a write, or several, as one transaction that holds the write lock from
+ * its first statement.
+ *
+ * `db.transaction` alone takes the lock at the first write. Every write here
+ * checks something before it, and SQLite does not wait to turn a transaction
+ * that has read into one that writes: with another process writing, that fails
+ * at once as SQLITE_BUSY. Asked for up front, it waits for `busy_timeout`.
+ */
+export function writeTransaction<T>(run: (tx: DatabaseTransaction) => T): T {
+  return db.transaction(run, { behavior: "immediate" });
+}
+
 export { getSqlite };
 
 /**

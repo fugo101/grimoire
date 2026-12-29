@@ -4,7 +4,11 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ResponsiveModal } from "@/components/responsive-modal";
 import { Button } from "@/components/ui/button";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
-import { TransactionForm } from "@/features/transactions/transaction-form";
+import {
+  TransactionForm,
+  invalidateTransactions,
+  isTransactionGone,
+} from "@/features/transactions/transaction-form";
 import { useFormatters } from "@/hooks/use-formatters";
 import { useLast } from "@/hooks/use-last";
 import { useOpenState } from "@/hooks/use-open-state";
@@ -43,11 +47,11 @@ export function TransactionRecord({
   const remove = useMutation({
     mutationFn: (id: string) => deleteTransaction(id),
     onSuccess: async (result) => {
-      if (!result.success) return;
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["transactions"] }),
-        queryClient.invalidateQueries({ queryKey: ["overview"] }),
-      ]);
+      if (!result.success) {
+        if (isTransactionGone(result)) void invalidateTransactions(queryClient);
+        return;
+      }
+      await invalidateTransactions(queryClient);
       toastSuccess(t("transactions.deleted"));
       onChanged(true);
     },

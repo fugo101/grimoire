@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { writeTransaction } from "@/lib/db";
 import { purposeSchema, type PurposeFormValues } from "@/lib/schemas";
 import { requireAuthForAction } from "@/server/auth-guard";
 import {
@@ -27,7 +28,9 @@ export async function createPurpose(
   // client-side, but the exported function is a public endpoint any client
   // can call directly.
   const data = purposeSchema.parse(input);
-  return createDimension(PURPOSE_DIMENSION, data.name);
+  return writeTransaction((tx) =>
+    createDimension(tx, PURPOSE_DIMENSION, data.name)
+  );
 }
 
 export async function updatePurpose(
@@ -39,7 +42,9 @@ export async function updatePurpose(
   z.string().min(1).parse(id);
 
   const data = purposeSchema.parse(input);
-  return renameDimension(PURPOSE_DIMENSION, id, data.name);
+  return writeTransaction((tx) =>
+    renameDimension(tx, PURPOSE_DIMENSION, id, data.name)
+  );
 }
 
 export async function deletePurpose(id: string): Promise<ActionState> {
@@ -47,5 +52,5 @@ export async function deletePurpose(id: string): Promise<ActionState> {
   if (authError) return authError;
   z.string().min(1).parse(id);
 
-  return deleteDimension(PURPOSE_DIMENSION, id);
+  return writeTransaction((tx) => deleteDimension(tx, PURPOSE_DIMENSION, id));
 }
