@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.12.0](https://github.com/fugo101/grimoire/compare/v2.11.1...v2.12.0) (2026-12-30)
+
+
+### Features
+
+* **mcp:** let an AI client correct the data in approved batches ([#228](https://github.com/fugo101/grimoire/issues/228)) ([81618ce](https://github.com/fugo101/grimoire/commit/81618ce851de84e837f4ce668c4187f88ce56a2f))
+* **mcp:** let an AI client read the data ([#226](https://github.com/fugo101/grimoire/issues/226)) ([a37cc96](https://github.com/fugo101/grimoire/commit/a37cc9603acc193b5d560c8dd2d59848b51cbda4))
+
 ## [2.11.1](https://github.com/fugo101/grimoire/compare/v2.11.0...v2.11.1) (2026-12-29)
 
 
