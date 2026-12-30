@@ -1,5 +1,6 @@
 import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from "jose";
 import { afterEach, beforeEach, vi } from "vitest";
+import messages from "../../messages/vi.json";
 
 /**
  * Cloudflare Access as the MCP endpoint sees it: a key pair standing in for
@@ -95,4 +96,46 @@ export async function rpc(response: Response) {
     : text.match(/^data: (\{.*\})$/m)?.[1];
   if (!data) throw new Error(`No JSON-RPC message in: ${text}`);
   return JSON.parse(data);
+}
+
+/**
+ * `getTranslations()` over the real catalog. next-intl finds it through its
+ * build plugin, which vitest does not run. No message an MCP tool sends
+ * interpolates, so this does not either. Use it as:
+ *
+ * ```ts
+ * vi.mock("next-intl/server", async () => {
+ *   const { catalogTranslations } = await import("@/test/mcp");
+ *   return { getTranslations: catalogTranslations };
+ * });
+ * ```
+ */
+export const catalogTranslations = async () => (key: string) =>
+  key
+    .split(".")
+    .reduce(
+      (node: unknown, part) => (node as Record<string, unknown>)[part],
+      messages
+    );
+
+type ToolResult = { content: { text: string }[]; isError?: boolean };
+
+/** Calls a tool through the real route. */
+export async function call(
+  name: string,
+  args: object = {}
+): Promise<ToolResult> {
+  const response = await (
+    await import("@/app/api/mcp/route")
+  ).POST(await mcpRequest("tools/call", { name, arguments: args }));
+  const message = await rpc(response);
+  if (!message.result) throw new Error(JSON.stringify(message));
+  return message.result;
+}
+
+/** The data a tool answered with; a refusal fails the test. */
+export async function read(name: string, args: object = {}) {
+  const result = await call(name, args);
+  if (result.isError) throw new Error(result.content[0].text);
+  return JSON.parse(result.content[0].text);
 }

@@ -4,7 +4,7 @@ Date: 2026-12-02
 
 ## Status
 
-Accepted. Not yet built.
+Accepted and built.
 
 ## Context
 
@@ -28,14 +28,14 @@ An AI client reading the data through MCP (ADR-0005) can spot all of these. The 
 - **Share Links are read-only through MCP.** What the admin shares stays a human decision, made in the UI.
 - **Writes happen only through `preview_changes(ops)` / `apply_changes(ops)`.**
   - Nothing is stored server-side between the two calls. `apply_changes` receives the same list that was previewed.
-  - Each op carries preconditions on the current values it expects. If any precondition no longer holds, the whole batch is refused.
+  - Each op carries preconditions on the current values it expects: a changed value names what it was, and a deletion names everything it deletes. If any precondition no longer holds, the whole batch is refused.
   - A batch runs in one SQLite transaction and holds at most 500 ops.
   - Ops that create an entity carry a temporary `ref`, which later ops in the same batch use in place of the id. The server generates the real id.
 - **`apply_changes` always requires a human.** It is marked `_meta["anthropic/requiresUserInteraction"]` and is never allow-listed. As a result, non-interactive runs cannot write.
 - **The preview reports, per Share Link, which Transactions would start and stop being Shared Transactions.** Apply refuses any batch that:
   - newly shares a Transaction without an explicit `acknowledgeNewExposure`, or
-  - leaves any Share Link with zero Purposes.
-- **A snapshot is taken before every apply.** `VACUUM INTO` writes into `snapshots/` inside the data volume, and the 10 most recent are kept.
+  - leaves any Share Link with zero Purposes. *Clarified when built:* a link that had none already does not block a batch, and the preview refuses this too, since such a batch could never be applied.
+- **A snapshot is taken before every apply.** `VACUUM INTO` writes into `snapshots/` inside the data volume, and the 10 most recent are kept. A batch that would be refused is found out by a dry run first and takes no snapshot, so refusals cannot push out the useful ones.
 
 ## Considered options
 

@@ -51,7 +51,7 @@ The server refuses to start if `ADMIN_PASSWORD` is empty or a well-known default
 
 ### MCP endpoint (optional)
 
-`/api/mcp` lets an AI client such as Claude Code read the data. It is off unless all four variables are set, and the server refuses to start with only some of them.
+`/api/mcp` lets an AI client such as Claude Code read the data and correct it in batches you approve. It is off unless all four variables are set, and the server refuses to start with only some of them.
 
 | Variable               | Description                                               |
 | ---------------------- | --------------------------------------------------------- |
@@ -77,6 +77,8 @@ chmod 700 ~/.claude/grimoire-mcp-headers.sh
 claude mcp add-json -s user grimoire \
   '{"type":"http","url":"https://<MCP_HOST>/api/mcp","headersHelper":"~/.claude/grimoire-mcp-headers.sh"}'
 ```
+
+Before each batch is applied, the whole database is copied to `snapshots/` in the same folder as the database file, and the 10 newest copies are kept. To go back to one, stop the app, delete the database's `-wal` and `-shm` files, put the copy in place of the database file, and start the app. Everything entered after that copy is lost.
 
 ## Scripts
 

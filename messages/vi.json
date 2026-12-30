@@ -316,6 +316,13 @@
     "transactions": {
       "notFound": "Không tìm thấy giao dịch."
     },
+    "changes": {
+      "stale": "Dữ liệu đã khác với lúc đọc. Hãy đọc lại rồi xem trước lại.",
+      "unknownRef": "Không có mục nào được tạo trước đó dưới tên tạm này.",
+      "duplicateRef": "Tên tạm này đã được dùng cho một mục khác.",
+      "newExposure": "Thay đổi này đưa thêm giao dịch lên link công khai. Cần xác nhận trước khi áp dụng.",
+      "emptiesShareLink": "Thay đổi này làm một link công khai không còn mục đích chi nào."
+    },
     "shareLinks": {
       "notFound": "Không tìm thấy liên kết.",
       "codeTaken": "Mã này đã tồn tại.",
