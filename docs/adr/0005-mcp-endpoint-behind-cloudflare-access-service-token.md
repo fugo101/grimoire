@@ -4,7 +4,7 @@ Date: 2026-12-02
 
 ## Status
 
-Accepted. Not yet built.
+Accepted. Built with the read tools; writes follow (ADR-0006).
 
 ## Context
 
@@ -20,7 +20,7 @@ That makes it a **fourth public surface**, next to `login`, `/api/public-report`
   - The guard verifies `Cf-Access-Jwt-Assertion` with `jose` against the team's JWKS: RS256, the team's `iss`, the application's `aud`, and `common_name` equal to the service token's Client ID.
   - It refuses any request whose `Host` is not the MCP hostname.
   - It reuses the existing Origin check.
-  - A startup assertion, next to `assertAuthSecret()`, refuses to boot when the team, AUD tag or Client ID is missing.
+  - A startup assertion, next to `assertAuthSecret()`, refuses to boot when the team, AUD tag or Client ID is missing. *Amended 2026-12-30:* only when some of the settings are there. With none of them the endpoint is off and answers 404, so an upgrade does not take down an instance that never set it up.
 - **The origin holds no secret.** A misconfigured Access policy, or a future path that reaches the origin without the tunnel, still cannot produce a correctly signed JWT for this `aud`.
 - On the client, the token is sent as the `CF-Access-Client-Id` / `CF-Access-Client-Secret` headers. It is configured at **user scope**, with the secret read from the macOS Keychain by a `headersHelper`, and never in `.mcp.json`, because this repository is public.
 - The token lifetime is 1 year, with Cloudflare's expiry alert on, and the inactive-token cleanup set to its maximum.
@@ -34,8 +34,10 @@ That makes it a **fourth public surface**, next to `login`, `/api/public-report`
 ## Consequences
 
 - CLAUDE.md's "exactly three public surfaces" paragraph becomes four, and this ADR is the reason.
-- These must be verified against the real deployment before the route is built on. Each check needs a control that must be rejected: a request with no token, and a request to the main hostname.
-  - Service tokens are available on the plan in use.
-  - An authenticated request reaches the origin carrying `Cf-Access-Jwt-Assertion`, with `common_name` equal to the Client ID.
-  - Whether strict mode is on.
-  - Streamed responses pass Traefik and `cloudflared` unbuffered.
+- Verified on 2026-12-30 through the real edge, tunnel and Traefik, against a container that echoed what reached it:
+  - The Free plan includes service tokens, and strict mode is off.
+  - No token, or a wrong secret, gets a 401 at the edge, on every path and method tried.
+  - With the token, the origin receives `Cf-Access-Jwt-Assertion`, with `common_name` equal to the Client ID and an empty `sub`. The Client Secret is removed on the way.
+  - An assertion the client sends itself is overwritten. A valid one without the token is refused, so a leaked assertion does not get past Access.
+  - Streamed responses arrive unbuffered.
+  - The main hostname stays public.

@@ -21,6 +21,11 @@ services:
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
       - AUTH_SECRET=${AUTH_SECRET:?Set AUTH_SECRET in .env}
       - DATABASE_URL=/app/data/data.db
+      # The MCP endpoint; off while all four are empty (see .env.example).
+      - MCP_HOST=${MCP_HOST:-}
+      - MCP_ACCESS_TEAM=${MCP_ACCESS_TEAM:-}
+      - MCP_ACCESS_AUD=${MCP_ACCESS_AUD:-}
+      - MCP_ACCESS_CLIENT_ID=${MCP_ACCESS_CLIENT_ID:-}
     volumes:
       - grimoire-data:/app/data
     # Mirrors the Dockerfile's own HEALTHCHECK so a `docker compose up` from

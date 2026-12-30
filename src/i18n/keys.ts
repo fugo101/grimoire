@@ -80,9 +80,9 @@ export function isMessageKey(
 
 /**
  * A translator for a key only known at runtime — an `ActionError` off the
- * wire, a schema message inside `<FieldError>`. next-intl types `t()` per key,
+ * wire, a schema message inside `<FieldError>`, an MCP tool's refusal. next-intl types `t()` per key,
  * and a call over the whole `MessageKey` union demands every message's ICU
- * arguments at once, so these two boundaries call it through this looser
+ * arguments at once, so these three boundaries call it through this looser
  * signature. Everywhere a key is written literally, `t()` keeps its full
  * per-key typing.
  */

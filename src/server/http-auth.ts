@@ -10,7 +10,7 @@ import { requireAuth, UnauthorizedError } from "@/server/auth-guard";
  * not the only thing standing between a private endpoint and a cross-site
  * request.
  */
-function originIsTrusted(request: Request): boolean {
+export function originIsTrusted(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
   try {

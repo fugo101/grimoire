@@ -28,11 +28,13 @@ export async function getFundingSources() {
   return (await db.select().from(fundingSources)).sort(byName);
 }
 
-function nextMonthStart(month: string): string {
-  const [year, mon] = month.split("-").map(Number);
-  const nextYear = mon === 12 ? year + 1 : year;
-  const nextMon = mon === 12 ? 1 : mon + 1;
-  return `${nextYear}-${String(nextMon).padStart(2, "0")}-01`;
+/**
+ * A bound that sorts after every date in the month and before the next one:
+ * "~" comes after any digit. The next month's first day would do the same, but
+ * a December in year 9999 has none that still sorts as text.
+ */
+function monthEnd(month: string): string {
+  return `${month}-~`;
 }
 
 /** Every column the list and report views render, joined to both dimensions. */
@@ -71,7 +73,7 @@ function monthConditions(filters?: { fromMonth?: string; toMonth?: string }) {
     conditions.push(gte(transactions.date, `${filters.fromMonth}-01`));
   }
   if (filters?.toMonth) {
-    conditions.push(lt(transactions.date, nextMonthStart(filters.toMonth)));
+    conditions.push(lt(transactions.date, monthEnd(filters.toMonth)));
   }
   return conditions;
 }
@@ -85,6 +87,18 @@ function monthConditions(filters?: { fromMonth?: string; toMonth?: string }) {
  */
 export type TransactionFilterInput = TransactionSearch;
 
+/** What a transaction has to satisfy to be listed under these filters. */
+export function transactionConditions(filters?: TransactionFilterInput) {
+  const conditions = monthConditions(filters);
+  if (filters?.purpose) {
+    conditions.push(eq(transactions.purposeId, filters.purpose));
+  }
+  if (filters?.fundingSource) {
+    conditions.push(eq(transactions.fundingSourceId, filters.fundingSource));
+  }
+  return conditions;
+}
+
 /**
  * The transaction list, narrowed by any combination of the two dimensions.
  *
@@ -96,14 +110,7 @@ export type TransactionFilterInput = TransactionSearch;
  * than a contradiction.
  */
 export async function getTransactions(filters?: TransactionFilterInput) {
-  const conditions = monthConditions(filters);
-
-  if (filters?.purpose) {
-    conditions.push(eq(transactions.purposeId, filters.purpose));
-  }
-  if (filters?.fundingSource) {
-    conditions.push(eq(transactions.fundingSourceId, filters.fundingSource));
-  }
+  const conditions = transactionConditions(filters);
 
   return selectTransactions()
     .where(conditions.length > 0 ? and(...conditions) : undefined)
@@ -145,7 +152,7 @@ export async function getTotalsByMonth(
     .where(
       and(
         gte(transactions.date, `${fromMonth}-01`),
-        lt(transactions.date, nextMonthStart(toMonth))
+        lt(transactions.date, monthEnd(toMonth))
       )
     )
     .groupBy(monthExpr)

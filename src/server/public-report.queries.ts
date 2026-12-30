@@ -11,8 +11,9 @@ import type { PublicReportUrlSearch } from "@/lib/search-params";
 import type { PublicReport } from "@/lib/types";
 
 /**
- * Everything /p/[code] renders, in one call, with no auth — one of only three
- * public surfaces in the app (the others are `login` and `/api/health`).
+ * Everything /p/[code] renders, in one call, with no auth — one of only four
+ * public surfaces in the app (the others are `login`, `/api/health` and
+ * `/api/mcp`).
  *
  * Called both by `app/api/public-report/route.ts` (for client refetches, no
  * auth check there either — see that file for why) and directly by the
