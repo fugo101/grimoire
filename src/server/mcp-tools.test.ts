@@ -60,6 +60,20 @@ const NEWEST_FIRST = [
 ];
 
 describe("the tool list", () => {
+  it("promises no news of changes, so no stream is held open for any", async () => {
+    const response = await POST(
+      await mcpRequest("initialize", {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "test", version: "0" },
+      })
+    );
+
+    expect((await rpc(response)).result.capabilities.tools).toEqual({
+      listChanged: false,
+    });
+  });
+
   it("offers reading and nothing else", async () => {
     const response = await POST(await mcpRequest("tools/list"));
     const { tools } = (await rpc(response)).result;
@@ -162,6 +176,45 @@ describe("list_transactions", () => {
     ).not.toBeNull();
   });
 
+  it.each(["9999-12", "2026-12"])(
+    "takes %s as an upper bound",
+    async (toMonth) => {
+      const { matching } = await read("list_transactions", { toMonth });
+
+      expect(matching.count).toBe(6);
+    }
+  );
+
+  it("finds nothing up to a month before all of them", async () => {
+    const { matching } = await read("list_transactions", {
+      toMonth: "0500-01",
+    });
+
+    expect(matching.count).toBe(0);
+  });
+
+  it("accepts its own cursor even after a mistyped date", async () => {
+    await db.insert(transactions).values(
+      ["odd-1", "odd-2"].map((id) => ({
+        id,
+        amount: 1000,
+        note: "",
+        date: "20226-03-01T09:00",
+        purposeId: PURPOSE.y,
+        fundingSourceId: FUNDING.a,
+      }))
+    );
+    const first = await read("list_transactions", { limit: 7 });
+    expect(ids(first.transactions).at(-1)).toMatch(/^odd-/);
+
+    const second = await read("list_transactions", {
+      limit: 7,
+      cursor: first.nextCursor,
+    });
+
+    expect(ids(second.transactions)).toEqual(["odd-1"]);
+  });
+
   it("keeps its place when the row it stopped at is gone", async () => {
     const first = await read("list_transactions", { limit: 2 });
     await db.delete(transactions).where(eq(transactions.id, TXN.febZA.id));
@@ -191,13 +244,30 @@ describe("list_transactions", () => {
   );
 
   it.each([
-    ["a month that is not one", { fromMonth: "2026-13" }],
     ["a filter it does not know", { purpose: PURPOSE.x }],
     ["a cursor it never gave", { cursor: "nonsense" }],
     ["a page of nothing", { limit: 0 }],
     ["a page too long to read", { limit: 100000 }],
   ])("refuses %s instead of ignoring it", async (_name, args) => {
     expect((await call("list_transactions", args)).isError).toBe(true);
+  });
+});
+
+describe("a month that is not one", () => {
+  it.each([
+    ["list_transactions", { fromMonth: "2026-13" }],
+    ["list_transactions", { toMonth: "03/2026" }],
+    ["get_overview", { month: "2026-3" }],
+  ])("is refused by %s in the catalog's words: %o", async (tool, args) => {
+    const result = await call(tool, args);
+
+    expect(result.isError).toBe(true);
+    expect(JSON.parse(result.content[0].text)).toEqual({
+      error: {
+        key: "validation.monthFormat",
+        message: messages.validation.monthFormat,
+      },
+    });
   });
 });
 

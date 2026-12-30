@@ -115,7 +115,7 @@ SQLite via better-sqlite3 with Drizzle ORM (`src/lib/db/index.ts`). WAL mode + 5
 
 **Migrations:** Versioned SQL migrations in `drizzle/` are the source of truth. After editing `schema.ts`, run `pnpm run db:generate` and commit the migration. They apply automatically on server startup via `src/lib/db/migrate.ts`, called from `src/instrumentation.node.ts`, itself invoked via `src/instrumentation.ts`'s `register()` hook (Next's own instrumentation convention) — explicitly skipped during `NEXT_PHASE=phase-production-build`, so `next build` never opens the database (enforced directly by CI's and the Docker build's `test ! -f data.db` steps). `migrate.ts` auto-baselines pre-existing databases (created by the old `db:push` flow with no `__drizzle_migrations` ledger): it stamps them as applied up to the migration matching their current columns, so existing volumes upgrade in place without `table already exists` / `duplicate column` errors. **Every new migration needs a matching `SCHEMA_PROBES` entry** or legacy databases replay incorrectly. `pnpm run db:push` remains for quick local iteration only.
 
-**Date handling:** `transactions.date` is an ISO string `YYYY-MM-DDTHH:mm`. Month filtering compares string prefixes — `fromMonth` uses `>= "${month}-01"`, `toMonth` uses `< nextMonthStart()` (see `nextMonthStart` in `queries.ts`). No `Date` math in SQL; lexicographic string ordering on ISO dates is the mechanism.
+**Date handling:** `transactions.date` is an ISO string `YYYY-MM-DDTHH:mm`. Month filtering compares string prefixes — `fromMonth` uses `>= "${month}-01"`, `toMonth` uses `< "${month}-~"` (see `monthEnd` in `queries.ts`). No `Date` math in SQL; lexicographic string ordering on ISO dates is the mechanism.
 
 ## Key Conventions
 

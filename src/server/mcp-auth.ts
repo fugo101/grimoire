@@ -93,7 +93,9 @@ async function isVouchedFor(
       audience,
       requiredClaims: ["exp"],
     });
-    return payload.common_name === clientId;
+    if (payload.common_name === clientId) return true;
+    console.warn("MCP request refused: not the configured service token");
+    return false;
   } catch (error) {
     // Refused either way, but keys that cannot be fetched refuse everyone, and
     // without a line in the log that looks like a wrong token.

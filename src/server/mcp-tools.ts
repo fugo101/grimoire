@@ -75,10 +75,25 @@ async function guarded(
   }
 }
 
-const month = monthSchema.describe("A month, as YYYY-MM");
+/**
+ * Months are checked by the tool rather than by its input schema: the SDK
+ * answers a schema failure itself, and would send the message's bare key.
+ */
+const month = z.string().describe("A month, as YYYY-MM");
 
-/** `<date>_<id>`. No date holds a "_", so the first one ends it. */
-const CURSOR = /^(\d{4}-[^_]+)_(.+)$/;
+const areMonths = (...months: (string | undefined)[]) =>
+  months.every(
+    (value) => value === undefined || monthSchema.safeParse(value).success
+  );
+
+const refuseMonth = () => refusal(actionError("validation.monthFormat"));
+
+/**
+ * `<date>_<id>`. No date holds a "_", so the first one ends it. The date's own
+ * shape is not checked: a mistyped one is stored as it is, and a page that ends
+ * on it has to be able to go on.
+ */
+const CURSOR = /^([^_]+)_(.+)$/;
 
 const toCursor = ({ date, id }: LedgerPosition) => `${date}_${id}`;
 
@@ -113,6 +128,8 @@ async function listTransactions({
   limit,
   cursor,
 }: z.output<typeof listTransactionsInput>): Promise<CallToolResult> {
+  if (!areMonths(fromMonth, toMonth)) return refuseMonth();
+
   // An id that names nothing would otherwise read as "nothing was spent".
   const known = (entries: { id: string }[], id?: string) =>
     id === undefined || entries.some((entry) => entry.id === id);
@@ -141,7 +158,12 @@ const annotations = { readOnlyHint: true, openWorldHint: false };
 export function createMcpServer(): McpServer {
   const server = new McpServer(
     { name: "grimoire", version: getAppVersion() },
-    { instructions: INSTRUCTIONS }
+    {
+      instructions: INSTRUCTIONS,
+      // The tools never change while a client is connected. Saying they might,
+      // the SDK's default, invites it to hold a stream open to hear about it.
+      capabilities: { tools: { listChanged: false } },
+    }
   );
 
   server.registerTool(
@@ -199,7 +221,12 @@ export function createMcpServer(): McpServer {
       inputSchema: z.strictObject({ month }),
       annotations,
     },
-    (input) => guarded(async () => answer(await getOverview(input.month)))
+    (input) =>
+      guarded(async () =>
+        areMonths(input.month)
+          ? answer(await getOverview(input.month))
+          : refuseMonth()
+      )
   );
 
   server.registerTool(

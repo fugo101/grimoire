@@ -62,10 +62,10 @@ The server refuses to start if `ADMIN_PASSWORD` is empty or a well-known default
 
 It needs a Cloudflare Access application over that whole hostname, with a **Service Auth** policy naming that one token. [ADR-0005](docs/adr/0005-mcp-endpoint-behind-cloudflare-access-service-token.md) has the reasons.
 
-On the client, keep the token's secret in the macOS Keychain and let a script hand it over:
+On the client, keep the token's secret in the macOS Keychain and let a script hand it over. The first command asks for the secret; put your own Client ID and hostname in the others:
 
 ```bash
-security add-generic-password -a grimoire-mcp -s cf-access-client-secret -w   # asks for the secret
+security add-generic-password -a grimoire-mcp -s cf-access-client-secret -w
 
 cat > ~/.claude/grimoire-mcp-headers.sh <<'EOF'
 #!/bin/sh

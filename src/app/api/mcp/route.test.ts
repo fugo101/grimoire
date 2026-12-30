@@ -42,14 +42,17 @@ describe("who may call the MCP endpoint", () => {
       () => assertion({ common_name: undefined, email: "a@example.test" }),
     ],
   ])("refuses %s", async (_name, make) => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const token = await make();
 
     const response = await POST(
-      await list({ "cf-access-jwt-assertion": await make() })
+      await list({ "cf-access-jwt-assertion": token })
     );
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "unauthorized" });
+    // The operator has to be able to tell a wrong setting from a wrong token.
+    expect(warned).toHaveBeenCalledTimes(token ? 1 : 0);
   });
 
   it("is not there on any other host, whatever the request carries", async () => {

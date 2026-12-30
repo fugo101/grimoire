@@ -15,10 +15,9 @@ import { msg } from "@/i18n/keys";
  * A `YYYY-MM` month key.
  *
  * Every month filter compares ISO date strings by prefix, so the *shape* of
- * this value is load-bearing rather than cosmetic. `nextMonthStart` parses it
- * with `Number`, and a non-numeric month yields the string "NaN-NaN-01" — which
- * sorts above every real ISO date, silently dropping the upper bound of the
- * range instead of erroring. A malformed lower bound is just as quiet: it
+ * this value is load-bearing rather than cosmetic. An upper bound that starts
+ * with a letter sorts above every real ISO date, silently dropping that end of
+ * the range instead of erroring. A malformed lower bound is just as quiet: it
  * matches nothing and the page renders as empty.
  *
  * Rejecting the value at the boundary is what keeps those two failures from
