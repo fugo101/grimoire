@@ -4,7 +4,7 @@ Date: 2026-12-02
 
 ## Status
 
-Accepted. Built with the read tools; writes follow (ADR-0006).
+Accepted and built. What the tools may change is ADR-0006.
 
 ## Context
 

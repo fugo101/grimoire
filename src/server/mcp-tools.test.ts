@@ -11,42 +11,17 @@ import {
   TXN,
   seedTwoDimensions,
 } from "@/test/fixtures";
-import { mcpRequest, rpc, withAccess } from "@/test/mcp";
+import { call, mcpRequest, read, rpc, withAccess } from "@/test/mcp";
 import { withTempDatabase } from "@/test/temp-db";
 import messages from "../../messages/vi.json";
 
-// next-intl finds the app's catalog through its build plugin, which vitest
-// does not run. This reads the same one; no message here interpolates.
-vi.mock("next-intl/server", () => ({
-  getTranslations: async () => (key: string) =>
-    key
-      .split(".")
-      .reduce(
-        (node: unknown, part) => (node as Record<string, unknown>)[part],
-        messages
-      ),
-}));
+vi.mock("next-intl/server", async () => {
+  const { catalogTranslations } = await import("@/test/mcp");
+  return { getTranslations: catalogTranslations };
+});
 
 withAccess();
 withTempDatabase("mcp-tools-test", seedTwoDimensions);
-
-type ToolResult = { content: { text: string }[]; isError?: boolean };
-
-async function call(name: string, args: object = {}): Promise<ToolResult> {
-  const response = await POST(
-    await mcpRequest("tools/call", { name, arguments: args })
-  );
-  const message = await rpc(response);
-  if (!message.result) throw new Error(JSON.stringify(message));
-  return message.result;
-}
-
-/** The data a tool answered with; a refusal fails the test. */
-async function read(name: string, args: object = {}) {
-  const result = await call(name, args);
-  if (result.isError) throw new Error(result.content[0].text);
-  return JSON.parse(result.content[0].text);
-}
 
 const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
 
@@ -74,19 +49,21 @@ describe("the tool list", () => {
     });
   });
 
-  it("offers reading and nothing else", async () => {
+  it("offers these and nothing else", async () => {
     const response = await POST(await mcpRequest("tools/list"));
     const { tools } = (await rpc(response)).result;
 
     expect(tools.map((tool: { name: string }) => tool.name).sort()).toEqual([
+      "apply_changes",
       "get_overview",
       "list_funding_sources",
       "list_purposes",
       "list_share_links",
       "list_transactions",
+      "preview_changes",
     ]);
     for (const tool of tools) {
-      expect(tool.annotations).toMatchObject({ readOnlyHint: true });
+      expect(tool.annotations.readOnlyHint).toBe(tool.name !== "apply_changes");
       expect(tool.description).toBeTruthy();
     }
   });
