@@ -25,6 +25,7 @@
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@liqui-design/glass": "0.8.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-table": "^9.3.1",

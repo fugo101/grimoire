@@ -85,6 +85,18 @@ function monthConditions(filters?: { fromMonth?: string; toMonth?: string }) {
  */
 export type TransactionFilterInput = TransactionSearch;
 
+/** What a transaction has to satisfy to be listed under these filters. */
+export function transactionConditions(filters?: TransactionFilterInput) {
+  const conditions = monthConditions(filters);
+  if (filters?.purpose) {
+    conditions.push(eq(transactions.purposeId, filters.purpose));
+  }
+  if (filters?.fundingSource) {
+    conditions.push(eq(transactions.fundingSourceId, filters.fundingSource));
+  }
+  return conditions;
+}
+
 /**
  * The transaction list, narrowed by any combination of the two dimensions.
  *
@@ -96,14 +108,7 @@ export type TransactionFilterInput = TransactionSearch;
  * than a contradiction.
  */
 export async function getTransactions(filters?: TransactionFilterInput) {
-  const conditions = monthConditions(filters);
-
-  if (filters?.purpose) {
-    conditions.push(eq(transactions.purposeId, filters.purpose));
-  }
-  if (filters?.fundingSource) {
-    conditions.push(eq(transactions.fundingSourceId, filters.fundingSource));
-  }
+  const conditions = transactionConditions(filters);
 
   return selectTransactions()
     .where(conditions.length > 0 ? and(...conditions) : undefined)

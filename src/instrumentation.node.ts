@@ -1,6 +1,7 @@
 import { assertAdminCredentials, assertAuthSecret } from "@/lib/auth";
 import { runMigrations } from "@/lib/db/migrate";
 import { closeDatabase } from "@/lib/db";
+import { readMcpConfig } from "@/server/mcp-auth";
 
 // Runs once, as a module side effect, the first (and only) time
 // instrumentation.ts dynamically imports this file.
@@ -13,6 +14,7 @@ import { closeDatabase } from "@/lib/db";
 try {
   assertAuthSecret();
   assertAdminCredentials();
+  readMcpConfig();
 } catch (err) {
   console.error(
     `Refusing to start: ${err instanceof Error ? err.message : String(err)}`

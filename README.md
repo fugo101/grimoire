@@ -49,6 +49,35 @@ pnpm run dev                 # migrations apply automatically on startup
 
 The server refuses to start if `ADMIN_PASSWORD` is empty or a well-known default (`changeme`, `password`, `admin`, `123456`), or if `AUTH_SECRET` is shorter than 32 characters or still the old `.env.example` sample. Generate a secret with `openssl rand -base64 32`.
 
+### MCP endpoint (optional)
+
+`/api/mcp` lets an AI client such as Claude Code read the data. It is off unless all four variables are set, and the server refuses to start with only some of them.
+
+| Variable               | Description                                               |
+| ---------------------- | --------------------------------------------------------- |
+| `MCP_HOST`             | The hostname it answers on, separate from the app's own   |
+| `MCP_ACCESS_TEAM`      | `<team>` in `https://<team>.cloudflareaccess.com`         |
+| `MCP_ACCESS_AUD`       | The Access application's Audience (AUD) tag               |
+| `MCP_ACCESS_CLIENT_ID` | The Client ID of the one service token that is let in     |
+
+It needs a Cloudflare Access application over that whole hostname, with a **Service Auth** policy naming that one token. [ADR-0005](docs/adr/0005-mcp-endpoint-behind-cloudflare-access-service-token.md) has the reasons.
+
+On the client, keep the token's secret in the macOS Keychain and let a script hand it over:
+
+```bash
+security add-generic-password -a grimoire-mcp -s cf-access-client-secret -w   # asks for the secret
+
+cat > ~/.claude/grimoire-mcp-headers.sh <<'EOF'
+#!/bin/sh
+secret=$(security find-generic-password -a grimoire-mcp -s cf-access-client-secret -w) || exit 1
+printf '{"CF-Access-Client-Id":"%s","CF-Access-Client-Secret":"%s"}' "<client id>" "$secret"
+EOF
+chmod 700 ~/.claude/grimoire-mcp-headers.sh
+
+claude mcp add-json -s user grimoire \
+  '{"type":"http","url":"https://<MCP_HOST>/api/mcp","headersHelper":"~/.claude/grimoire-mcp-headers.sh"}'
+```
+
 ## Scripts
 
 | Command                | Description           |
