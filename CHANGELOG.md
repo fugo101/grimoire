@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.1](https://github.com/fugo101/grimoire/compare/v2.11.0...v2.11.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **transactions:** refuse writes to a missing transaction ([#223](https://github.com/fugo101/grimoire/issues/223)) ([44d5fb1](https://github.com/fugo101/grimoire/commit/44d5fb121c9a40a27fb35f2db3fcd4319cec9bb5))
+
 ## [2.11.0](https://github.com/fugo101/grimoire/compare/v2.10.0...v2.11.0) (2026-12-28)
 
 
