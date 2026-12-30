@@ -55,6 +55,12 @@ const id = z.string().min(1);
 /** A real minute, local time. The length keeps out a "Z", which zod allows. */
 const date = z.iso.datetime({ local: true, precision: -1 }).length(16);
 
+/**
+ * Whole dong for what is written, as the UI's amount field allows. What is
+ * already stored is matched as any number, so a fraction can be corrected.
+ */
+const amount = z.int();
+
 const changed = <T extends z.ZodType>(from: z.ZodType<z.output<T>>, to: T) =>
   z.strictObject({ from, to });
 
@@ -62,7 +68,7 @@ const transactionChanges = z
   .strictObject({
     // What is stored may be mistyped, and has to be nameable to be corrected.
     date: changed(z.string(), date),
-    amount: changed(z.number(), z.number()),
+    amount: changed(z.number(), amount),
     note: changed(z.string(), z.string()),
     purposeId: changed(z.string(), id),
     fundingSourceId: changed(z.string(), id),
@@ -77,7 +83,7 @@ const operation = z.discriminatedUnion("op", [
     op: z.literal("create_transaction"),
     ref,
     date,
-    amount: z.number(),
+    amount,
     note: z.string(),
     purposeId: id,
     fundingSourceId: id,
@@ -117,6 +123,16 @@ const operation = z.discriminatedUnion("op", [
 type Operation = z.output<typeof operation>;
 
 export const operationsSchema = z.array(operation).min(1).max(500);
+
+/**
+ * What the user agreed to make visible, as the preview listed it. A bare "yes"
+ * would also cover a link the admin enabled or widened after the preview.
+ */
+export const acknowledgementSchema = z.array(
+  z.strictObject({ id, startsSharing: z.array(z.int().min(0)) })
+);
+
+type Acknowledgement = z.output<typeof acknowledgementSchema>;
 
 /** Thrown to undo the whole batch; the tool answers with what it carries. */
 export class ChangesRefused extends Error {
@@ -373,7 +389,7 @@ type Sharing = ReturnType<typeof readSharing>;
 /**
  * What a batch does to each Share Link it affects.
  *
- * A Transaction is named by the position of the operation that moved it: there
+ * A Transaction is named by the position of the last operation on it: there
  * always is one, since no operation changes what a link covers other than by
  * deleting a Purpose that has no Transactions left. Ids would be several times
  * longer, and one being created has none to give in a preview.
@@ -384,7 +400,7 @@ function compareSharing(
   touchedBy: Map<string, number>
 ) {
   const positions = (ids: Set<string>) =>
-    [...ids].map((id) => touchedBy.get(id)).sort((a, b) => a! - b!);
+    [...ids].map((id) => touchedBy.get(id)!).sort((a, b) => a - b);
 
   // The same links in the same order: no operation adds, removes or edits one.
   return before
@@ -427,13 +443,7 @@ function perform(tx: DatabaseTransaction, operations: Operation[]) {
       shareLinks: emptied.map(({ id, name }) => ({ id, name })),
     });
   }
-  return {
-    created: batch.created(),
-    shareLinks: affected,
-    needsAcknowledgement: affected.some(
-      (link) => link.startsSharing.length > 0
-    ),
-  };
+  return { created: batch.created(), shareLinks: affected };
 }
 
 /** Runs a write and takes it back, so what it reports is what would happen. */
@@ -452,10 +462,24 @@ function dryRun<T>(run: (tx: DatabaseTransaction) => T): T {
 }
 
 export function previewChanges(operations: Operation[]) {
-  const { shareLinks, needsAcknowledgement } = dryRun((tx) =>
-    perform(tx, operations)
-  );
-  return { ops: operations.length, shareLinks, needsAcknowledgement };
+  const { shareLinks } = dryRun((tx) => perform(tx, operations));
+  return {
+    ops: operations.length,
+    shareLinks,
+    needsAcknowledgement: !isAgreed(shareLinks, []),
+  };
+}
+
+function isAgreed(
+  shareLinks: ReturnType<typeof compareSharing>,
+  acknowledged: Acknowledgement
+): boolean {
+  return shareLinks.every((link) => {
+    const agreed = acknowledged.find(({ id }) => id === link.id);
+    return link.startsSharing.every((position) =>
+      agreed?.startsSharing.includes(position)
+    );
+  });
 }
 
 /**
@@ -465,16 +489,16 @@ export function previewChanges(operations: Operation[]) {
  */
 export function applyChanges(
   operations: Operation[],
-  { acknowledgeNewExposure }: { acknowledgeNewExposure: boolean }
+  acknowledged: Acknowledgement
 ) {
   const run = (tx: DatabaseTransaction) => {
-    const { needsAcknowledgement, ...result } = perform(tx, operations);
-    if (needsAcknowledgement && !acknowledgeNewExposure) {
+    const { created, shareLinks } = perform(tx, operations);
+    if (!isAgreed(shareLinks, acknowledged)) {
       throw new ChangesRefused(actionError("errors.changes.newExposure"), {
-        shareLinks: result.shareLinks,
+        shareLinks,
       });
     }
-    return result;
+    return { created, shareLinks };
   };
   dryRun(run);
   const snapshot = saveSnapshot();

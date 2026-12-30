@@ -20,6 +20,7 @@ import {
 } from "@/server/dimensions.server";
 import {
   ChangesRefused,
+  acknowledgementSchema,
   applyChanges,
   operationsSchema,
   previewChanges,
@@ -281,7 +282,7 @@ export function createMcpServer(): McpServer {
     {
       title: "Preview changes",
       description:
-        "Checks a batch of changes and reports its effect on each Share Link, without changing anything. `startsSharing` and `stopsSharing` are the positions of the operations whose Transactions would start or stop being visible to that link's readers. A refusal names the first operation at fault.",
+        "Checks a batch of changes and reports its effect on each Share Link, without changing anything. `startsSharing` and `stopsSharing` are the positions of the operations whose Transactions would start or stop being visible to that link's readers. A refusal gives the position of the first operation at fault, or the Share Links it is about.",
       inputSchema: z.strictObject({ ops }),
       annotations,
     },
@@ -293,14 +294,13 @@ export function createMcpServer(): McpServer {
     {
       title: "Apply changes",
       description:
-        "Carries out a batch that preview_changes accepted, all of it or nothing. Refused if any value has changed since it was read. `created` gives the real id for each ref.",
+        "Carries out a batch that preview_changes accepted, all of it or nothing. Refused if a value it changes, or anything about a Transaction it deletes, is no longer what the operation says. Other values are not checked: if you chose a change because of a note or an amount and time has passed, read it again first. `created` gives the real id for each ref.",
       inputSchema: z.strictObject({
         ops,
-        acknowledgeNewExposure: z
-          .boolean()
-          .default(false)
+        acknowledgeNewExposure: acknowledgementSchema
+          .default([])
           .describe(
-            "Set to true only after the user has agreed to the Transactions that the preview listed under startsSharing."
+            "The id and startsSharing of each Share Link in the preview, once the user has agreed that those Transactions become visible through it. Leave out when needsAcknowledgement is false."
           ),
       }),
       annotations: {
@@ -314,7 +314,7 @@ export function createMcpServer(): McpServer {
       _meta: { "anthropic/requiresUserInteraction": true },
     },
     ({ ops, acknowledgeNewExposure }) =>
-      guarded(async () => answer(applyChanges(ops, { acknowledgeNewExposure })))
+      guarded(async () => answer(applyChanges(ops, acknowledgeNewExposure)))
   );
 
   return server;

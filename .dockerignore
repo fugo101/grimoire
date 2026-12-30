@@ -4,6 +4,7 @@ node_modules
 *.db
 *.db-wal
 *.db-shm
+snapshots
 .env
 .env.*
 .prettierrc.json

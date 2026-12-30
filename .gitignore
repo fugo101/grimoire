@@ -48,6 +48,8 @@ yarn-error.log*
 *.db
 *.db-wal
 *.db-shm
+# Copies made before an AI client's changes; one that was cut off is not a .db.
+/snapshots/
 grimoire-data.tar.gz
 
 # vercel

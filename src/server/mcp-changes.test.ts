@@ -295,6 +295,63 @@ describe.each(["preview_changes", "apply_changes"])("%s refuses", (tool) => {
     expect(snapshots()).toEqual([]);
   });
 
+  const row = { ...TXN.febXB, note: "" };
+  const { id: rowId, ...values } = row;
+  const elsewhere = {
+    date: "2026-02-12T09:01",
+    amount: 33001,
+    note: "khác",
+    purposeId: PURPOSE.y,
+    fundingSourceId: FUNDING.a,
+  };
+
+  it.each(Object.keys(values) as (keyof typeof values)[])(
+    "a Transaction whose %s alone is not what was expected",
+    async (field) => {
+      const stale = { key: "errors.changes.stale", op: 0, field };
+      const update = (from: unknown): Op => ({
+        op: "update_transaction",
+        id: rowId,
+        changes: { [field]: { from, to: values[field] } },
+      });
+      const deletion = (expected: object): Op => ({
+        op: "delete_transaction",
+        id: rowId,
+        expect: expected,
+      });
+
+      expect(
+        await refused(tool, { ops: [update(elsewhere[field])] })
+      ).toMatchObject(stale);
+      expect(
+        await refused(tool, {
+          ops: [deletion({ ...values, [field]: elsewhere[field] })],
+        })
+      ).toMatchObject(stale);
+      // The control: the same two with the right value are accepted.
+      await preview(update(values[field]), deletion(values));
+    }
+  );
+
+  it.each([
+    ["purpose", PURPOSE.x, "Mục X"],
+    ["funding_source", FUNDING.a, "Nguồn A"],
+  ])(
+    "a rename of a %s from a name it no longer has",
+    async (kind, id, name) => {
+      const renameFrom = (from: string): Op => ({
+        op: `rename_${kind}`,
+        id,
+        name: { from, to: "Tên mới" },
+      });
+
+      expect(
+        await refused(tool, { ops: [renameFrom("Tên cũ")] })
+      ).toMatchObject({ key: "errors.changes.stale", field: "name" });
+      await preview(renameFrom(name));
+    }
+  );
+
   it("says what a stale value is now", async () => {
     const error = await refused(tool, {
       ops: [
@@ -337,6 +394,16 @@ describe.each(["preview_changes", "apply_changes"])("%s refuses", (tool) => {
       "an update of nothing",
       [{ op: "update_transaction", id: TXN.janXA.id, changes: {} }],
     ],
+    ...[0.4, 5500.5, 1e300].map((to): [string, Op[]] => [
+      `${to} as an amount`,
+      [
+        {
+          op: "update_transaction",
+          id: TXN.janXA.id,
+          changes: { amount: { from: 11000, to } },
+        },
+      ],
+    ]),
     ...[
       "2026-04-01",
       "2026-02-30T09:00",
@@ -410,8 +477,63 @@ describe("what becomes visible through a Share Link", () => {
     expect(everything()).toEqual(before);
     expect(snapshots()).toEqual([]);
 
-    await apply([shareZ], { acknowledgeNewExposure: true });
+    await apply([shareZ], {
+      acknowledgeNewExposure: [{ id: "link-1", startsSharing: [0] }],
+    });
     expect(transaction(TXN.febZA.id)?.purposeId).toBe(PURPOSE.y);
+  });
+
+  it("needs one for each link and each Transaction, not for the batch", async () => {
+    const newZ = move(TXN.janXA, PURPOSE.z);
+    const agreed = [{ id: "link-1", startsSharing: [0] }];
+    const ops = [shareZ, newZ];
+    expect((await preview(...ops)).shareLinks).toHaveLength(1);
+
+    // Between the preview and the apply, the admin turns the other link on.
+    const enable = (enabled: boolean) =>
+      db
+        .update(shareLinks)
+        .set({ enabled })
+        .where(eq(shareLinks.id, "link-off"))
+        .run();
+    enable(true);
+    const error = await refused("apply_changes", {
+      ops,
+      acknowledgeNewExposure: agreed,
+    });
+    expect(error.key).toBe("errors.changes.newExposure");
+    expect(error.shareLinks).toHaveLength(2);
+    expect(
+      await refused("apply_changes", {
+        ops: [newZ, shareZ],
+        acknowledgeNewExposure: [
+          ...agreed,
+          { id: "link-off", startsSharing: [0] },
+        ],
+      })
+    ).toMatchObject({ key: "errors.changes.newExposure" });
+
+    // The control: what was agreed to goes through.
+    enable(false);
+    await apply(ops, { acknowledgeNewExposure: agreed });
+    expect(transaction(TXN.febZA.id)?.purposeId).toBe(PURPOSE.y);
+  });
+
+  it("is not agreed to for one link by agreeing for another", async () => {
+    db.insert(shareLinks).values({ id: "link-2", code: "second-code" }).run();
+    db.insert(shareLinkPurposes)
+      .values({ shareLinkId: "link-2", purposeId: PURPOSE.y })
+      .run();
+    const first = { id: "link-1", startsSharing: [0] };
+    const second = { id: "link-2", startsSharing: [0] };
+
+    expect(
+      await refused("apply_changes", {
+        ops: [shareZ],
+        acknowledgeNewExposure: [first],
+      })
+    ).toMatchObject({ key: "errors.changes.newExposure" });
+    await apply([shareZ], { acknowledgeNewExposure: [first, second] });
   });
 
   it("needs none to go down", async () => {
@@ -474,7 +596,6 @@ describe("what becomes visible through a Share Link", () => {
           move(TXN.febZA, PURPOSE.y),
           { op: "delete_purpose", id: PURPOSE.z, name: "Mục Z" },
         ],
-        ...(tool === "apply_changes" && { acknowledgeNewExposure: true }),
       });
 
       expect(error.key).toBe("errors.changes.emptiesShareLink");
@@ -532,6 +653,34 @@ describe("the snapshot before each apply", () => {
     }
 
     expect(snapshots()).toEqual([...made.slice(-10), "mine.db"].sort());
+  });
+
+  it("is never the one removed, even when the clock was ahead before", async () => {
+    fs.mkdirSync(snapshotDirectory());
+    for (let day = 10; day < 20; day++) {
+      const name = `2099-01-${day}T00-00-00-000Z-abcd.db`;
+      fs.writeFileSync(path.join(snapshotDirectory(), name), "");
+    }
+
+    const { snapshot } = await apply([nudge(11000, 5)]);
+
+    expect(snapshots()).toHaveLength(10);
+    expect(snapshots()).toContain(snapshot);
+  });
+
+  it("clears away a copy that was cut off", async () => {
+    fs.mkdirSync(snapshotDirectory());
+    fs.writeFileSync(
+      path.join(
+        snapshotDirectory(),
+        "2026-01-01T00-00-00-000Z-abcd.db.partial"
+      ),
+      ""
+    );
+
+    const { snapshot } = await apply([nudge(11000, 5)]);
+
+    expect(snapshots()).toEqual([snapshot]);
   });
 
   it("is required: without it nothing is written", async () => {

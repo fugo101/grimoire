@@ -6,8 +6,11 @@ import { getSqlite } from "@/lib/db";
 
 const KEPT = 10;
 
+const PARTIAL = ".partial";
+
 /** `2026-12-30T04-43-40-123Z-x7Kq.db`: sorts by time, and only ours match. */
-const SNAPSHOT = /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-[\w-]{4}\.db$/;
+const SNAPSHOT =
+  /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-[\w-]{4}\.db(\.partial)?$/;
 
 /**
  * Copies the whole database into `snapshots/` beside it and returns the copy's
@@ -24,7 +27,7 @@ export function saveSnapshot(): string {
 
   const time = new Date().toISOString().replace(/[:.]/g, "-");
   const name = `${time}-${nanoid(4)}.db`;
-  const partial = path.join(directory, `${name}.partial`);
+  const partial = path.join(directory, name + PARTIAL);
   try {
     sqlite.prepare("VACUUM INTO ?").run(partial);
     fs.renameSync(partial, path.join(directory, name));
@@ -33,9 +36,16 @@ export function saveSnapshot(): string {
     throw error;
   }
 
-  const saved = fs.readdirSync(directory).filter((file) => SNAPSHOT.test(file));
-  for (const old of saved.sort().slice(0, -KEPT)) {
-    fs.rmSync(path.join(directory, old));
+  // Never the new one, which a clock that ran ahead before could sort as oldest.
+  const others = fs
+    .readdirSync(directory)
+    .filter((file) => SNAPSHOT.test(file) && file !== name)
+    .sort();
+  // Copies are made one at a time, so a partial one is what a kill left behind.
+  const cutOff = others.filter((file) => file.endsWith(PARTIAL));
+  const whole = others.filter((file) => !file.endsWith(PARTIAL));
+  for (const file of [...cutOff, ...whole.slice(0, -(KEPT - 1))]) {
+    fs.rmSync(path.join(directory, file));
   }
   return name;
 }
