@@ -11,9 +11,9 @@ const SERIES_MONTHS = 6;
  * Everything the overview screen renders, in one call. Called both by
  * `app/api/overview/route.ts` (after its own auth check, for client
  * refetches) and directly by the dashboard page's server component during
- * prefetch — no auth check in here, since neither caller needs a second one:
- * the Route Handler already did its own, and the page is only ever reached
- * through `app/dashboard/layout.tsx`'s `readSession()` redirect.
+ * prefetch — no auth check in here, since each caller does its own first: the
+ * Route Handler through `guardApiRequest()`, the page through
+ * `requirePageSession()`.
  *
  * The roll-up is by **Purpose**, so the headline chart answers "what was the
  * money spent on?". It used to climb each row's category to its root ancestor,

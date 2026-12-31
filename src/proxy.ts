@@ -14,10 +14,9 @@ import {
  *
  * It mints a per-request CSP nonce and may renew an already valid session.
  * Renewal never rejects, redirects, deletes a cookie or authorises anything.
- * `readSession()` in the dashboard layout is the UX guard.
- * `requireAuth()`/`requireAuthForAction()` in `src/server/auth-guard.ts` is the
- * security boundary, checked inside every private Server Action and Route
- * Handler. A Server Action reference can be posted to any route regardless of
+ * `src/server/auth-guard.ts` holds the security boundary: `requirePageSession()`
+ * in every dashboard page, `requireAuth()`/`requireAuthForAction()` inside every
+ * private Route Handler and Server Action. A Server Action reference can be posted to any route regardless of
  * which page rendered it, so this proxy's matcher cannot enforce that boundary.
  * Adding an auth check to this file would not add a layer; it would create a
  * second, weaker place to look for one.

@@ -3,6 +3,7 @@ import { getCurrentMonth } from "@/lib/format";
 import { getQueryClient } from "@/lib/query-client";
 import { overviewQueryOptions } from "@/lib/query-options";
 import { readOverviewSearch } from "@/lib/search-params";
+import { requirePageSession } from "@/server/auth-guard";
 import { getOverview } from "@/server/overview.queries";
 import { OverviewView } from "./overview-view";
 
@@ -11,6 +12,7 @@ export default async function OverviewPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requirePageSession();
   const raw = await searchParams;
   const { month: parsedMonth } = readOverviewSearch(raw);
   const month = parsedMonth ?? getCurrentMonth();

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { INSTALLED_APP_ICONS } from "@/lib/root-icons";
-import { redirect } from "next/navigation";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { getFundingSources, getPurposes } from "@/lib/db/queries";
 import { getQueryClient } from "@/lib/query-client";
@@ -8,7 +7,7 @@ import {
   fundingSourcesQueryOptions,
   purposesQueryOptions,
 } from "@/lib/query-options";
-import { readSession } from "@/server/auth-guard";
+import { requirePageSession } from "@/server/auth-guard";
 import { DashboardShell } from "./dashboard-shell";
 
 export const metadata: Metadata = {
@@ -17,20 +16,17 @@ export const metadata: Metadata = {
 };
 
 /**
- * Replaces `src/proxy.ts` / `dashboard/route.tsx`'s `beforeLoad`. This is a
- * UX guard only — it keeps signed-out visitors off the screen, and (like
- * `beforeLoad`) also runs on every client-side navigation because the App
- * Router re-fetches this layout's RSC payload on navigation too. The actual
- * security boundary is `requireAuth`/`requireAuthForAction` on every
- * private Server Action and Route Handler — see `src/server/auth-guard.ts`.
+ * The check here covers only what this layout reads itself. It does not cover
+ * the pages below, which are rendered independently of it, nor does it run
+ * again when the client moves between them: every page calls
+ * `requirePageSession()` on its own — see `src/server/auth-guard.ts`.
  */
 export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const admin = await readSession();
-  if (!admin) redirect("/login");
+  await requirePageSession();
 
   const queryClient = getQueryClient();
   const [purposes, fundingSources] = await Promise.all([

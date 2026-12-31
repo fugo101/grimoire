@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME, verifyToken } from "@/lib/auth";
 import { actionError } from "@/i18n/keys";
 import type { ActionState } from "@/lib/types";
@@ -11,11 +12,7 @@ export class UnauthorizedError extends Error {
   }
 }
 
-/**
- * UX-guard read — used by `app/dashboard/layout.tsx` to keep signed-out
- * visitors off the screen, the same role `beforeLoad` played under TanStack
- * Router. Not the security boundary by itself; see `requireAuth` for that.
- */
+/** The signed-in admin, or null. It rejects nobody; the callers below do. */
 export async function readSession(): Promise<{ sub: string } | null> {
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   return token ? await verifyToken(token) : null;
@@ -34,6 +31,22 @@ export async function readSession(): Promise<{ sub: string } | null> {
 export async function requireAuth(): Promise<{ sub: string }> {
   const admin = await readSession();
   if (!admin) throw new UnauthorizedError();
+  return admin;
+}
+
+/**
+ * The security boundary for every page under `/dashboard`: call it first,
+ * before anything is read.
+ *
+ * The layout's own call does not cover the pages below it. Next renders a
+ * layout and its page independently, and does not render the layout again when
+ * the client moves between screens, so a page that reads data has to check for
+ * itself. `app/dashboard/page-session.test.ts` runs every page without a
+ * session and fails for one that forgets.
+ */
+export async function requirePageSession(): Promise<{ sub: string }> {
+  const admin = await readSession();
+  if (!admin) redirect("/login");
   return admin;
 }
 
