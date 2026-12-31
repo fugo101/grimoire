@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { HeadlineAmount } from "@/components/amount";
+import { FigureLabel } from "@/components/updating";
 import { RING, ringBands } from "@/features/overview/ring-geometry";
 import { rankLineId } from "@/features/overview/purpose-ranking";
 import { useFormatters } from "@/hooks/use-formatters";
@@ -26,6 +27,7 @@ export function MonthRing({
   count,
   items,
   settle,
+  isUpdating = false,
   className,
 }: {
   month: string;
@@ -36,6 +38,8 @@ export function MonthRing({
   items: PurposeTotal[];
   /** After a step to another month, not on first load. */
   settle: boolean;
+  /** While these are not yet the figures asked for. */
+  isUpdating?: boolean;
   className?: string;
 }) {
   const t = useTranslations("overview");
@@ -120,7 +124,9 @@ export function MonthRing({
           className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center text-center text-small leading-[1.4] text-muted-foreground @max-[17rem]:static @max-[17rem]:mb-2 @max-[17rem]:text-[0.8125rem]"
         >
           <p className="text-balance">
-            {until ? t("total.labelUntil", { day: until }) : t("total.label")}
+            <FigureLabel isUpdating={isUpdating}>
+              {until ? t("total.labelUntil", { day: until }) : t("total.label")}
+            </FigureLabel>
           </p>
           <HeadlineAmount
             value={total}

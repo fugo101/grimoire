@@ -192,7 +192,7 @@ export function PublicTransactionList({
       {shownCount < transactions.length && (
         <Button
           // Printed if the rows are not, so nobody takes them for the whole.
-          className="mt-3 w-full"
+          className="mt-3 w-full in-[.outdated]:[--lq-text:var(--placeholder)]"
           onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
         >
           {t("publicReport.list.showMore", {

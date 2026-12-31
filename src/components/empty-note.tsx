@@ -10,7 +10,8 @@ export function EmptyNote({
 }) {
   return (
     <div>
-      <h2>{title}</h2>
+      {/* An answer and not a name, so `outdated` greys it with the figures. */}
+      <h2 className="text-foreground">{title}</h2>
       {text && <p className="mt-2 text-muted-foreground">{text}</p>}
       {children && <div className="mt-3">{children}</div>}
     </div>

@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 import { Amount } from "@/components/amount";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { FundingSplit } from "@/features/overview/funding-split";
 import { useFormatters } from "@/hooks/use-formatters";
+import { transactionsQueryOptions } from "@/lib/query-options";
 import { transactionsHref } from "@/lib/search-params";
 import type { PurposeTotal } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -84,6 +86,8 @@ function RankingLine({
 }) {
   const t = useTranslations("overview.breakdown");
   const { formatShare } = useFormatters();
+  const queryClient = useQueryClient();
+  const search = { fromMonth: month, toMonth: month, purpose: item.id };
   const splitId = useId();
   const [open, setOpen] = useState(startOpen);
   // One source would only restate the figure above it.
@@ -109,12 +113,12 @@ function RankingLine({
         </Button>
       )}
       <Link
-        href={transactionsHref({
-          fromMonth: month,
-          toMonth: month,
-          purpose: item.id,
-        })}
+        href={transactionsHref(search)}
         prefetch={false}
+        // Its figures come beside the screen and not after it.
+        onNavigate={() =>
+          void queryClient.prefetchQuery(transactionsQueryOptions(search))
+        }
         className="group/line col-span-3 col-start-2 row-start-1 grid min-h-hit grid-cols-subgrid items-baseline gap-y-0.5 rounded-lg py-2.5 font-[650] desk:text-[1.0625rem] @max-[15rem]:flex @max-[15rem]:flex-wrap @max-[15rem]:gap-x-2"
       >
         <span

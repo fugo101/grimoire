@@ -17,6 +17,7 @@ import {
   updateTransaction,
 } from "@/server/transactions.actions";
 import { atMost } from "@/lib/at-most";
+import { markOutdated } from "@/lib/mark-outdated";
 import { transactionSchema } from "@/lib/schemas";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { formatTime } from "@/lib/format";
@@ -296,10 +297,7 @@ export function TransactionForm({
 export function invalidateTransactions(
   queryClient: ReturnType<typeof useQueryClient>
 ): Promise<unknown> {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: ["transactions"] }),
-    queryClient.invalidateQueries({ queryKey: ["overview"] }),
-  ]);
+  return markOutdated(queryClient, "transactions", "overview");
 }
 
 /**

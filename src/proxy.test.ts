@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { jwtVerify, SignJWT, type JWTPayload } from "jose";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
-import { proxy } from "@/proxy";
+import { config, proxy } from "@/proxy";
 
 /**
  * The CSP is a string assembled at request time, so the only way to assert on
@@ -228,6 +229,32 @@ describe("session renewal in the proxy", () => {
     const payload = await verifyRenewedCookie(cookie);
     expect(payload.auth_time).toBe(fiveDaysAgo);
     expect(payload.exp).toBe(NOW + 7 * DAY);
+  });
+
+  // A screen the router keeps makes no request for up to an hour: these reads
+  // may be all the proxy sees of someone using the app (ADR-0009).
+  it("renews on a private read too, and leaves its headers alone", async () => {
+    const response = await proxy(
+      new NextRequest("https://example.com/api/overview", {
+        headers: { Cookie: `session=${await signSession()}` },
+      })
+    );
+    const payload = await verifyRenewedCookie(
+      response.headers.get("Set-Cookie")
+    );
+    expect(payload.exp).toBe(NOW + 7 * DAY);
+    expect(response.headers.has("Content-Security-Policy")).toBe(false);
+  });
+
+  it.each([
+    ["/api/overview", true],
+    ["/api/transactions?fromMonth=2026-01", true],
+    ["/api/share-links", true],
+    ["/api/health", false],
+    ["/api/mcp", false],
+    ["/api/public-report?code=x", false],
+  ])("sees %s: %s", (url, expected) => {
+    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(expected);
   });
 
   it("does not renew a Server Action POST even when its session is due for renewal", async () => {

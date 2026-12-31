@@ -15,8 +15,8 @@ import {
  * the end of the phone's bar, in the header on a desktop. Solid and not glass:
  * it is the action, and stays the strongest sign on the screen.
  *
- * It is the only part of the shell that reads data, and it uses `useQuery`, not
- * `useSuspenseQuery`, so the shell needs no Suspense boundary: the layout's
+ * It is the only part of the shell that reads data, and it uses `useQuery`, which
+ * does not suspend, so the shell needs no Suspense boundary: the layout's
  * hydrated cache always holds both dimensions on a real render, and in the one
  * moment it does not — right after sign-out's `queryClient.removeQueries()`,
  * while the shell is still mounted mid-redirect — the button simply is not

@@ -81,23 +81,21 @@ describe("PublicSummary", () => {
           dataMonth="2026-12"
           lastMonth="2026-12"
           today="2026-12-27"
-          pending={false}
+          isUpdating={false}
           total={1_200_000}
           previousTotal={null}
           count={120}
           lastDay="2026-12-27"
           purpose={undefined}
           fundingSource={undefined}
-          onPeriod={() => {}}
+          hrefFor={(month) => `?m=${month ?? "all"}`}
           onClear={() => {}}
           {...props}
         />
       )
     );
-  const buttons = (html: string) =>
-    html.match(
-      /<(?:button|div)\b[^>]*data-slot="button".*?(?:<\/button>|<\/div><\/div>)/g
-    ) ?? [];
+  const steps = (html: string) =>
+    html.match(/<a [^>]*href="\?m=[^"]*".*?<\/a>/g) ?? [];
 
   it("states the month, the total so far and the way to the payments", () => {
     const html = render();
@@ -113,26 +111,21 @@ describe("PublicSummary", () => {
     expect(text(render({ lastDay: "2026-12-30" }))).not.toContain("27/12");
   });
 
-  it.each([true, false])(
-    "keeps the steps focusable while pending=%s",
-    (pending) => {
-      const [previous, next, all] = buttons(
-        render({
-          shown: { fromMonth: "2025-07", toMonth: "2025-07" },
-          pending,
-        })
-      );
-      for (const button of [previous, next, all]) {
-        expect(button?.includes('aria-disabled="true"')).toBe(pending);
-        expect(button).not.toMatch(/\sdisabled=""/);
-      }
-    }
-  );
+  it("steps by links, which work before the script is there", () => {
+    const html = render({
+      shown: { fromMonth: "2025-07", toMonth: "2025-07" },
+    });
+    expect(steps(html).map((step) => step.match(/href="([^"]*)"/)![1])).toEqual(
+      ["?m=2025-06", "?m=2025-08", "?m=all"]
+    );
+    expect(html).not.toContain('aria-disabled="true"');
+  });
 
   it("has no step past the current month, nor an arrow for one", () => {
-    const [previous, next] = buttons(render());
+    const [previous, next] = steps(render());
     expect(previous).toContain("<svg");
     expect(next).toContain('aria-disabled="true"');
+    expect(next).toContain('href="?m=2026-12"');
     expect(next).not.toContain("<svg");
   });
 
@@ -143,7 +136,7 @@ describe("PublicSummary", () => {
       lastMonth: "2026-11",
     });
     expect(text(html)).toContain(messages.common.allTime);
-    expect(buttons(html).map(text)).toEqual(["Chỉ xem tháng 11/2026"]);
+    expect(steps(html).map(text)).toEqual(["Chỉ xem tháng 11/2026"]);
   });
 
   it.each([

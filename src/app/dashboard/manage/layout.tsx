@@ -60,6 +60,7 @@ export default function ManageLayout({
             <TabsTab
               key={tab.href}
               href={tab.href}
+              prefetch
               className="@max-[17rem]/manage:px-2"
             >
               {t(tab.label)}

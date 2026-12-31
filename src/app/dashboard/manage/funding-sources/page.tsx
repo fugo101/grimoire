@@ -1,21 +1,26 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { dehydrate } from "@tanstack/react-query";
+import { PageFigures } from "@/components/page-figures";
 import { getFundingSources } from "@/lib/db/queries";
 import { getQueryClient } from "@/lib/query-client";
 import { fundingSourcesQueryOptions } from "@/lib/query-options";
 import { requirePageSession } from "@/server/auth-guard";
+import { isPageLoad } from "@/server/page-load";
 import { FundingSourcesView } from "./funding-sources-view";
 
 export default async function FundingSourcesPage() {
   await requirePageSession();
+
   const queryClient = getQueryClient();
-  queryClient.setQueryData(
-    fundingSourcesQueryOptions().queryKey,
-    await getFundingSources()
-  );
+  if (await isPageLoad()) {
+    queryClient.setQueryData(
+      fundingSourcesQueryOptions().queryKey,
+      await getFundingSources()
+    );
+  }
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
+    <PageFigures state={dehydrate(queryClient)}>
       <FundingSourcesView />
-    </HydrationBoundary>
+    </PageFigures>
   );
 }

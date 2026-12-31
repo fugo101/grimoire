@@ -1,9 +1,10 @@
 "use client";
 
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { PendingIndicator } from "@/components/pending-indicator";
 import { DimensionManager } from "@/features/dimensions/dimension-manager";
 import { PURPOSE_COPY } from "@/features/dimensions/dimension-copy";
 import { purposeSchema } from "@/lib/schemas";
+import { useScreenQuery } from "@/hooks/use-screen-query";
 import { purposesQueryOptions } from "@/lib/query-options";
 import {
   createPurpose,
@@ -12,8 +13,9 @@ import {
 } from "@/server/purposes.actions";
 
 export function PurposesView() {
-  const { data: purposes } = useSuspenseQuery(purposesQueryOptions());
+  const { data: purposes } = useScreenQuery(purposesQueryOptions());
 
+  if (!purposes) return <PendingIndicator />;
   return (
     <DimensionManager
       entries={purposes}

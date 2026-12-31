@@ -41,7 +41,7 @@ Since then its owner asked for Apple's floating look, so what you act through is
 | `--muted-foreground`                     | #474d4c                 | #ced3d1                 | Context, the month before, hints                 |
 | `--border`                               | #dedfdb                 | #464d4d                 | Dividers; never the only sign of a control       |
 | `--input`                                | #777e7d                 | #939f9f                 | The edge of a field or a choice, over 3:1        |
-| `--placeholder`                          | #535a59                 | #b3bbb9                 | An example in a field: lighter than an entry, and never bold |
+| `--placeholder`                          | #535a59                 | #b3bbb9                 | An example in a field: lighter than an entry, and never bold. Figures that are out of date |
 | `--bar`, `--rail`                        | #576563, #e4e7e5        | #bac8c5, #434c4c        | A quantity and its full length                  |
 | `--brand`                                | #064673                 | #bfe2ff                 | Actions, links, focus                            |
 | `--secondary`                            | #e9f2fa                 | #273947                 | A pointed-out line, a word on what just happened |
@@ -136,6 +136,14 @@ Only on Tổng quan. The report does not have one: there each share is a bar bes
 - Up to the first three bands of at least 9% carry their percentage. The list below names all of them, so a band too thin to touch loses nothing.
 - A tap on a band goes to its line. The empty centre does nothing.
 - After a step to another month the ring settles in 180ms, unless reduced motion is asked for. Nothing else on the page moves.
+
+## Waiting
+
+- What was tapped answers at once: the month's name, the filter, the tab. Its figures follow.
+- Figures that are not the answer yet stay where they are, so nothing jumps, in the colour of `--placeholder` (`outdated` in `app.css`). That is above 4.5:1, which fading is not. After 0.3 s the words above the total read "Đang tải…".
+- Never leave a figure in full colour under a month it is not of, or after a save that changed it ([ADR-0009](../adr/0009-screens-are-drawn-from-the-client-cache.md)).
+- On a report two quick taps on a month button are one step. On Tổng quan they are two.
+- Moving between screens has no effect of its own.
 
 ## Shares and comparisons
 

@@ -105,6 +105,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   href={href}
                   exact={exact}
                   within={within}
+                  prefetch
                 >
                   {t(`nav.${label}`)}
                 </TabBarItem>

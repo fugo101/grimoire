@@ -8,6 +8,7 @@ import { CHOICE } from "@/features/dimensions/choice-sheet";
 import { ShareLinkForm } from "@/features/share-links/share-link-form";
 import { useLast } from "@/hooks/use-last";
 import { useOpenState } from "@/hooks/use-open-state";
+import { markOutdated } from "@/lib/mark-outdated";
 import type { ShareLinkWithPurposes } from "@/lib/db/queries";
 import type { ActionState, DimensionOption } from "@/lib/types";
 import {
@@ -46,7 +47,7 @@ export function ShareLinkRecord({
   // The list is refreshed first, or a dead address could still be copied.
   const onSuccess = async (result: ActionState) => {
     if (!result.success) return;
-    await queryClient.invalidateQueries({ queryKey: ["shareLinks"] });
+    await markOutdated(queryClient, "shareLinks");
     onClose();
   };
   // Wrapped: a mutation passes its function a second argument, and a Server

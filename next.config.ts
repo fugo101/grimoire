@@ -117,6 +117,12 @@ const nextConfig: NextConfig = {
    */
   experimental: {
     /**
+     * How long the client keeps a screen it has prefetched in full, in seconds.
+     * An hour is safe because such a screen carries no figures (ADR-0009). Pages
+     * that were not prefetched (`dynamic`) keep Next's default of none.
+     */
+    staleTimes: { static: 3600 },
+    /**
      * Runs the React Compiler as native code inside Turbopack instead of as a
      * Babel pass, so Babel never enters the build pipeline and
      * `babel-plugin-react-compiler` is not a dependency at all.

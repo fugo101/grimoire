@@ -10,6 +10,7 @@ import { TextField } from "@/components/text-field";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { atMost } from "@/lib/at-most";
+import { markOutdated } from "@/lib/mark-outdated";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { toastSuccess } from "@/lib/toast";
 import type { ActionError } from "@/i18n/keys";
@@ -171,9 +172,5 @@ export function invalidateDimension(
   queryClient: ReturnType<typeof useQueryClient>,
   copy: DimensionCopy
 ): Promise<unknown> {
-  return Promise.all(
-    [copy.queryKey, ...copy.invalidates].map((key) =>
-      queryClient.invalidateQueries({ queryKey: [key] })
-    )
-  );
+  return markOutdated(queryClient, copy.queryKey, ...copy.invalidates);
 }

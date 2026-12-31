@@ -1,30 +1,58 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Amount } from "@/components/amount";
 import { MonthComparison } from "@/components/month-comparison";
+import { PendingIndicator } from "@/components/pending-indicator";
 import { monthSoFar } from "@/features/overview/month-days";
 import { MonthRing } from "@/features/overview/month-ring";
 import { MonthStepper } from "@/features/overview/month-stepper";
 import { PurposeRanking } from "@/features/overview/purpose-ranking";
 import { SixMonths } from "@/features/overview/six-months";
-import { useDelayedPending } from "@/hooks/use-delayed-pending";
+import { useScreenQuery } from "@/hooks/use-screen-query";
 import { useToday } from "@/hooks/use-today";
+import { useUrlSearch } from "@/hooks/use-url-search";
+import { addMonths } from "@/lib/format";
 import { overviewQueryOptions } from "@/lib/query-options";
+import { readOverviewSearch } from "@/lib/search-params";
+import type { OverviewData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** Past this many Purposes the ranking starts compact and outgrows the page. */
 const SHORT_RANKING = 6;
 
-export function OverviewView({ month }: { month: string }) {
+export function OverviewView() {
+  const queryClient = useQueryClient();
+  const currentMonth = useToday().slice(0, 7);
+  const asked = useUrlSearch(readOverviewSearch).month ?? currentMonth;
+  const { data, isUpdating } = useScreenQuery(overviewQueryOptions(asked));
+
+  // The months one step away, so that the step finds them there.
+  useEffect(() => {
+    if (isUpdating) return;
+    void queryClient.prefetchQuery(overviewQueryOptions(addMonths(asked, -1)));
+    if (asked < currentMonth)
+      void queryClient.prefetchQuery(overviewQueryOptions(addMonths(asked, 1)));
+  }, [queryClient, asked, currentMonth, isUpdating]);
+
+  if (!data) return <PendingIndicator />;
+  return <Overview data={data} asked={asked} isUpdating={isUpdating} />;
+}
+
+function Overview({
+  data,
+  asked,
+  isUpdating,
+}: {
+  data: OverviewData;
+  /** The month in the URL, which the figures may still be behind. */
+  asked: string;
+  isUpdating: boolean;
+}) {
   const t = useTranslations("overview");
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const showPending = useDelayedPending(isPending);
-  const { data } = useSuspenseQuery(overviewQueryOptions(month));
+  const { month } = data;
   const { days, until } = monthSoFar(month, useToday(), data.lastDay);
 
   // Whether the month has been stepped since the page opened, for the ring to
@@ -39,21 +67,12 @@ export function OverviewView({ month }: { month: string }) {
   // Enough lines beside it that the ring's group can fill their height.
   const fills = ranks >= 4 && !isLong;
 
-  // Non-shallow: App Router has no shallow-routing primitive that also
-  // re-renders the server tree, so a real `router.push` is what reconstructs
-  // the `loaderDeps` guarantee TanStack Router gave this page for free.
-  function navigateToMonth(next: string) {
-    startTransition(() => {
-      router.push(`/dashboard?month=${next}`, { scroll: false });
-    });
-  }
-
   return (
     <div
-      aria-busy={showPending}
+      aria-busy={isUpdating}
       className={cn(
-        "grid items-start gap-gap transition-opacity desk:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] desk:gap-6",
-        showPending && "opacity-60"
+        "grid items-start gap-gap desk:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] desk:gap-6",
+        isUpdating && "outdated"
       )}
     >
       {/* The negative `top` lets a column taller than the window scroll to
@@ -68,7 +87,7 @@ export function OverviewView({ month }: { month: string }) {
         <section
           className={cn("@container flex flex-col panel", fills && "grow")}
         >
-          <MonthStepper month={month} onChange={navigateToMonth} />
+          <MonthStepper month={asked} />
           <div className="my-auto py-3 desk:py-4">
             <MonthRing
               month={month}
@@ -77,6 +96,7 @@ export function OverviewView({ month }: { month: string }) {
               count={data.count}
               items={data.byPurpose}
               settle={shown.stepped}
+              isUpdating={isUpdating}
               className={cn(
                 "max-w-87",
                 isLong ? "desk:max-w-104" : "desk:max-w-112"

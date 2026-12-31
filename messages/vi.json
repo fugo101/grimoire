@@ -18,6 +18,7 @@
     "deleteItem": "Xoá {name}",
     "loading": "Đang tải",
     "loadingData": "Đang tải dữ liệu…",
+    "updating": "Đang tải…",
     "previousMonth": "Tháng trước",
     "nextMonth": "Tháng sau",
     "noNote": "Không có ghi chú",

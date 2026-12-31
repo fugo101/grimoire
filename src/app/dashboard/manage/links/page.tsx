@@ -1,4 +1,5 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { dehydrate } from "@tanstack/react-query";
+import { PageFigures } from "@/components/page-figures";
 import { getPurposes, getShareLinks } from "@/lib/db/queries";
 import { getQueryClient } from "@/lib/query-client";
 import {
@@ -6,18 +7,25 @@ import {
   shareLinksQueryOptions,
 } from "@/lib/query-options";
 import { requirePageSession } from "@/server/auth-guard";
+import { isPageLoad } from "@/server/page-load";
 import { LinksView } from "./links-view";
 
 export default async function LinksPage() {
   await requirePageSession();
+
   const queryClient = getQueryClient();
-  const [purposes, links] = await Promise.all([getPurposes(), getShareLinks()]);
-  queryClient.setQueryData(purposesQueryOptions().queryKey, purposes);
-  queryClient.setQueryData(shareLinksQueryOptions().queryKey, links);
+  if (await isPageLoad()) {
+    const [purposes, links] = await Promise.all([
+      getPurposes(),
+      getShareLinks(),
+    ]);
+    queryClient.setQueryData(purposesQueryOptions().queryKey, purposes);
+    queryClient.setQueryData(shareLinksQueryOptions().queryKey, links);
+  }
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
+    <PageFigures state={dehydrate(queryClient)}>
       <LinksView />
-    </HydrationBoundary>
+    </PageFigures>
   );
 }
