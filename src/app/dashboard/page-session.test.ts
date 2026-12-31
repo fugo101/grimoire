@@ -1,22 +1,24 @@
 import fs from "node:fs";
 import path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createToken, SESSION_COOKIE_NAME, sessionTime } from "@/lib/auth";
+import { closeDatabase } from "@/lib/db";
 import { seedTwoDimensions } from "@/test/fixtures";
 import { withTempDatabase } from "@/test/temp-db";
 
 /**
  * Every page under `/dashboard` checks the session itself, before it reads: the
- * layout above it does not do so on its behalf (see `requirePageSession`).
+ * layout above it does not do so on its behalf (see `requirePageSession`). The
+ * layout is held to the same, for what it reads.
  *
  * The pages are found on disk rather than listed, so a new one is held to this
- * without anyone remembering to add it here. Each is run twice: signed out it
- * must redirect and have read nothing, and signed in it must read and render,
- * without which a page that is merely broken would pass the first half.
+ * without anyone remembering to add it here. Each is run signed out, where it
+ * must redirect without having opened the database, and signed in, where it
+ * must open it and render: without that half, a page that is merely broken
+ * would pass.
  */
-const { cookieJar, seeded } = vi.hoisted(() => ({
+const { cookieJar } = vi.hoisted(() => ({
   cookieJar: new Map<string, string>(),
-  seeded: [] as unknown[],
 }));
 
 vi.mock("next/headers", () => ({
@@ -37,9 +39,10 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 vi.mock("@/lib/query-client", () => ({
   getQueryClient: () => ({
-    setQueryData: (_key: unknown, data: unknown) => seeded.push(data),
+    setQueryData: () => {},
   }),
 }));
+vi.mock("./dashboard-shell", () => ({ DashboardShell: () => null }));
 vi.mock("./overview-view", () => ({ OverviewView: () => null }));
 vi.mock("./transactions/transactions-view", () => ({
   TransactionsView: () => null,
@@ -52,7 +55,8 @@ vi.mock("./manage/funding-sources/funding-sources-view", () => ({
 }));
 vi.mock("./manage/links/links-view", () => ({ LinksView: () => null }));
 
-type Page = (props: {
+type Segment = (props: {
+  children: null;
   params: Promise<Record<string, string>>;
   searchParams: Promise<Record<string, string>>;
 }) => Promise<unknown>;
@@ -62,50 +66,60 @@ const pages = fs
   .readdirSync(here, { recursive: true, encoding: "utf8" })
   .filter((file) => path.basename(file) === "page.tsx")
   .sort();
+const segments = ["layout.tsx", ...pages];
 
+/** Runs one with no connection open, so that opening one is what shows. */
 async function run(file: string) {
-  const { default: page } = (await import(path.join(here, file))) as {
-    default: Page;
+  const { default: segment } = (await import(path.join(here, file))) as {
+    default: Segment;
   };
-  return page({
+  closeDatabase();
+  return segment({
+    children: null,
     params: Promise.resolve({}),
     searchParams: Promise.resolve({}),
   });
 }
 
+const databaseIsOpen = () =>
+  (globalThis as { __grimoireSqlite?: unknown }).__grimoireSqlite !== undefined;
+
+const toLogin = {
+  digest: expect.stringMatching(/^NEXT_REDIRECT;.*;\/login;/),
+};
+
 withTempDatabase("page-session-test", seedTwoDimensions);
 
 beforeEach(() => {
   cookieJar.clear();
-  seeded.length = 0;
   vi.stubEnv("AUTH_SECRET", "a-test-secret-that-is-long-enough-to-pass");
 });
 
-describe("pages under /dashboard", () => {
-  it("are found", () => {
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("what is under /dashboard", () => {
+  it("is found", () => {
     expect(pages).toContain("page.tsx");
     expect(pages).toContain(path.join("manage", "links", "page.tsx"));
   });
 
-  it.each(pages)("%s reads nothing without a session", async (file) => {
-    await expect(run(file)).rejects.toMatchObject({
-      digest: expect.stringMatching(/^NEXT_REDIRECT;.*;\/login;/),
-    });
-    expect(seeded).toEqual([]);
+  it.each(segments)("%s reads nothing without a session", async (file) => {
+    await expect(run(file)).rejects.toMatchObject(toLogin);
+    expect(databaseIsOpen()).toBe(false);
   });
 
-  it.each(pages)("%s refuses a session it cannot verify", async (file) => {
+  it.each(segments)("%s refuses a session it cannot verify", async (file) => {
     cookieJar.set(SESSION_COOKIE_NAME, "not-a-token");
-    await expect(run(file)).rejects.toMatchObject({
-      digest: expect.stringMatching(/^NEXT_REDIRECT;.*;\/login;/),
-    });
-    expect(seeded).toEqual([]);
+    await expect(run(file)).rejects.toMatchObject(toLogin);
+    expect(databaseIsOpen()).toBe(false);
   });
 
-  it.each(pages)("%s reads and renders for the admin", async (file) => {
+  it.each(segments)("%s reads and renders for the admin", async (file) => {
     const now = sessionTime();
     cookieJar.set(SESSION_COOKIE_NAME, await createToken(now, now));
     await expect(run(file)).resolves.toBeTruthy();
-    expect(seeded.length).toBeGreaterThan(0);
+    expect(databaseIsOpen()).toBe(true);
   });
 });

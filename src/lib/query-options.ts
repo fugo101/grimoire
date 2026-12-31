@@ -20,10 +20,10 @@ import type { OverviewData, PublicReport, TransactionRow } from "@/lib/types";
  * Every `queryFn` below fetches its matching `app/api/*` Route Handler — see
  * `src/lib/api.ts` for why, and why an RSC page's own prefetch calls the
  * underlying server function directly instead of going through these.
- * `sessionQueryOptions`/`themeQueryOptions` are gone: the App Router reads
- * both directly, server-side, on every navigation (`requirePageSession()` in
- * each dashboard page, `cookies()` in the root layout) — there is no
- * client round-trip left for either to save.
+ * `sessionQueryOptions`/`themeQueryOptions` are gone, with no client round-trip
+ * left for either to save: each dashboard page checks the session on the server
+ * (`requirePageSession()`), and the root layout reads the theme from its cookie
+ * when the document is rendered.
  *
  * The paths below are plain strings that no compiler checks, so
  * `route-targets.test.ts` asserts each one resolves to a real `route.ts`. A

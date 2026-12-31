@@ -198,7 +198,7 @@ No manual workflow dispatch is needed — just merge the release PR when you're 
 src/
 ├── app/
 │   ├── api/                       # Route Handlers (client-side reads)
-│   ├── dashboard/                 # readSession()-guarded pages
+│   ├── dashboard/                 # requirePageSession()-guarded pages
 │   │   ├── manage/{purposes,funding-sources,links}/
 │   │   └── transactions/
 │   ├── login/
