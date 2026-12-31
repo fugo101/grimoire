@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.14.0](https://github.com/fugo101/grimoire/compare/v2.13.0...v2.14.0) (2026-12-31)
+
+
+### Features
+
+* **nav:** open every screen in its own shape ([#234](https://github.com/fugo101/grimoire/issues/234)) ([874d02c](https://github.com/fugo101/grimoire/commit/874d02c27c6740fbfdc67b5c047aa79971d16804))
+* **public-report:** say when each payment was entered ([#233](https://github.com/fugo101/grimoire/issues/233)) ([c2f5b50](https://github.com/fugo101/grimoire/commit/c2f5b50cd898b10af6612ccc216b3d511cb97912))
+* say when the network is slow, and close a sheet once it is saved ([#236](https://github.com/fugo101/grimoire/issues/236)) ([753b601](https://github.com/fugo101/grimoire/commit/753b601c6b9ffa37e57188512af0b2fd4247c371))
+
 ## [2.13.0](https://github.com/fugo101/grimoire/compare/v2.12.0...v2.13.0) (2026-12-31)
 
 
