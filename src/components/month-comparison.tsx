@@ -42,7 +42,7 @@ export function MonthComparison({
     return (
       <div className={box}>
         <p className={line}>
-          <span>
+          <span className="min-w-0">
             <Skeleton className="w-[13.8em]" />
           </span>
           <Amount value={undefined} className="ml-auto" />

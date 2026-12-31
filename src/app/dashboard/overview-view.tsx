@@ -18,6 +18,7 @@ import { useScreenQuery } from "@/hooks/use-screen-query";
 import { useToday } from "@/hooks/use-today";
 import { useUrlSearch } from "@/hooks/use-url-search";
 import { addMonths } from "@/lib/format";
+import { prefetchFigures } from "@/lib/prefetch-figures";
 import {
   overviewQueryOptions,
   purposesQueryOptions,
@@ -38,9 +39,15 @@ export function OverviewView() {
   // The months one step away, so that the step finds them there.
   useEffect(() => {
     if (isUpdating) return;
-    void queryClient.prefetchQuery(overviewQueryOptions(addMonths(asked, -1)));
+    void prefetchFigures(
+      queryClient,
+      overviewQueryOptions(addMonths(asked, -1))
+    );
     if (asked < currentMonth)
-      void queryClient.prefetchQuery(overviewQueryOptions(addMonths(asked, 1)));
+      void prefetchFigures(
+        queryClient,
+        overviewQueryOptions(addMonths(asked, 1))
+      );
   }, [queryClient, asked, currentMonth, isUpdating]);
 
   return (
