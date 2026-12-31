@@ -18,8 +18,8 @@ import type { OverviewData, PublicReport, TransactionRow } from "@/lib/types";
  * revalidatePath("/dashboard") used to do.
  *
  * Every `queryFn` below fetches its matching `app/api/*` Route Handler — see
- * `src/lib/api.ts` for why, and why an RSC page's own prefetch calls the
- * underlying server function directly instead of going through these.
+ * `src/lib/api.ts` for why. A page that is being loaded calls the underlying
+ * server function directly instead, and seeds these keys with the answer.
  * `sessionQueryOptions`/`themeQueryOptions` are gone, with no client round-trip
  * left for either to save: each dashboard page checks the session on the server
  * (`requirePageSession()`), and the root layout reads the theme from its cookie
@@ -59,7 +59,7 @@ export const firstMonthQueryOptions = () =>
   });
 
 /**
- * Keyed by month so stepping back and forth is instant after the first visit.
+ * Keyed by month, so that one seen before is there at once.
  * Transaction mutations invalidate the bare ["overview"] prefix, which clears
  * every month at once — the same prefix trick the transactions key relies on.
  */
@@ -86,8 +86,12 @@ export const publicReportQueryOptions = (
   queryOptions({
     queryKey: ["publicReport", code, search] as const,
     queryFn: () =>
-      fetchJson<PublicReport | null>(
+      fetchJson<PublicReport>(
         "/api/public-report",
         toPublicReportRequestParams(code, search)
       ),
+    // Its reader must never be shown figures that have changed: every step
+    // asks again. The page itself has only just been answered.
+    staleTime: 0,
+    refetchOnMount: false,
   });

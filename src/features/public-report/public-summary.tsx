@@ -2,7 +2,9 @@ import { ArrowDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { HeadlineAmount } from "@/components/amount";
 import { MonthComparison } from "@/components/month-comparison";
+import { StepLink } from "@/components/step-link";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { FigureLabel } from "@/components/updating";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { useFormatters } from "@/hooks/use-formatters";
 import { addMonths, formatDay } from "@/lib/format";
@@ -38,14 +40,14 @@ export function PublicSummary({
   dataMonth,
   lastMonth,
   today,
-  pending,
+  isUpdating,
   total,
   previousTotal,
   count,
   lastDay,
   purpose,
   fundingSource,
-  onPeriod,
+  hrefFor,
   onClear,
 }: {
   ref?: React.Ref<HTMLElement>;
@@ -64,7 +66,8 @@ export function PublicSummary({
   lastMonth: string;
   /** `YYYY-MM-DD`, the day in Vietnam. */
   today: string;
-  pending: boolean;
+  /** While these are not yet the figures asked for, or may have changed. */
+  isUpdating: boolean;
   total: number;
   previousTotal: number | null;
   count: number;
@@ -73,7 +76,8 @@ export function PublicSummary({
   purpose: DimensionOption | undefined;
   /** The chosen pot's name, or that it no longer exists. */
   fundingSource: string | undefined;
-  onPeriod: (month: string | null) => void;
+  /** Where a month leads, or all time for `null`. */
+  hrefFor: (month: string | null) => string;
   onClear: () => void;
 }) {
   const t = useTranslations("publicReport");
@@ -130,7 +134,7 @@ export function PublicSummary({
               payments?.focus({ preventScroll: true });
               payments?.scrollIntoView();
             }}
-            className="ml-auto"
+            className="ml-auto in-[.outdated]:[--lq-text:var(--placeholder)]"
           >
             {t("total.count", { count })}
             <ArrowDown aria-hidden />
@@ -165,7 +169,9 @@ export function PublicSummary({
             </Button>
           </div>
         )}
-        <p className="font-medium text-muted-foreground">{caption}</p>
+        <p className="font-medium text-muted-foreground">
+          <FigureLabel isUpdating={isUpdating}>{caption}</FigureLabel>
+        </p>
         <HeadlineAmount
           value={total}
           scale="report"
@@ -183,48 +189,37 @@ export function PublicSummary({
         )}
       </div>
 
-      {/*
-       * Pending blocks a second step, so a double tap cannot jump two months.
-       * The buttons stay focusable meanwhile (one that is merely `disabled`
-       * drops the keyboard's place on every step) and, being `busy`, keep
-       * their look instead of flashing as unavailable.
-       */}
       <div className="mt-4 flex flex-wrap gap-apart print:hidden">
         {month && (
           <>
-            <Button
+            <StepLink
+              oncePerTap
               className="flex-auto"
-              disabled={pending}
-              aria-busy={pending}
-              focusableWhenDisabled
-              onClick={() => onPeriod(addMonths(month, -1))}
+              href={hrefFor(addMonths(month, -1))}
             >
               <ChevronLeft aria-hidden />
               {tAll("common.previousMonth")}
-            </Button>
-            <Button
+            </StepLink>
+            <StepLink
+              oncePerTap
               className="flex-auto"
-              disabled={pending || atCurrent}
-              aria-busy={pending && !atCurrent}
-              focusableWhenDisabled
-              onClick={() => onPeriod(addMonths(month, 1))}
+              disabled={atCurrent}
+              href={hrefFor(atCurrent ? month : addMonths(month, 1))}
             >
               {tAll("common.nextMonth")}
               {!atCurrent && <ChevronRight aria-hidden />}
-            </Button>
+            </StepLink>
           </>
         )}
-        <Button
+        <StepLink
+          oncePerTap
           className="w-full"
-          disabled={pending}
-          aria-busy={pending}
-          focusableWhenDisabled
-          onClick={() => onPeriod(month ? null : lastMonth)}
+          href={hrefFor(month ? null : lastMonth)}
         >
           {month
             ? t("showAllTime")
             : t("onlyThisMonth", { month: formatMonth(lastMonth) })}
-        </Button>
+        </StepLink>
       </div>
     </section>
   );

@@ -17,11 +17,13 @@ import { withTempDatabase } from "@/test/temp-db";
  * must open it and render: without that half, a page that is merely broken
  * would pass.
  */
-const { cookieJar } = vi.hoisted(() => ({
+const { cookieJar, requestHeaders } = vi.hoisted(() => ({
   cookieJar: new Map<string, string>(),
+  requestHeaders: new Headers(),
 }));
 
 vi.mock("next/headers", () => ({
+  headers: async () => requestHeaders,
   cookies: async () => ({
     get: (name: string) => {
       const value = cookieJar.get(name);
@@ -37,6 +39,7 @@ vi.mock("@tanstack/react-query", () => ({
   dehydrate: () => ({}),
   HydrationBoundary: () => null,
 }));
+vi.mock("@/components/page-figures", () => ({ PageFigures: () => null }));
 vi.mock("@/lib/query-client", () => ({
   getQueryClient: () => ({
     setQueryData: () => {},
@@ -92,6 +95,7 @@ withTempDatabase("page-session-test", seedTwoDimensions);
 
 beforeEach(() => {
   cookieJar.clear();
+  requestHeaders.set("sec-fetch-dest", "document");
   vi.stubEnv("AUTH_SECRET", "a-test-secret-that-is-long-enough-to-pass");
 });
 
@@ -121,5 +125,20 @@ describe("what is under /dashboard", () => {
     cookieJar.set(SESSION_COOKIE_NAME, await createToken(now, now));
     await expect(run(file)).resolves.toBeTruthy();
     expect(databaseIsOpen()).toBe(true);
+  });
+
+  // What the router fetches is kept, and figures in it would go out of date.
+  it.each(
+    pages.flatMap((file) => [
+      [file, "empty"],
+      [file, null],
+    ])
+  )("%s sends no figures along for sec-fetch-dest %s", async (file, dest) => {
+    const now = sessionTime();
+    cookieJar.set(SESSION_COOKIE_NAME, await createToken(now, now));
+    if (dest) requestHeaders.set("sec-fetch-dest", dest);
+    else requestHeaders.delete("sec-fetch-dest");
+    await expect(run(file!)).resolves.toBeTruthy();
+    expect(databaseIsOpen()).toBe(false);
   });
 });

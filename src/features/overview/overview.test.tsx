@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MonthComparison } from "@/components/month-comparison";
 import { monthSoFar } from "@/features/overview/month-days";
 import { MonthRing } from "@/features/overview/month-ring";
@@ -153,12 +154,14 @@ describe("MonthRing", () => {
 describe("PurposeRanking", () => {
   const ranking = (openFirst: boolean, list = items) =>
     html(
-      <PurposeRanking
-        month="2026-02"
-        items={list}
-        total={1000}
-        openFirst={openFirst}
-      />
+      <QueryClientProvider client={new QueryClient()}>
+        <PurposeRanking
+          month="2026-02"
+          items={list}
+          total={1000}
+          openFirst={openFirst}
+        />
+      </QueryClientProvider>
     );
 
   it("links each Purpose to its own transactions of that month", () => {

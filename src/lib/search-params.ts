@@ -6,9 +6,9 @@ import { monthRangeSearchSchema, monthSchema } from "@/lib/schemas";
  * One parser per search-param route, and one place the URL contract is
  * written down.
  *
- * A server `page.tsx` parses its own `searchParams` prop and hands the result
- * to its paired client view, which uses it to build both its query key and the
- * hrefs it navigates to. The App Router gives neither side a shared choke
+ * A server `page.tsx` parses its own `searchParams` prop, and its paired client
+ * view parses the same URL to build both its query key and the hrefs it
+ * navigates to. The App Router gives neither side a shared choke
  * point the way a router's own `validateSearch` would, so the parse, the query
  * key and the href are three places one parameter name could be spelled
  * differently. Naming it once, here, is what stops that.
@@ -90,6 +90,20 @@ export function transactionsHref(search: Partial<TransactionSearch>): Route {
   return (
     qs ? `/dashboard/transactions?${qs}` : "/dashboard/transactions"
   ) as Route;
+}
+
+/** Tổng quan for one month. */
+export function overviewHref(month: string): Route {
+  return `/dashboard?${toOverviewSearchParams({ month })}` as Route;
+}
+
+/** A Public Report under these filters. */
+export function publicReportHref(
+  code: string,
+  search: Partial<PublicReportUrlSearch>
+): Route {
+  const qs = toSearchString(search);
+  return (qs ? `/p/${code}?${qs}` : `/p/${code}`) as Route;
 }
 
 export function toOverviewSearchParams(

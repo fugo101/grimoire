@@ -15,6 +15,7 @@ import {
   type Granularity,
   type Period,
 } from "@/lib/chart-utils";
+import { FigureLabel } from "@/components/updating";
 import { formatDay, formatMonth } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,7 @@ export function PeriodChart({
   toMonth,
   firstMonth,
   today,
+  isUpdating = false,
   className,
 }: {
   title: string;
@@ -54,6 +56,8 @@ export function PeriodChart({
    * otherwise hydrate a chart with a different number of periods.
    */
   today: string;
+  /** While these are not yet the figures asked for: the sheet says so itself. */
+  isUpdating?: boolean;
   className?: string;
 }) {
   const t = useTranslations("transactions.chart");
@@ -200,7 +204,9 @@ export function PeriodChart({
           <ResponsiveModal
             open={open}
             onOpenChange={setOpen}
-            title={t("title")}
+            title={
+              <FigureLabel isUpdating={isUpdating}>{t("title")}</FigureLabel>
+            }
             initialFocus={() => {
               pickedLine.current?.scrollIntoView({ block: "center" });
               return pickedLine.current ?? true;
@@ -210,7 +216,11 @@ export function PeriodChart({
             <ul
               tabIndex={0}
               aria-label={title}
-              className="rounded-lg -outline-offset-2"
+              aria-busy={isUpdating}
+              className={cn(
+                "rounded-lg -outline-offset-2",
+                isUpdating && "outdated"
+              )}
             >
               {periods.map((period, i) => (
                 <li

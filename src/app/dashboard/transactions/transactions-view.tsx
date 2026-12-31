@@ -1,67 +1,59 @@
 "use client";
 
-import { useRef, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { HeadlineAmount } from "@/components/amount";
 import { EmptyNote } from "@/components/empty-note";
+import { PendingIndicator } from "@/components/pending-indicator";
+import { FigureLabel } from "@/components/updating";
 import { Button } from "@/components/ui/button";
 import { Ledger } from "@/features/transactions/ledger";
 import { PeriodChart } from "@/features/transactions/period-chart";
 import { TransactionFilters } from "@/features/transactions/transaction-filters";
-import { useDelayedPending } from "@/hooks/use-delayed-pending";
+import { useScreenQuery } from "@/hooks/use-screen-query";
+import { useToday } from "@/hooks/use-today";
+import { showSearch, useUrlSearch } from "@/hooks/use-url-search";
 import {
   firstMonthQueryOptions,
   fundingSourcesQueryOptions,
   purposesQueryOptions,
   transactionsQueryOptions,
 } from "@/lib/query-options";
-import { transactionsHref, type TransactionSearch } from "@/lib/search-params";
+import {
+  readTransactionSearch,
+  transactionsHref,
+  type TransactionSearch,
+} from "@/lib/search-params";
 import { cn } from "@/lib/utils";
 
-export function TransactionsView({
-  search,
-  today,
-}: {
-  search: TransactionSearch;
-  today: string;
-}) {
+export function TransactionsView() {
   const t = useTranslations("transactions");
-  const router = useRouter();
+  const today = useToday();
+  const search = useUrlSearch(readTransactionSearch);
   const rangeRef = useRef<HTMLButtonElement>(null);
-  const [isPending, startTransition] = useTransition();
-  const showPending = useDelayedPending(isPending);
-  const { data: purposes } = useSuspenseQuery(purposesQueryOptions());
-  const { data: fundingSources } = useSuspenseQuery(
-    fundingSourcesQueryOptions()
-  );
-  const { data: transactions } = useSuspenseQuery(
-    transactionsQueryOptions(search)
-  );
-  const { data: firstMonth } = useSuspenseQuery(firstMonthQueryOptions());
+  const { data: purposes } = useScreenQuery(purposesQueryOptions());
+  const { data: fundingSources } = useScreenQuery(fundingSourcesQueryOptions());
+  const { data: firstMonth } = useScreenQuery(firstMonthQueryOptions());
+  const {
+    data: transactions,
+    dataKey: [, shown],
+    isUpdating,
+  } = useScreenQuery(transactionsQueryOptions(search));
+
+  if (!purposes || !fundingSources || !transactions || firstMonth === undefined)
+    return <PendingIndicator />;
 
   const total = transactions.reduce((sum, tx) => sum + tx.amount, 0);
 
-  // Non-shallow: a real router.push is what makes this page's server
-  // component (and therefore its own prefetch) rerun under the new key —
-  // there is no shallow-routing primitive in the App Router that also does
-  // that.
-  function navigate(next: TransactionSearch) {
-    startTransition(() => {
-      router.push(transactionsHref(next), { scroll: false });
-    });
-  }
+  const navigate = (next: TransactionSearch) =>
+    showSearch(transactionsHref(next));
 
-  const isNarrowed = Boolean(search.purpose || search.fundingSource);
+  const isNarrowed = Boolean(shown.purpose || shown.fundingSource);
 
   return (
     <div
-      aria-busy={showPending}
-      className={cn(
-        "flex flex-col gap-gap transition-opacity",
-        showPending && "opacity-60"
-      )}
+      aria-busy={isUpdating}
+      className={cn("flex flex-col gap-gap", isUpdating && "outdated")}
     >
       <div
         className={cn(
@@ -76,7 +68,9 @@ export function TransactionsView({
             </h1>
             <div aria-live="polite" className="ml-auto text-right">
               <p className="text-small text-muted-foreground">
-                {t(isNarrowed ? "totalFiltered" : "total")}
+                <FigureLabel isUpdating={isUpdating}>
+                  {t(isNarrowed ? "totalFiltered" : "total")}
+                </FigureLabel>
               </p>
               <HeadlineAmount value={total} scale="ledger" />
             </div>
@@ -95,10 +89,11 @@ export function TransactionsView({
           <PeriodChart
             title={t("chart.shortTitle")}
             transactions={transactions}
-            fromMonth={search.fromMonth}
-            toMonth={search.toMonth}
+            fromMonth={shown.fromMonth}
+            toMonth={shown.toMonth}
             firstMonth={firstMonth}
             today={today}
+            isUpdating={isUpdating}
           />
         )}
       </div>

@@ -1,14 +1,15 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
+import { PendingIndicator } from "@/components/pending-indicator";
 import { ResponsiveModal } from "@/components/responsive-modal";
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import { ShareLinkForm } from "@/features/share-links/share-link-form";
 import { ShareLinkList } from "@/features/share-links/share-link-list";
+import { useScreenQuery } from "@/hooks/use-screen-query";
 import {
   purposesQueryOptions,
   shareLinksQueryOptions,
@@ -21,14 +22,16 @@ import {
  */
 export function LinksView() {
   const t = useTranslations("shareLinks");
-  const { data: purposes } = useSuspenseQuery(purposesQueryOptions());
-  const { data: links } = useSuspenseQuery(shareLinksQueryOptions());
+  const { data: purposes } = useScreenQuery(purposesQueryOptions());
+  const { data: links } = useScreenQuery(shareLinksQueryOptions());
   const [creating, setCreating] = useState(false);
   const createButton = useRef<HTMLButtonElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLElement>(null);
   /** The links there were when the form opened. */
   const known = useRef(new Set<string>());
+
+  if (!purposes || !links) return <PendingIndicator />;
 
   /** The menu button of the link just made, if one was. */
   const newLinkButton = () =>

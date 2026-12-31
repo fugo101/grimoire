@@ -13,6 +13,7 @@ import type { ActionError } from "@/i18n/keys";
 import { PurposeMultiPicker } from "@/features/dimensions/dimension-picker";
 import { createShareLink, updateShareLink } from "@/server/share-links.actions";
 import { atMost } from "@/lib/at-most";
+import { markOutdated } from "@/lib/mark-outdated";
 import { shareLinkSchema, type ShareLinkFormValues } from "@/lib/schemas";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { toastSuccess } from "@/lib/toast";
@@ -94,7 +95,7 @@ export function ShareLinkForm({
       }
 
       stored.current = true;
-      await atMost(queryClient.invalidateQueries({ queryKey: ["shareLinks"] }));
+      await atMost(markOutdated(queryClient, "shareLinks"));
       toastSuccess(t("common.saved"));
       onSuccess?.();
     },

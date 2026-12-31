@@ -1,11 +1,11 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { dehydrate } from "@tanstack/react-query";
+import { PageFigures } from "@/components/page-figures";
 import {
   getFirstMonth,
   getFundingSources,
   getPurposes,
   getTransactions,
 } from "@/lib/db/queries";
-import { getToday } from "@/lib/format";
 import { getQueryClient } from "@/lib/query-client";
 import {
   firstMonthQueryOptions,
@@ -15,6 +15,7 @@ import {
 } from "@/lib/query-options";
 import { readTransactionSearch } from "@/lib/search-params";
 import { requirePageSession } from "@/server/auth-guard";
+import { isPageLoad } from "@/server/page-load";
 import { TransactionsView } from "./transactions-view";
 
 export default async function TransactionsPage({
@@ -23,33 +24,35 @@ export default async function TransactionsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requirePageSession();
-  const raw = await searchParams;
-  const search = readTransactionSearch(raw);
 
   const queryClient = getQueryClient();
-  // Direct db.queries.ts calls, not `/api/*` fetches — see the plan's
-  // self-fetch note in src/lib/query-options.ts's header comment.
-  const [purposes, fundingSources, transactions, firstMonth] =
-    await Promise.all([
-      getPurposes(),
-      getFundingSources(),
-      getTransactions(search),
-      getFirstMonth(),
-    ]);
-  queryClient.setQueryData(purposesQueryOptions().queryKey, purposes);
-  queryClient.setQueryData(
-    fundingSourcesQueryOptions().queryKey,
-    fundingSources
-  );
-  queryClient.setQueryData(
-    transactionsQueryOptions(search).queryKey,
-    transactions
-  );
-  queryClient.setQueryData(firstMonthQueryOptions().queryKey, firstMonth);
+  if (await isPageLoad()) {
+    const raw = await searchParams;
+    const search = readTransactionSearch(raw);
+    // Direct db.queries.ts calls, not `/api/*` fetches — see the plan's
+    // self-fetch note in src/lib/query-options.ts's header comment.
+    const [purposes, fundingSources, transactions, firstMonth] =
+      await Promise.all([
+        getPurposes(),
+        getFundingSources(),
+        getTransactions(search),
+        getFirstMonth(),
+      ]);
+    queryClient.setQueryData(purposesQueryOptions().queryKey, purposes);
+    queryClient.setQueryData(
+      fundingSourcesQueryOptions().queryKey,
+      fundingSources
+    );
+    queryClient.setQueryData(
+      transactionsQueryOptions(search).queryKey,
+      transactions
+    );
+    queryClient.setQueryData(firstMonthQueryOptions().queryKey, firstMonth);
+  }
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <TransactionsView search={search} today={getToday()} />
-    </HydrationBoundary>
+    <PageFigures state={dehydrate(queryClient)}>
+      <TransactionsView />
+    </PageFigures>
   );
 }

@@ -72,6 +72,10 @@ function buildCsp(nonce: string, isDev: boolean): string {
 }
 
 export async function proxy(request: NextRequest) {
+  // Only the matcher's own API entry gets here: data has no script to guard.
+  if (request.nextUrl.pathname.startsWith("/api/"))
+    return renewSession(request, NextResponse.next());
+
   // crypto.randomUUID() is available in the proxy runtime; base64 keeps the
   // header value compact and matches what Next's own docs generate.
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
@@ -87,7 +91,11 @@ export async function proxy(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
+  return renewSession(request, response);
+}
 
+/** Puts a later-expiring session on the response, if one is due. */
+async function renewSession(request: NextRequest, response: NextResponse) {
   // A Server Action POST can write its own cookie. In particular, a renewal
   // could race the deletion that logout sends back to the browser.
   if (request.method !== "GET" && request.method !== "HEAD") return response;
@@ -120,9 +128,10 @@ export const config = {
     {
       /*
        * Static assets and the API carry no inline script, so a nonce for them
-       * would be minted and discarded. Prefetches are excluded for the same
-       * reason and one more: a prefetched payload is rendered later, under a
-       * different request's nonce.
+       * would be minted and discarded. Prefetches of a route's outline are
+       * excluded for the same reason and one more: such a payload is rendered
+       * later, under a different request's nonce. The tabs' full prefetches
+       * carry neither header and do pass through, which does no harm.
        */
       source: "/((?!api|_next/static|_next/image|favicon.ico).*)",
       missing: [
@@ -130,5 +139,11 @@ export const config = {
         { type: "header", key: "purpose", value: "prefetch" },
       ],
     },
+    /*
+     * The private reads, for renewal alone. A screen the router keeps makes no
+     * request for up to an hour, so these may be all there is to tell that the
+     * app is being used (ADR-0009). The public ones carry no session.
+     */
+    "/api/((?!health|mcp|public-report).*)",
   ],
 };

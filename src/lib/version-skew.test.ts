@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchJson } from "@/lib/api";
+import { ApiNotFoundError, fetchJson } from "@/lib/api";
 import {
   isNewVersionAvailable,
   noteServerVersion,
@@ -45,6 +45,15 @@ describe("fetchJson version check", () => {
     respondWith("2.8.0", 500);
     await expect(fetchJson("/api/x")).rejects.toThrow("500");
     expect(isNewVersionAvailable()).toBe(true);
+  });
+
+  it("tells what does not exist from what failed", async () => {
+    respondWith("2.7.1", 404);
+    await expect(fetchJson("/api/x")).rejects.toBeInstanceOf(ApiNotFoundError);
+    respondWith("2.7.1", 500);
+    await expect(fetchJson("/api/x")).rejects.not.toBeInstanceOf(
+      ApiNotFoundError
+    );
   });
 
   it("raises nothing when the header is missing", async () => {

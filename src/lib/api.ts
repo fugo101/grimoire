@@ -8,6 +8,14 @@ export class ApiUnauthorizedError extends Error {
   }
 }
 
+/** What was asked for does not exist, or no longer: asking again is no use. */
+export class ApiNotFoundError extends Error {
+  constructor() {
+    super("Not found");
+    this.name = "ApiNotFoundError";
+  }
+}
+
 /**
  * Shared client for every Route Handler read. Only ever called from the
  * browser: `query-options.ts`'s `queryFn`s run there exclusively — RSC pages
@@ -33,6 +41,7 @@ export async function fetchJson<T>(
   const res = await fetch(qs ? `${path}?${qs}` : path);
   noteServerVersion(res.headers.get(VERSION_HEADER));
   if (res.status === 401) throw new ApiUnauthorizedError();
+  if (res.status === 404) throw new ApiNotFoundError();
   if (!res.ok) {
     throw new Error(`${path} responded with ${res.status}`);
   }

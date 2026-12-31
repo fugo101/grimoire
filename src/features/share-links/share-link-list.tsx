@@ -11,6 +11,7 @@ import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { ShareLinkRecord } from "@/features/share-links/share-link-record";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { useErrorToast } from "@/hooks/use-error-toast";
+import { markOutdated } from "@/lib/mark-outdated";
 import type { ShareLinkWithPurposes } from "@/lib/db/queries";
 import { shareLinksQueryOptions } from "@/lib/query-options";
 import type { DimensionOption } from "@/lib/types";
@@ -76,7 +77,7 @@ export function ShareLinkList({
       switching.current.delete(id);
       // The last one out: a list fetched before then would undo the others.
       if (switching.current.size === 0)
-        return queryClient.invalidateQueries({ queryKey: linksKey });
+        return markOutdated(queryClient, ...linksKey);
     },
   });
 

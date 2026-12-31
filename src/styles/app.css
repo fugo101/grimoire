@@ -281,7 +281,7 @@
     @apply bg-background text-base leading-[1.48] text-foreground tabular-nums;
   }
   :is(h1, h2, h3):not(.liqui-glass *) {
-    @apply leading-[1.36] font-[675] tracking-[-0.025em] text-pretty;
+    @apply leading-[1.36] font-[675] tracking-[-0.025em] text-pretty text-card-foreground;
   }
   h1 {
     @apply text-2xl;
@@ -528,5 +528,24 @@
   .dock,
   .dock-row {
     display: contents;
+  }
+}
+
+/*
+ * Figures that are not, or no longer, the answer to what the page asks: another
+ * month's while this one's are fetched, or those from before a save. Their text
+ * takes the colour of context, which stays legible, unlike fading, and leaves
+ * the glass inside alone. Controls and headings, which already say what was
+ * asked for, keep theirs: it is resolved on :root (`--lq-text`,
+ * `--card-foreground`) and so not changed here. A button that carries a count
+ * takes the colour itself, and what opens over the page needs its own mark.
+ */
+@utility outdated {
+  --foreground: var(--placeholder);
+  --muted-foreground: var(--placeholder);
+  color: var(--foreground);
+  @media (forced-colors: active) {
+    --foreground: GrayText;
+    --muted-foreground: GrayText;
   }
 }

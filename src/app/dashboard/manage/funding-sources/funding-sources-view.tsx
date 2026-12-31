@@ -1,9 +1,10 @@
 "use client";
 
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { PendingIndicator } from "@/components/pending-indicator";
 import { DimensionManager } from "@/features/dimensions/dimension-manager";
 import { FUNDING_SOURCE_COPY } from "@/features/dimensions/dimension-copy";
 import { fundingSourceSchema } from "@/lib/schemas";
+import { useScreenQuery } from "@/hooks/use-screen-query";
 import { fundingSourcesQueryOptions } from "@/lib/query-options";
 import {
   createFundingSource,
@@ -12,10 +13,9 @@ import {
 } from "@/server/funding-sources.actions";
 
 export function FundingSourcesView() {
-  const { data: fundingSources } = useSuspenseQuery(
-    fundingSourcesQueryOptions()
-  );
+  const { data: fundingSources } = useScreenQuery(fundingSourcesQueryOptions());
 
+  if (!fundingSources) return <PendingIndicator />;
   return (
     <DimensionManager
       entries={fundingSources}

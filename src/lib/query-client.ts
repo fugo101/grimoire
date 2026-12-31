@@ -3,7 +3,7 @@ import {
   QueryClient,
   environmentManager,
 } from "@tanstack/react-query";
-import { ApiUnauthorizedError } from "@/lib/api";
+import { ApiNotFoundError, ApiUnauthorizedError } from "@/lib/api";
 
 /**
  * A server-side client must be fresh per request (a module-scope one would
@@ -11,9 +11,11 @@ import { ApiUnauthorizedError } from "@/lib/api";
  * instance for its whole lifetime — recreating it on every render would drop
  * the cache React just hydrated.
  *
- * `staleTime: 60_000` is what makes a previously visited month/filter render
- * instantly with zero network requests instead of refetching on every
- * revisit.
+ * This cache is what a screen inside the app is drawn from (ADR-0009). Within
+ * `staleTime` a screen, month or filter seen before shows with no request at
+ * all; after it, it still shows at once and is refreshed behind. Nothing is ever dropped
+ * (`gcTime`): the router keeps the figures the page was loaded with, and once
+ * an entry was gone they would take its place, from before any save since.
  *
  * `retry` stops immediately on `ApiUnauthorizedError` rather than the default
  * 3 attempts with backoff — without it, an expired session would retry three
@@ -31,8 +33,12 @@ function makeQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         staleTime: 60_000,
+        gcTime: Infinity,
         retry: (failureCount, error) =>
-          error instanceof ApiUnauthorizedError ? false : failureCount < 3,
+          error instanceof ApiUnauthorizedError ||
+          error instanceof ApiNotFoundError
+            ? false
+            : failureCount < 3,
       },
       /*
        * The app is online-only: there is no offline queue to resume a paused

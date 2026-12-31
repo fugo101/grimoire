@@ -1,10 +1,8 @@
 "use client";
 
-import { useOptimistic, useRef, useState, useTransition } from "react";
-import type { Route } from "next";
-import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { CloseInWords } from "@/components/responsive-modal";
 import { ThemeButton } from "@/components/theme-button";
 import {
@@ -24,27 +22,22 @@ import {
 import { PublicTransactionList } from "@/features/public-report/public-transaction-list";
 import { usePinnedColumn } from "@/features/public-report/use-pinned-column";
 import { PeriodChart } from "@/features/transactions/period-chart";
-import { useDelayedPending } from "@/hooks/use-delayed-pending";
+import { useScreenQuery } from "@/hooks/use-screen-query";
+import { showSearch, useUrlSearch } from "@/hooks/use-url-search";
 import { latestDay } from "@/lib/format";
 import { publicReportQueryOptions } from "@/lib/query-options";
 import { rollUpByPurpose } from "@/lib/roll-up";
 import {
+  publicReportHref,
+  readPublicReportSearch,
   toSearchString,
   type PublicReportUrlSearch,
 } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
 import { PublicShell } from "./public-shell";
 
-function buildHref(code: string, next: Partial<PublicReportUrlSearch>): Route {
-  const qs = toSearchString(next);
-  // Non-literal string: typedRoutes can't validate a query-string-bearing
-  // href against its route table, so this is the documented escape hatch.
-  return (qs ? `/p/${code}?${qs}` : `/p/${code}`) as Route;
-}
-
 type ReportProps = {
   code: string;
-  search: PublicReportUrlSearch;
   /** The day in Vietnam, whatever the reader's own clock says. */
   today: string;
 };
@@ -57,18 +50,23 @@ export function PublicReportView(props: ReportProps) {
   );
 }
 
-function Report({ code, search, today }: ReportProps) {
+function Report({ code, today }: ReportProps) {
   const t = useTranslations();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const showPending = useDelayedPending(isPending);
-  const { data: report } = useSuspenseQuery(
-    publicReportQueryOptions(code, search)
-  );
+  const asked = useUrlSearch(readPublicReportSearch);
+  const {
+    data: report,
+    // What the figures are of. The controls show what was asked for.
+    dataKey: [, , search],
+    isUpdating,
+    isGone,
+  } = useScreenQuery(publicReportQueryOptions(code, asked), {
+    alwaysCurrent: true,
+  });
+  // Switched off or deleted since the page was opened.
+  if (isGone) notFound();
 
-  const [shown, setShown] = useOptimistic(search);
-  const month = singleMonth(search);
+  const month = singleMonth(asked);
   // Where "only one month" leads back to from all time. Kept here rather than
   // in the URL: opened directly on all time, it is the current month.
   const [lastMonth, setLastMonth] = useState(month ?? today.slice(0, 7));
@@ -82,18 +80,13 @@ function Report({ code, search, today }: ReportProps) {
     byPurpose.length > SHORT_RANKING
   );
 
-  // The page's own `getPublicReport` call already resolves `notFound()` for
-  // a missing report before this component ever renders — this guard is for
-  // types, since `useSuspenseQuery`'s type is `PublicReport | null`.
+  // The page always sends the first report along; this is for the types.
   if (!report) return null;
 
-  function navigate(next: Partial<PublicReportUrlSearch>) {
-    startTransition(() => {
-      const target = { ...search, ...next };
-      setShown(target);
-      router.push(buildHref(code, target), { scroll: false });
-    });
-  }
+  const hrefFor = (next: Partial<PublicReportUrlSearch>) =>
+    publicReportHref(code, { ...asked, ...next });
+  const navigate = (next: Partial<PublicReportUrlSearch>) =>
+    showSearch(hrefFor(next));
 
   /**
    * The server intersects `purpose` with the link's scope and falls back to
@@ -104,9 +97,9 @@ function Report({ code, search, today }: ReportProps) {
    * narrow), so a stale one really does filter to nothing and is passed
    * through for its button to flag.
    */
-  const purpose = report.filterPurposes.find((p) => p.id === search.purpose);
-  const fundingSource = search.fundingSource
-    ? (report.filterFundingSources.find((s) => s.id === search.fundingSource)
+  const purpose = report.filterPurposes.find((p) => p.id === asked.purpose);
+  const fundingSource = asked.fundingSource
+    ? (report.filterFundingSources.find((s) => s.id === asked.fundingSource)
         ?.name ?? t("dimensions.fundingSource.unknown"))
     : undefined;
 
@@ -121,7 +114,7 @@ function Report({ code, search, today }: ReportProps) {
    */
   const askPurpose = report.filterPurposes.length > 1;
   const askFundingSource =
-    report.filterFundingSources.length > 1 || Boolean(search.fundingSource);
+    report.filterFundingSources.length > 1 || Boolean(asked.fundingSource);
   // With one Purpose the ranking is too short to fill a column: the questions
   // go under it and the chart runs across both.
   const lone = byPurpose.length === 1;
@@ -135,11 +128,11 @@ function Report({ code, search, today }: ReportProps) {
   return (
     <PublicShell>
       <div
-        aria-busy={showPending}
+        aria-busy={isUpdating}
         className={cn(
-          "mx-auto max-w-[39rem] transition-opacity",
+          "mx-auto max-w-[39rem]",
           hasRows ? "desk:max-w-none" : "desk:max-w-[38rem]",
-          showPending && "opacity-60"
+          isUpdating && "outdated"
         )}
       >
         <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-inset py-4 desk:py-5.5">
@@ -181,19 +174,19 @@ function Report({ code, search, today }: ReportProps) {
                   ? "desk:row-span-2 desk:row-start-1"
                   : hasRows && "desk:row-start-1"
             )}
-            shown={shown}
-            dataMonth={month}
+            shown={asked}
+            dataMonth={singleMonth(search)}
             lastMonth={lastMonth}
             today={today}
-            pending={isPending}
+            isUpdating={isUpdating}
             total={total}
             previousTotal={report.previousTotal}
             count={transactions.length}
             lastDay={latestDay(transactions)}
             purpose={purpose}
             fundingSource={fundingSource}
-            onPeriod={(next) =>
-              navigate({
+            hrefFor={(next) =>
+              hrefFor({
                 fromMonth: next ?? undefined,
                 toMonth: next ?? undefined,
               })
@@ -264,7 +257,7 @@ function Report({ code, search, today }: ReportProps) {
                   <PublicFilter
                     copy={FUNDING_SOURCE_COPY}
                     options={report.filterFundingSources}
-                    value={search.fundingSource}
+                    value={asked.fundingSource}
                     onChange={(next) => navigate({ fundingSource: next })}
                     focusAfterChange={headingRef}
                   />
@@ -280,6 +273,7 @@ function Report({ code, search, today }: ReportProps) {
                 toMonth={search.toMonth}
                 firstMonth={firstMonth}
                 today={today}
+                isUpdating={isUpdating}
               />
             )}
           </div>
