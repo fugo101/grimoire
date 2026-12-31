@@ -16,13 +16,14 @@ export function SixMonths({
   series,
   className,
 }: {
-  series: { month: string; total: number }[];
+  /** The months are known before their totals are. */
+  series: { month: string; total: number | undefined }[];
   className?: string;
 }) {
   const t = useTranslations("overview.trend");
   const { formatMonth } = useFormatters();
   const headingId = useId();
-  const peak = Math.max(...series.map((point) => point.total), 1);
+  const peak = Math.max(...series.map((point) => point.total ?? 0), 1);
 
   return (
     <section
@@ -41,7 +42,7 @@ export function SixMonths({
           >
             <span>{formatMonth(month)}</span>
             <Meter
-              ratio={total / peak}
+              ratio={(total ?? 0) / peak}
               className="@max-[17rem]:order-1 @max-[17rem]:w-full"
             />
             <Amount

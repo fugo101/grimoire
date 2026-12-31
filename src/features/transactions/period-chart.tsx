@@ -5,6 +5,7 @@ import { Amount } from "@/components/amount";
 import { Meter } from "@/components/meter";
 import { ResponsiveModal } from "@/components/responsive-modal";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -35,6 +36,9 @@ const SEPARATE = 72;
  *
  * Heights and lengths start at zero and have no minimum, so a period that
  * cannot be seen really was that small.
+ *
+ * Before the figures are known it stands as it will, with the periods the range
+ * is sure to have.
  */
 export function PeriodChart({
   title,
@@ -47,7 +51,8 @@ export function PeriodChart({
   className,
 }: {
   title: string;
-  transactions: { amount: number; date: string }[];
+  /** Undefined until they are known. */
+  transactions: { amount: number; date: string }[] | undefined;
   fromMonth: string | undefined;
   toMonth: string | undefined;
   firstMonth: string | null;
@@ -66,10 +71,12 @@ export function PeriodChart({
   const [picked, setPicked] = useState<number | null>(null);
   const pickedLine = useRef<HTMLLIElement>(null);
 
+  const isLoading = transactions === undefined;
+  const rows = transactions ?? [];
   const periods = calendarPeriods(
-    transactions,
+    rows,
     unit,
-    chartSpan(transactions, { fromMonth, toMonth, firstMonth, today })
+    chartSpan(rows, { fromMonth, toMonth, firstMonth, today })
   );
   const count = periods.length;
   const last = periods[count - 1];
@@ -78,6 +85,8 @@ export function PeriodChart({
     0
   );
   const peak = periods[peakIndex];
+  // With no first month to start from there is no telling yet: most likely many.
+  const isUnbounded = isLoading && firstMonth === null && !fromMonth;
   const ratio = (period: Period) =>
     peak.total > 0 ? period.total / peak.total : 0;
 
@@ -120,7 +129,7 @@ export function PeriodChart({
         </NativeSelect>
       </div>
 
-      {count <= LINES ? (
+      {count <= LINES && !isUnbounded ? (
         <ul className="mt-2.5 grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-2.5 gap-y-2 text-small @max-[17rem]:gap-y-3.5">
           {periods.map((period, i) => (
             <li
@@ -135,20 +144,33 @@ export function PeriodChart({
                 ratio={ratio(period)}
                 className="@max-[17rem]:order-1 @max-[17rem]:w-full"
               />
-              <Amount value={period.total} className="ml-auto" />
+              <Amount
+                value={isLoading ? undefined : period.total}
+                className="ml-auto"
+              />
             </li>
           ))}
         </ul>
       ) : (
         <>
           <p className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-3 text-small">
-            {t("peak", { period: name(peak) })}
-            <Amount value={peak.total} className="ml-auto font-[650]" />
+            {isLoading ? (
+              <span>
+                <Skeleton className="w-[11em]" />
+              </span>
+            ) : (
+              t("peak", { period: name(peak) })
+            )}
+            <Amount
+              value={isLoading ? undefined : peak.total}
+              className="ml-auto font-[650]"
+            />
           </p>
           <div
             aria-hidden="true"
             className="relative mt-3 flex h-24 cursor-pointer items-end border-b border-input"
             onClick={(event) => {
+              if (isLoading) return;
               const box = event.currentTarget.getBoundingClientRect();
               const at = Math.floor(
                 ((event.clientX - box.left) / box.width) * count
@@ -189,12 +211,13 @@ export function PeriodChart({
             )}
           </div>
           <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-small">
-            <span>{name(periods[0])}</span>
-            <span>{name(last)}</span>
+            <span>{isUnbounded ? <Skeleton /> : name(periods[0])}</span>
+            <span>{isUnbounded ? <Skeleton /> : name(last)}</span>
           </p>
           <Button
             aria-haspopup="dialog"
             className="mt-3 w-full print:hidden"
+            disabled={isLoading}
             onClick={() => openAt(null)}
           >
             {t(`detail.${unit}`)}

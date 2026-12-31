@@ -1,6 +1,5 @@
 "use client";
 
-import { PendingIndicator } from "@/components/pending-indicator";
 import { DimensionManager } from "@/features/dimensions/dimension-manager";
 import { PURPOSE_COPY } from "@/features/dimensions/dimension-copy";
 import { purposeSchema } from "@/lib/schemas";
@@ -15,7 +14,6 @@ import {
 export function PurposesView() {
   const { data: purposes } = useScreenQuery(purposesQueryOptions());
 
-  if (!purposes) return <PendingIndicator />;
   return (
     <DimensionManager
       entries={purposes}

@@ -58,6 +58,7 @@ export function useScreenQuery<TData, TKey extends QueryKey>(
       query.isPlaceholderData ||
       isInvalidated ||
       (alwaysCurrent && query.isFetching),
+    isLoading: query.data === undefined,
     isGone: query.error instanceof ApiNotFoundError,
   };
 }

@@ -9,6 +9,7 @@ import { UpdateWatcher } from "@/features/app-update/update-watcher";
 import { AddTransactionButton } from "@/features/transactions/add-transaction-button";
 import { TabBar, TabBarDock, TabBarItem } from "@/components/ui/tab-bar";
 import { useErrorToast } from "@/hooks/use-error-toast";
+import { usePrefetchScreens } from "@/hooks/use-prefetch-screens";
 import { logout } from "@/server/auth.actions";
 
 const NAV: {
@@ -50,6 +51,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const showErrorToast = useErrorToast();
+  usePrefetchScreens();
 
   /**
    * `logout` returns a plain `{success: true}` rather than throwing a

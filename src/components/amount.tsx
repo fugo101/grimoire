@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { useFormatters } from "@/hooks/use-formatters";
 import { cn } from "@/lib/utils";
 
@@ -7,13 +8,14 @@ import { cn } from "@/lib/utils";
  * An amount of money as it is set everywhere: never broken across lines, its
  * digits one under the other. The text is exactly `formatVND`'s. With very
  * large text on a narrow phone it shrinks to what eleven digits need of the
- * container's width, rather than running off the page.
+ * container's width, rather than running off the page. One that is not known
+ * yet holds its place.
  */
 export function Amount({
   value,
   className,
 }: {
-  value: number;
+  value: number | undefined;
   className?: string;
 }) {
   const { formatVND } = useFormatters();
@@ -24,7 +26,11 @@ export function Amount({
         className
       )}
     >
-      {formatVND(value)}
+      {value === undefined ? (
+        <Skeleton className="w-[5.7em]" />
+      ) : (
+        formatVND(value)
+      )}
     </span>
   );
 }
@@ -64,11 +70,11 @@ export function HeadlineAmount({
   scale,
   className,
 }: {
-  value: number;
+  value: number | undefined;
   scale: keyof typeof HEADLINE;
   className?: string;
 }) {
-  const step = [1e8, 1e9, 1e10].filter((limit) => value >= limit).length;
+  const step = [1e8, 1e9, 1e10].filter((limit) => (value ?? 0) >= limit).length;
   return (
     <Amount
       value={value}

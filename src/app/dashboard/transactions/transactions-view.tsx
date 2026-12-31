@@ -4,10 +4,10 @@ import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { HeadlineAmount } from "@/components/amount";
 import { EmptyNote } from "@/components/empty-note";
-import { PendingIndicator } from "@/components/pending-indicator";
+import { LoadingStatus } from "@/components/loading-status";
 import { FigureLabel } from "@/components/updating";
 import { Button } from "@/components/ui/button";
-import { Ledger } from "@/features/transactions/ledger";
+import { Ledger, LedgerSkeleton } from "@/features/transactions/ledger";
 import { PeriodChart } from "@/features/transactions/period-chart";
 import { TransactionFilters } from "@/features/transactions/transaction-filters";
 import { useScreenQuery } from "@/hooks/use-screen-query";
@@ -31,19 +31,23 @@ export function TransactionsView() {
   const today = useToday();
   const search = useUrlSearch(readTransactionSearch);
   const rangeRef = useRef<HTMLButtonElement>(null);
-  const { data: purposes } = useScreenQuery(purposesQueryOptions());
-  const { data: fundingSources } = useScreenQuery(fundingSourcesQueryOptions());
-  const { data: firstMonth } = useScreenQuery(firstMonthQueryOptions());
+  const { data: purposes = [] } = useScreenQuery(purposesQueryOptions());
+  const { data: fundingSources = [] } = useScreenQuery(
+    fundingSourcesQueryOptions()
+  );
+  const { data: firstMonth = null, isLoading: isFirstMonthLoading } =
+    useScreenQuery(firstMonthQueryOptions());
   const {
-    data: transactions,
+    data,
     dataKey: [, shown],
-    isUpdating,
+    isUpdating: isListUpdating,
   } = useScreenQuery(transactionsQueryOptions(search));
+  // Undefined on a first visit. The empty list and the chart ask for the
+  // ledger's first month as well.
+  const transactions = isFirstMonthLoading ? undefined : data;
+  const isUpdating = isListUpdating || !transactions;
 
-  if (!purposes || !fundingSources || !transactions || firstMonth === undefined)
-    return <PendingIndicator />;
-
-  const total = transactions.reduce((sum, tx) => sum + tx.amount, 0);
+  const total = transactions?.reduce((sum, tx) => sum + tx.amount, 0);
 
   const navigate = (next: TransactionSearch) =>
     showSearch(transactionsHref(next));
@@ -51,77 +55,87 @@ export function TransactionsView() {
   const isNarrowed = Boolean(shown.purpose || shown.fundingSource);
 
   return (
-    <div
-      aria-busy={isUpdating}
-      className={cn("flex flex-col gap-gap", isUpdating && "outdated")}
-    >
+    <>
+      <LoadingStatus isLoading={!transactions} />
       <div
+        aria-busy={isUpdating}
         className={cn(
-          "grid grid-cols-[minmax(0,1fr)] gap-gap",
-          transactions.length > 0 && "desk:grid-cols-2"
+          "flex flex-col gap-gap",
+          transactions && isUpdating && "outdated"
         )}
       >
-        <div className="@container flex flex-col justify-between gap-3 panel">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="text-[1.375rem] desk:text-[1.625rem]">
-              {t("title")}
-            </h1>
-            <div aria-live="polite" className="ml-auto text-right">
-              <p className="text-small text-muted-foreground">
-                <FigureLabel isUpdating={isUpdating}>
-                  {t(isNarrowed ? "totalFiltered" : "total")}
-                </FigureLabel>
-              </p>
-              <HeadlineAmount value={total} scale="ledger" />
+        <div
+          className={cn(
+            "grid grid-cols-[minmax(0,1fr)] gap-gap",
+            transactions?.length !== 0 && "desk:grid-cols-2"
+          )}
+        >
+          <div className="@container flex flex-col justify-between gap-3 panel">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="text-[1.375rem] desk:text-[1.625rem]">
+                {t("title")}
+              </h1>
+              <div aria-live="polite" className="ml-auto text-right">
+                <p className="text-small text-muted-foreground">
+                  <FigureLabel isUpdating={isUpdating}>
+                    {t(isNarrowed ? "totalFiltered" : "total")}
+                  </FigureLabel>
+                </p>
+                <HeadlineAmount value={total} scale="ledger" />
+              </div>
             </div>
+            <TransactionFilters
+              search={search}
+              purposes={purposes}
+              fundingSources={fundingSources}
+              firstMonth={firstMonth}
+              rangeRef={rangeRef}
+              onChange={(next) => navigate({ ...search, ...next })}
+            />
           </div>
-          <TransactionFilters
-            search={search}
-            purposes={purposes}
-            fundingSources={fundingSources}
-            firstMonth={firstMonth}
-            rangeRef={rangeRef}
-            onChange={(next) => navigate({ ...search, ...next })}
-          />
+
+          {transactions?.length !== 0 && (
+            <PeriodChart
+              title={t("chart.shortTitle")}
+              transactions={transactions}
+              fromMonth={(transactions ? shown : search).fromMonth}
+              toMonth={(transactions ? shown : search).toMonth}
+              firstMonth={firstMonth}
+              today={today}
+              isUpdating={isUpdating}
+            />
+          )}
         </div>
 
-        {transactions.length > 0 && (
-          <PeriodChart
-            title={t("chart.shortTitle")}
+        {!transactions ? (
+          <LedgerSkeleton />
+        ) : (
+          <Ledger
             transactions={transactions}
-            fromMonth={shown.fromMonth}
-            toMonth={shown.toMonth}
-            firstMonth={firstMonth}
-            today={today}
-            isUpdating={isUpdating}
+            purposes={purposes}
+            fundingSources={fundingSources}
+            fallbackFocus={rangeRef}
+            empty={
+              <EmptyNote
+                title={t(firstMonth ? "noMatch" : "emptyTitle")}
+                text={firstMonth ? undefined : t("emptyDescription")}
+              >
+                {firstMonth && (
+                  <Button
+                    onClick={() => {
+                      // This button goes away with the empty state it is in.
+                      rangeRef.current?.focus();
+                      navigate({});
+                    }}
+                  >
+                    {t("clearFilter")}
+                  </Button>
+                )}
+              </EmptyNote>
+            }
           />
         )}
       </div>
-
-      <Ledger
-        transactions={transactions}
-        purposes={purposes}
-        fundingSources={fundingSources}
-        fallbackFocus={rangeRef}
-        empty={
-          <EmptyNote
-            title={t(firstMonth ? "noMatch" : "emptyTitle")}
-            text={firstMonth ? undefined : t("emptyDescription")}
-          >
-            {firstMonth && (
-              <Button
-                onClick={() => {
-                  // This button goes away with the empty state it is in.
-                  rangeRef.current?.focus();
-                  navigate({});
-                }}
-              >
-                {t("clearFilter")}
-              </Button>
-            )}
-          </EmptyNote>
-        }
-      />
-    </div>
+    </>
   );
 }

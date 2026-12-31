@@ -141,6 +141,8 @@ Only on Tổng quan. The report does not have one: there each share is a bar bes
 
 - What was tapped answers at once: the month's name, the filter, the tab. Its figures follow.
 - Figures that are not the answer yet stay where they are, so nothing jumps, in the colour of `--placeholder` (`outdated` in `app.css`). That is above 4.5:1, which fading is not. After 0.3 s the words above the total read "Đang tải…".
+- A screen opened before its figures are there stands in its own shape: its real headings, buttons and months, and a still bar (`Skeleton`, in `--rail`) wherever a name or a figure will be. The bars use the grid of what they stand for, so nothing moves when it comes. Giao dịch is a guess past its first rows, and so is how many Purposes a month has. They neither pulse nor shimmer.
+- That is the exception: the figures every tab opens with are fetched as soon as the app is open.
 - Never leave a figure in full colour under a month it is not of, or after a save that changed it ([ADR-0009](../adr/0009-screens-are-drawn-from-the-client-cache.md)).
 - On a report two quick taps on a month button are one step. On Tổng quan they are two.
 - Moving between screens has no effect of its own.
