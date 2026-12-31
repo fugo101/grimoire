@@ -36,8 +36,8 @@ function routeFileFor(apiPath: string): string {
  *
  * The same unchecked-string problem one layer out: a `destination` is a plain
  * string that neither the compiler nor Next's route table validates, so a
- * redirect can outlive the route it points at. `/dashboard/manage` — the
- * destination of the "Quản lý" nav tab — kept pointing at the deleted
+ * redirect can outlive the route it points at. `/dashboard/manage` — what
+ * the "Quản lý" nav tab then linked to — kept pointing at the deleted
  * `.../categories` for exactly that reason, 404ing the main navigation while
  * every check in the repository stayed green.
  */

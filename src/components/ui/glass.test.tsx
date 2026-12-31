@@ -27,6 +27,20 @@ describe("glass in the server's HTML", () => {
     expect(html).toMatch(/<a [^>]*href="\/dashboard"/);
   });
 
+  it("marks a link that stands for several screens on each of them", () => {
+    const html = renderToString(
+      <TabBar>
+        <TabBarItem href="/dashboard/transactions">A</TabBarItem>
+        <TabBarItem href="/dashboard/manage/links" within="/dashboard">
+          B
+        </TabBarItem>
+      </TabBar>
+    );
+    expect(html.match(/<a [^>]*aria-current="page"[^>]*>/g)).toEqual([
+      expect.stringContaining('href="/dashboard/manage/links"'),
+    ]);
+  });
+
   it("shows the current tab over its indicator, so that its ring is seen", () => {
     const html = renderToString(
       <TabsList>

@@ -12,19 +12,25 @@ import { useErrorToast } from "@/hooks/use-error-toast";
 import { logout } from "@/server/auth.actions";
 
 const NAV: {
-  href: "/dashboard" | "/dashboard/transactions" | "/dashboard/manage";
+  href: "/dashboard" | "/dashboard/transactions" | "/dashboard/manage/purposes";
   /** Under `dashboard.nav` in the catalog. */
   label: "overview" | "transactions" | "manage";
-  /**
-   * "/dashboard" must match exactly or it stays highlighted on every child
-   * route. "/dashboard/manage" must NOT, so it stays highlighted while on
-   * .../purposes, .../funding-sources or .../links.
-   */
+  /** "/dashboard" is above every other screen, so it has to match exactly. */
   exact?: boolean;
+  /**
+   * "Quản lý" opens the first of its screens and is current on all of them. It
+   * does not link to `/dashboard/manage` itself: that is a redirect, and every
+   * tap would wait for the server twice.
+   */
+  within?: "/dashboard/manage";
 }[] = [
   { href: "/dashboard", label: "overview", exact: true },
   { href: "/dashboard/transactions", label: "transactions" },
-  { href: "/dashboard/manage", label: "manage" },
+  {
+    href: "/dashboard/manage/purposes",
+    label: "manage",
+    within: "/dashboard/manage",
+  },
 ];
 
 /**
@@ -93,8 +99,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             className="max-desk:min-w-0 max-desk:flex-1 desk:mr-auto"
           >
             <TabBar>
-              {NAV.map(({ href, label, exact }) => (
-                <TabBarItem key={href} href={href} exact={exact}>
+              {NAV.map(({ href, label, exact, within }) => (
+                <TabBarItem
+                  key={href}
+                  href={href}
+                  exact={exact}
+                  within={within}
+                >
                   {t(`nav.${label}`)}
                 </TabBarItem>
               ))}

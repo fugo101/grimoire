@@ -331,8 +331,17 @@ export function TabBarDock({
   );
 }
 
-/** How long the pill waits on a tapped link before it goes back. */
-const NAVIGATION_MS = 5000;
+/**
+ * How long the pill waits on a link for its screen. The screen's arrival is
+ * what normally ends the wait; this is for one that never comes.
+ */
+const NAVIGATION_MS = 30_000;
+/**
+ * How long it waits on a link the finger was lifted from for the click. iOS
+ * can send that some tens of milliseconds later, and not at all if it took the
+ * touch for something else.
+ */
+const CLICK_MS = 500;
 
 export function TabBar({
   glass,
@@ -357,6 +366,8 @@ export function TabBar({
   const sunk = React.useRef<HTMLElement | null>(null);
   /** The link a tap is on its way to: a route takes longer than a tab. */
   const going = React.useRef<HTMLElement | null>(null);
+  /** The one wait there is: a second would end the next tap's too early. */
+  const waiting = React.useRef<ReturnType<typeof setTimeout>>(undefined);
 
   /**
    * Where the pill belongs right now: under the finger if there is one, on the
@@ -374,13 +385,27 @@ export function TabBar({
     setPlaced(true);
   }, []);
 
+  /** Sets the link the pill waits on, and for how long at most; null for none. */
+  const goTo = React.useCallback(
+    (item: HTMLElement | null, ms = 0) => {
+      clearTimeout(waiting.current);
+      going.current = item;
+      if (!item) return;
+      waiting.current = setTimeout(() => {
+        going.current = null;
+        if (!pressedItem.current) settle();
+      }, ms);
+    },
+    [settle]
+  );
+
   // Before the paint, so the highlight changes hands unseen.
   React.useLayoutEffect(() => {
     const row = rowRef.current;
     if (!row) return;
     settle();
     const observer = new MutationObserver(() => {
-      going.current = null;
+      goTo(null);
       if (!pressedItem.current) settle();
     });
     observer.observe(row, {
@@ -397,20 +422,32 @@ export function TabBar({
     return () => {
       observer.disconnect();
       resize.disconnect();
+      clearTimeout(waiting.current);
     };
-  }, [settle]);
+  }, [goTo, settle]);
 
-  const release = React.useCallback(() => {
-    window.removeEventListener("pointerup", release);
-    window.removeEventListener("pointercancel", release);
-    pill.current?.press(false);
-    if (sunk.current) sunk.current.style.scale = "1";
-    pressedItem.current = null;
-    sunk.current = null;
-    // After the click, so the pill stays on what the tap actually followed
-    // rather than bouncing back to the old link and forward again.
-    setTimeout(() => settle(), 0);
-  }, [settle]);
+  const release = React.useCallback(
+    (event: PointerEvent) => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      pill.current?.press(false);
+      if (sunk.current) sunk.current.style.scale = "1";
+      const item = pressedItem.current;
+      pressedItem.current = null;
+      sunk.current = null;
+      // Lifted on the link it pressed, the finger has chosen it, and the pill
+      // stays there until the click says so too. Waiting for the click alone
+      // took the pill back to the old link and then forward again. Where the
+      // finger is has to be asked: a touch keeps its first element as target.
+      if (
+        event.type === "pointerup" &&
+        item?.contains(document.elementFromPoint(event.clientX, event.clientY))
+      )
+        goTo(item, CLICK_MS);
+      settle();
+    },
+    [goTo, settle]
+  );
 
   const onPointerDown = (event: React.PointerEvent) => {
     if (event.button !== 0) return;
@@ -431,17 +468,13 @@ export function TabBar({
   const onClick = (event: React.MouseEvent) => {
     // The router prevents the default of a click it follows itself, and leaves
     // one that opens a new tab alone.
-    if (!event.defaultPrevented) return;
-    const item = (event.target as HTMLElement).closest<HTMLElement>(
-      "[data-tabbar-press]"
-    );
-    going.current = item;
+    const item = event.defaultPrevented
+      ? (event.target as HTMLElement).closest<HTMLElement>(
+          "[data-tabbar-press]"
+        )
+      : null;
+    goTo(item, NAVIGATION_MS);
     settle();
-    setTimeout(() => {
-      if (going.current !== item) return;
-      going.current = null;
-      settle();
-    }, NAVIGATION_MS);
   };
 
   return (
