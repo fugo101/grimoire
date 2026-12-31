@@ -6,7 +6,7 @@ import type { ComponentProps } from "react";
 
 type Href = ComponentProps<typeof Link>["href"];
 
-/** Whether `href` is the screen being shown, or one above it unless `exact`. */
+/** Whether `href` is the screen being shown, or a path above it unless `exact`. */
 export function useIsCurrent(href: Href, exact = false) {
   const pathname = usePathname();
   const target = href.toString();
@@ -22,17 +22,23 @@ export function useIsCurrent(href: Href, exact = false) {
  */
 export function NavLink({
   href,
+  within = href,
   exact,
   className,
   ...props
 }: ComponentProps<typeof Link> & {
+  /**
+   * The path it is current under, where that is more than what it opens: a link
+   * to the first of several screens that stands for all of them.
+   */
+  within?: Href;
   /** Exact match only — e.g. "/dashboard" must not stay lit on every child. */
   exact?: boolean;
 }) {
   return (
     <Link
       href={href}
-      aria-current={useIsCurrent(href, exact) ? "page" : undefined}
+      aria-current={useIsCurrent(within, exact) ? "page" : undefined}
       className={className}
       {...props}
     />

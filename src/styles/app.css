@@ -241,6 +241,17 @@
   }
 }
 
+/*
+ * From `desk` up the navigation stands in the page, centred with it. The room
+ * for a scrollbar is kept on short screens too, or going to one from a long
+ * screen would move the bar sideways.
+ */
+@media (width >= 62rem) {
+  html:has([data-app-shell]) {
+    scrollbar-gutter: stable;
+  }
+}
+
 @layer base {
   :not(.liqui-glass, [class*="liqui-glass__"]) {
     @apply border-border;

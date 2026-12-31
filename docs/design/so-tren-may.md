@@ -101,6 +101,7 @@ The material is [liqui](https://github.com/leefanv/liqui-design) (MIT). Its kern
 | `native-select`           | A real `<select>` in liqui's trigger                                     | The phone's own picker                                                                     |
 | `switch`                  | A darker grey when off, a deeper blue when on in the dark theme          | A sign has to be 3:1, and the thumb is white                                               |
 | `tab-bar`                 | Links with words only, at 13px; solid and attached for very large text   | No icon to decode                                                                          |
+| `tab-bar`                 | The highlight waits on the tapped link, from the finger's lift until the screen changes | A tab changes at once, a route does not; on an iPhone the click comes late, and the highlight went back meanwhile |
 | `tab-bar`, light          | The highlight is a wash of the accent with an edge, not white            | On a white page Safari showed it at 1.04:1, and our navy word tells it less than liqui's bright blue |
 | `tabs`                    | Links as wide as their words, not equal; the indicator stands behind the current one, and is clear | Thirds of a phone would break the longest name; it is in the server's HTML; in the other material Chromium hardly shows it on the groove   |
 | `drawer` | The swipe is written as `transform`, not `translate` | Base UI writes an inline `transform` during a drag, and the two add up |

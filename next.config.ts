@@ -186,11 +186,11 @@ const nextConfig: NextConfig = {
   // where the word `category` would survive forever, and for a single-user
   // application a broken bookmark costs one retype.
   //
-  // `/dashboard/manage` is NOT one of those: it is the live target of the
-  // "Quản lý" nav tab, so its destination has to name a route that exists.
-  // It pointed at the deleted `.../categories` for a while, which 404'd the
-  // main navigation — a redirect destination is a plain string that neither
-  // the compiler nor the route table checks.
+  // `/dashboard/manage` is kept for old links. The "Quản lý" tab goes straight
+  // to the screen instead, or every tap would wait for the server twice. Its
+  // destination has to name a route that exists: it pointed at the deleted
+  // `.../categories` for a while, and neither the compiler nor the route table
+  // checks a destination (`route-targets.test.ts` does).
   async redirects() {
     return [
       { source: "/", destination: "/dashboard", permanent: false },
