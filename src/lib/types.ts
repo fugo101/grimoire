@@ -16,7 +16,10 @@ export type TransactionRow = {
   purposeName: string;
   fundingSourceId: string;
   fundingSourceName: string;
-  /** Tie-break for the default ordering; queries already select it. */
+  /**
+   * When it was entered, in UTC (`entryTime()` reads it). Breaks ties in the
+   * default order, and a Public Report shows it.
+   */
   createdAt: string;
 };
 

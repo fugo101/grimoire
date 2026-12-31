@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  entryTime,
   formatDay,
   formatMonth,
   formatMonthLabel,
@@ -99,5 +100,25 @@ describe("short dates", () => {
     expect(formatMonth("2026-07")).toBe("07/2026");
     expect(formatDay("2026-07-05")).toBe("05/07/2026");
     expect(formatDay("2026-07-05T08:30")).toBe("05/07/2026");
+  });
+});
+
+describe("entryTime", () => {
+  it("reads SQLite's UTC as the time in Vietnam", () => {
+    expect(entryTime("2026-12-07 01:30:59")).toEqual({
+      day: "2026-12-07",
+      time: "08:30",
+    });
+  });
+
+  it("moves to the next day, month and year where Vietnam has", () => {
+    expect(entryTime("2026-12-31 17:00:00")).toEqual({
+      day: "2027-01-01",
+      time: "00:00",
+    });
+  });
+
+  it("says nothing for what is not a time", () => {
+    expect(entryTime("")).toBeNull();
   });
 });

@@ -163,6 +163,7 @@ Only on Tổng quan. The report does not have one: there each share is a bar bes
 - The order in the document is the order seen on a phone.
 - A Public Report reads: the month and its total, what took the most, the two questions, spending over time, then every payment grouped by day, with the date staying in view on a strip of glass.
 - On a payment the Purpose and the Funding Source stand as bare values. The words "Mục đích chi" and "Nguồn tiền" are repeated only for assistive technology.
+- A Public Report also says when each payment was entered, always with the words "Nhập lúc", since the bare time in front is the payment's own. The day is added when it is another one.
 - Dates on a report are written in full, because the link may be opened days after it was sent. In the app "Hôm nay" and "Hôm qua" are fine.
 
 ## Forms and removals

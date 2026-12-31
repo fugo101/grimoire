@@ -144,3 +144,23 @@ export function formatTime(isoString: string): string {
   if (isNaN(d.getTime())) return "";
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
+
+const vietnamClock = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  dateStyle: "short",
+  timeStyle: "short",
+  hourCycle: "h23",
+});
+
+/**
+ * When a row was entered, in Vietnam's time like the payment's own: SQLite
+ * keeps `created_at` in UTC, as `2026-12-07 01:30:00`. `day` is `YYYY-MM-DD`.
+ */
+export function entryTime(
+  createdAt: string
+): { day: string; time: string } | null {
+  const at = new Date(`${createdAt.slice(0, 19).replace(" ", "T")}Z`);
+  if (isNaN(at.getTime())) return null;
+  const [day, time] = vietnamClock.format(at).split(", ");
+  return { day, time };
+}

@@ -5,7 +5,7 @@ import { LiquiGlass } from "@liqui-design/glass";
 import { Amount } from "@/components/amount";
 import { Button } from "@/components/ui/button";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
-import { formatDay } from "@/lib/format";
+import { entryTime, formatDay } from "@/lib/format";
 import type { TransactionTableRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -136,6 +136,7 @@ export function PublicTransactionList({
               const stacked =
                 tx.purposeName.length > LONG_NAME ||
                 tx.fundingSourceName.length > LONG_NAME;
+              const entered = entryTime(tx.createdAt);
               return (
                 <li
                   key={tx.id}
@@ -183,6 +184,17 @@ export function PublicTransactionList({
                       {tx.fundingSourceName}
                     </span>
                   </p>
+                  {/* In words, or it would pass for the payment's own time. */}
+                  {entered && (
+                    <p className="mt-0.5 text-small text-muted-foreground @min-[36rem]:col-start-2">
+                      {entered.day === day
+                        ? t("publicReport.list.entered", { time: entered.time })
+                        : t("publicReport.list.enteredOn", {
+                            time: entered.time,
+                            day: formatDay(entered.day),
+                          })}
+                    </p>
+                  )}
                 </li>
               );
             })}
