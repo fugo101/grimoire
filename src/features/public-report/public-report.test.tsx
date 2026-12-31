@@ -70,6 +70,22 @@ describe("PublicTransactionList", () => {
   });
 });
 
+describe("when a payment was entered", () => {
+  const entered = (createdAt: string) =>
+    text(renderList([{ ...transactions(1)[0], createdAt }]));
+
+  it("gives the time alone on the day of the payment", () => {
+    expect(entered("2025-07-01 02:05:00")).toContain("Nhập lúc 09:05");
+    expect(entered("2025-07-01 02:05:00")).not.toContain("ngày");
+  });
+
+  it("adds the day when it was another one", () => {
+    expect(entered("2025-07-02 14:40:00")).toContain(
+      "Nhập lúc 21:40 ngày 02/07/2025"
+    );
+  });
+});
+
 describe("PublicSummary", () => {
   const render = (
     props: Partial<React.ComponentProps<typeof PublicSummary>> = {}

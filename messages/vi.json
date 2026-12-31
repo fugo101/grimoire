@@ -238,7 +238,9 @@
       "count": "{count, plural, other {# khoản chi}}"
     },
     "list": {
-      "showMore": "Xem thêm (còn {count, number} khoản chi)"
+      "showMore": "Xem thêm (còn {count, number} khoản chi)",
+      "entered": "Nhập lúc {time}",
+      "enteredOn": "Nhập lúc {time} ngày {day}"
     },
     "notFound": {
       "title": "Không mở được liên kết này",
