@@ -23,10 +23,10 @@ import { DEFAULT_LOCALE } from "@/i18n/config";
  * the `app` subtree is handed over — it is all this page and `HomeLink` read.
  */
 export default function GlobalError({
-  reset,
+  retry,
 }: {
   error: Error;
-  reset: () => void;
+  retry: () => void;
 }) {
   return (
     <html lang={DEFAULT_LOCALE}>
@@ -35,18 +35,18 @@ export default function GlobalError({
           locale={DEFAULT_LOCALE}
           messages={{ app: messages.app }}
         >
-          <GlobalErrorMessage reset={reset} />
+          <GlobalErrorMessage retry={retry} />
         </NextIntlClientProvider>
       </body>
     </html>
   );
 }
 
-function GlobalErrorMessage({ reset }: { reset: () => void }) {
+function GlobalErrorMessage({ retry }: { retry: () => void }) {
   const t = useTranslations("app.error");
   return (
     <CenteredMessage title={t("title")} text={t("description")}>
-      <Button variant="accent" onClick={reset}>
+      <Button variant="accent" onClick={retry}>
         {t("retry")}
       </Button>
       <HomeLink />

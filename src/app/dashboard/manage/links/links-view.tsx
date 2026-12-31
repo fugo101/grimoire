@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
+import { NetworkNotice } from "@/components/network-notice";
 import { LoadingStatus } from "@/components/loading-status";
 import { ResponsiveModal } from "@/components/responsive-modal";
 import { SectionHeading } from "@/components/section-heading";
@@ -13,6 +14,7 @@ import {
   ShareLinkListSkeleton,
 } from "@/features/share-links/share-link-list";
 import { useScreenQuery } from "@/hooks/use-screen-query";
+import { cn } from "@/lib/utils";
 import {
   purposesQueryOptions,
   shareLinksQueryOptions,
@@ -25,8 +27,13 @@ import {
  */
 export function LinksView() {
   const t = useTranslations("shareLinks");
-  const { data: purposes } = useScreenQuery(purposesQueryOptions());
-  const { data: links } = useScreenQuery(shareLinksQueryOptions());
+  const purposesQuery = useScreenQuery(purposesQueryOptions());
+  const linksQuery = useScreenQuery(shareLinksQueryOptions());
+  const purposes = purposesQuery.data;
+  const links = linksQuery.data;
+  // What is saved here is put into the list at once, so the links are only in
+  // doubt when they cannot be fetched. The names can be changed elsewhere.
+  const isOutdated = purposesQuery.isUpdating || linksQuery.trouble !== null;
   const [creating, setCreating] = useState(false);
   const createButton = useRef<HTMLButtonElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
@@ -46,6 +53,7 @@ export function LinksView() {
 
   return (
     <section ref={listRef}>
+      <NetworkNotice of={[linksQuery, purposesQuery]} saysSlow />
       <div className="pl-inset">
         <SectionHeading
           title={t("allLinks")}
@@ -88,11 +96,13 @@ export function LinksView() {
       {isLoading ? (
         <ShareLinkListSkeleton />
       ) : (
-        <ShareLinkList
-          links={links}
-          purposes={purposes}
-          afterDelete={createButton}
-        />
+        <div aria-busy={isOutdated} className={cn(isOutdated && "outdated")}>
+          <ShareLinkList
+            links={links}
+            purposes={purposes}
+            afterDelete={createButton}
+          />
+        </div>
       )}
     </section>
   );

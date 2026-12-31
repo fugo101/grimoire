@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useToday } from "@/hooks/use-today";
-import { prefetchFigures } from "@/lib/prefetch-figures";
 import {
   firstMonthQueryOptions,
   overviewQueryOptions,
@@ -16,10 +15,10 @@ import {
  * Sources come with the layout.
  */
 export function prefetchScreens(queryClient: QueryClient, month: string) {
-  void prefetchFigures(queryClient, overviewQueryOptions(month));
-  void prefetchFigures(queryClient, transactionsQueryOptions({}));
-  void prefetchFigures(queryClient, firstMonthQueryOptions());
-  void prefetchFigures(queryClient, shareLinksQueryOptions());
+  void queryClient.prefetchQuery(overviewQueryOptions(month));
+  void queryClient.prefetchQuery(transactionsQueryOptions({}));
+  void queryClient.prefetchQuery(firstMonthQueryOptions());
+  void queryClient.prefetchQuery(shareLinksQueryOptions());
 }
 
 export function usePrefetchScreens() {

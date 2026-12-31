@@ -6,7 +6,7 @@ import PublicError from "@/app/p/[code]/error";
 import { messages, withIntl } from "@/test/intl";
 
 const text = (html: string) => html.replace(/<[^>]+>/g, "\n");
-const reset = () => {};
+const retry = () => {};
 
 /**
  * The three error boundaries only render when something has already gone
@@ -19,7 +19,7 @@ describe("error boundaries", () => {
     // Rendered bare on purpose: global-error replaces the root layout, so the
     // layout's NextIntlClientProvider does not exist when it runs.
     const html = renderToStaticMarkup(
-      <GlobalError error={new Error("x")} reset={reset} />
+      <GlobalError error={new Error("x")} retry={retry} />
     );
     expect(text(html)).toContain(messages.app.error.title);
     expect(text(html)).toContain(messages.app.error.retry);
@@ -29,7 +29,7 @@ describe("error boundaries", () => {
   it("the root and public error pages read the catalog through the layout's provider", () => {
     const root = text(
       renderToStaticMarkup(
-        withIntl(<RootError error={new Error("x")} reset={reset} />)
+        withIntl(<RootError error={new Error("x")} retry={retry} />)
       )
     );
     expect(root).toContain(messages.app.error.description);
@@ -43,7 +43,7 @@ describe("error boundaries", () => {
   it("fails loudly without a provider (control)", () => {
     // What would happen to global-error if it did not supply its own.
     expect(() =>
-      renderToStaticMarkup(<RootError error={new Error("x")} reset={reset} />)
+      renderToStaticMarkup(<RootError error={new Error("x")} retry={retry} />)
     ).toThrow();
   });
 });

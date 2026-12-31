@@ -8,7 +8,6 @@ import { PreferencesMenu } from "@/components/preferences-menu";
 import { UpdateWatcher } from "@/features/app-update/update-watcher";
 import { AddTransactionButton } from "@/features/transactions/add-transaction-button";
 import { TabBar, TabBarDock, TabBarItem } from "@/components/ui/tab-bar";
-import { useErrorToast } from "@/hooks/use-error-toast";
 import { usePrefetchScreens } from "@/hooks/use-prefetch-screens";
 import { logout } from "@/server/auth.actions";
 
@@ -50,7 +49,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("dashboard");
   const router = useRouter();
   const queryClient = useQueryClient();
-  const showErrorToast = useErrorToast();
   usePrefetchScreens();
 
   /**
@@ -62,6 +60,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
    * query left to invalidate, auth state lives only in the cookie now), then
    * a real navigation plus `refresh()` clears the App Router's own cached RSC
    * payload for `/dashboard`, which could otherwise reappear on Back.
+   *
+   * A failure is left to the question that asked: it stays open and says so.
    */
   const signOut = useMutation({
     mutationFn: () => logout(),
@@ -70,7 +70,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       router.replace("/login");
       router.refresh();
     },
-    onError: () => showErrorToast(),
   });
 
   return (
@@ -118,7 +117,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </TabBarDock>
 
         <PreferencesMenu
-          onSignOut={() => signOut.mutateAsync().catch(() => {})}
+          onSignOut={async () => {
+            await signOut.mutateAsync();
+            // Never done: the question stays busy until the sign-in page takes
+            // its place, and nobody is left on a dashboard they have left.
+            await new Promise(() => {});
+          }}
         />
       </header>
 

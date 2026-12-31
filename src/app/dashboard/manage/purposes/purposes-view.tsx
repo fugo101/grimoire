@@ -1,5 +1,6 @@
 "use client";
 
+import { NetworkNotice } from "@/components/network-notice";
 import { DimensionManager } from "@/features/dimensions/dimension-manager";
 import { PURPOSE_COPY } from "@/features/dimensions/dimension-copy";
 import { purposeSchema } from "@/lib/schemas";
@@ -12,16 +13,20 @@ import {
 } from "@/server/purposes.actions";
 
 export function PurposesView() {
-  const { data: purposes } = useScreenQuery(purposesQueryOptions());
+  const query = useScreenQuery(purposesQueryOptions());
 
   return (
-    <DimensionManager
-      entries={purposes}
-      copy={PURPOSE_COPY}
-      schema={purposeSchema}
-      create={createPurpose}
-      update={updatePurpose}
-      remove={deletePurpose}
-    />
+    <>
+      <NetworkNotice of={[query]} saysSlow />
+      <DimensionManager
+        entries={query.data}
+        isUpdating={query.isUpdating}
+        copy={PURPOSE_COPY}
+        schema={purposeSchema}
+        create={createPurpose}
+        update={updatePurpose}
+        remove={deletePurpose}
+      />
+    </>
   );
 }

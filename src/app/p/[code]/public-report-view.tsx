@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { NetworkNotice } from "@/components/network-notice";
 import { CloseInWords } from "@/components/responsive-modal";
 import { ThemeButton } from "@/components/theme-button";
 import {
@@ -54,15 +55,12 @@ function Report({ code, today }: ReportProps) {
   const t = useTranslations();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const asked = useUrlSearch(readPublicReportSearch);
-  const {
-    data: report,
-    // What the figures are of. The controls show what was asked for.
-    dataKey: [, , search],
-    isUpdating,
-    isGone,
-  } = useScreenQuery(publicReportQueryOptions(code, asked), {
+  const query = useScreenQuery(publicReportQueryOptions(code, asked), {
     alwaysCurrent: true,
   });
+  const { data: report, isUpdating, trouble, isGone } = query;
+  // What the figures are of. The controls show what was asked for.
+  const [, , search] = query.dataKey;
   // Switched off or deleted since the page was opened.
   if (isGone) notFound();
 
@@ -128,11 +126,9 @@ function Report({ code, today }: ReportProps) {
   return (
     <PublicShell>
       <div
-        aria-busy={isUpdating}
         className={cn(
           "mx-auto max-w-[39rem]",
-          hasRows ? "desk:max-w-none" : "desk:max-w-[38rem]",
-          isUpdating && "outdated"
+          hasRows ? "desk:max-w-none" : "desk:max-w-[38rem]"
         )}
       >
         <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-inset py-4 desk:py-5.5">
@@ -146,152 +142,157 @@ function Report({ code, today }: ReportProps) {
           </div>
           <ThemeButton className="print:hidden" />
         </header>
+        <NetworkNotice of={[query]} />
 
-        {/*
-         * In the document as a phone shows it: summary, ranking, then the
-         * filters and the chart. Side by side, the ranking moves right.
-         */}
-        <div
-          className={cn(
-            "grid grid-cols-1 items-start gap-gap",
-            hasRows &&
-              "desk:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] desk:grid-rows-[auto_1fr] desk:gap-x-6"
-          )}
-        >
-          <PublicSummary
-            ref={summaryRef}
-            headingRef={headingRef}
-            style={
-              pinned
-                ? ({ "--rest": `${pinned.rest}px` } as React.CSSProperties)
-                : undefined
-            }
+        <div aria-busy={isUpdating} className={cn(isUpdating && "outdated")}>
+          {/*
+           * In the document as a phone shows it: summary, ranking, then the
+           * filters and the chart. Side by side, the ranking moves right.
+           */}
+          <div
             className={cn(
-              hasRows && "desk:col-start-1",
-              pinned
-                ? "desk:sticky desk:top-4 desk:row-span-full desk:mb-[calc(var(--rest)+var(--gap))]"
-                : lone
-                  ? "desk:row-span-2 desk:row-start-1"
-                  : hasRows && "desk:row-start-1"
+              "grid grid-cols-1 items-start gap-gap",
+              hasRows &&
+                "desk:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] desk:grid-rows-[auto_1fr] desk:gap-x-6"
             )}
-            shown={asked}
-            dataMonth={singleMonth(search)}
-            lastMonth={lastMonth}
-            today={today}
-            isUpdating={isUpdating}
-            total={total}
-            previousTotal={report.previousTotal}
-            count={transactions.length}
-            lastDay={latestDay(transactions)}
-            purpose={purpose}
-            fundingSource={fundingSource}
-            hrefFor={(next) =>
-              hrefFor({
-                fromMonth: next ?? undefined,
-                toMonth: next ?? undefined,
-              })
-            }
-            onClear={() => {
-              navigate({ purpose: undefined, fundingSource: undefined });
-              // The button just pressed is about to go.
-              headingRef.current?.focus();
-            }}
-          />
+          >
+            <PublicSummary
+              ref={summaryRef}
+              headingRef={headingRef}
+              style={
+                pinned
+                  ? ({ "--rest": `${pinned.rest}px` } as React.CSSProperties)
+                  : undefined
+              }
+              className={cn(
+                hasRows && "desk:col-start-1",
+                pinned
+                  ? "desk:sticky desk:top-4 desk:row-span-full desk:mb-[calc(var(--rest)+var(--gap))]"
+                  : lone
+                    ? "desk:row-span-2 desk:row-start-1"
+                    : hasRows && "desk:row-start-1"
+              )}
+              shown={asked}
+              dataMonth={singleMonth(search)}
+              lastMonth={lastMonth}
+              today={today}
+              isUpdating={isUpdating}
+              trouble={trouble}
+              total={total}
+              previousTotal={report.previousTotal}
+              count={transactions.length}
+              lastDay={latestDay(transactions)}
+              purpose={purpose}
+              fundingSource={fundingSource}
+              hrefFor={(next) =>
+                hrefFor({
+                  fromMonth: next ?? undefined,
+                  toMonth: next ?? undefined,
+                })
+              }
+              onClear={() => {
+                navigate({ purpose: undefined, fundingSource: undefined });
+                // The button just pressed is about to go.
+                headingRef.current?.focus();
+              }}
+            />
+
+            {hasRows && (
+              <section
+                className={cn(
+                  "@container panel desk:col-start-2 desk:row-start-1",
+                  !lone && "desk:row-span-2"
+                )}
+              >
+                <PublicRanking items={byPurpose} total={total} />
+              </section>
+            )}
+
+            {/*
+             * Purposes: exactly the ones this link was given. Whatever is picked
+             * is intersected server-side with the link's own scope, so a
+             * hand-edited URL cannot widen it (ADR-0002).
+             *
+             * Funding Sources: the pots that paid for those Purposes. This is a
+             * view filter, not scope: it can only narrow what the reader already
+             * sees, so it needs no intersection.
+             */}
+            <div
+              ref={restRef}
+              className={cn(
+                "grid grid-cols-1 gap-gap empty:hidden",
+                lone && "desk:contents",
+                hasRows && !lone && "desk:col-start-1",
+                pinned
+                  ? "desk:sticky desk:top-[calc(var(--summary)+var(--gap)+1rem)] desk:row-span-full desk:row-start-1 desk:mt-[calc(var(--summary)+var(--gap))]"
+                  : hasRows && !lone && "desk:row-start-2"
+              )}
+              style={
+                pinned
+                  ? ({
+                      "--summary": `${pinned.summary}px`,
+                    } as React.CSSProperties)
+                  : undefined
+              }
+            >
+              {(askPurpose || askFundingSource) && (
+                <div
+                  className={cn(
+                    "flex flex-col gap-2.5 panel",
+                    lone && "desk:col-start-2 desk:row-start-2"
+                  )}
+                >
+                  {askPurpose && (
+                    <PublicFilter
+                      copy={PURPOSE_COPY}
+                      options={report.filterPurposes}
+                      marked
+                      value={purpose?.id}
+                      onChange={(next) => navigate({ purpose: next })}
+                      focusAfterChange={headingRef}
+                    />
+                  )}
+                  {askFundingSource && (
+                    <PublicFilter
+                      copy={FUNDING_SOURCE_COPY}
+                      options={report.filterFundingSources}
+                      value={asked.fundingSource}
+                      onChange={(next) => navigate({ fundingSource: next })}
+                      focusAfterChange={headingRef}
+                    />
+                  )}
+                </div>
+              )}
+              {hasRows && (
+                <PeriodChart
+                  className={cn(lone && "desk:col-span-2 desk:row-start-3")}
+                  title={t("transactions.chart.title")}
+                  transactions={transactions}
+                  fromMonth={search.fromMonth}
+                  toMonth={search.toMonth}
+                  firstMonth={firstMonth}
+                  today={today}
+                  isUpdating={isUpdating}
+                  trouble={trouble}
+                />
+              )}
+            </div>
+          </div>
 
           {hasRows && (
             <section
-              className={cn(
-                "@container panel desk:col-start-2 desk:row-start-1",
-                !lone && "desk:row-span-2"
-              )}
+              id={PAYMENTS_ID}
+              tabIndex={-1}
+              className="@container mt-gap scroll-mt-4 panel"
             >
-              <PublicRanking items={byPurpose} total={total} />
+              <h2>{t("publicReport.transactionsHeading")}</h2>
+              <PublicTransactionList
+                key={toSearchString(search)}
+                transactions={transactions}
+              />
             </section>
           )}
-
-          {/*
-           * Purposes: exactly the ones this link was given. Whatever is picked
-           * is intersected server-side with the link's own scope, so a
-           * hand-edited URL cannot widen it (ADR-0002).
-           *
-           * Funding Sources: the pots that paid for those Purposes. This is a
-           * view filter, not scope: it can only narrow what the reader already
-           * sees, so it needs no intersection.
-           */}
-          <div
-            ref={restRef}
-            className={cn(
-              "grid grid-cols-1 gap-gap empty:hidden",
-              lone && "desk:contents",
-              hasRows && !lone && "desk:col-start-1",
-              pinned
-                ? "desk:sticky desk:top-[calc(var(--summary)+var(--gap)+1rem)] desk:row-span-full desk:row-start-1 desk:mt-[calc(var(--summary)+var(--gap))]"
-                : hasRows && !lone && "desk:row-start-2"
-            )}
-            style={
-              pinned
-                ? ({
-                    "--summary": `${pinned.summary}px`,
-                  } as React.CSSProperties)
-                : undefined
-            }
-          >
-            {(askPurpose || askFundingSource) && (
-              <div
-                className={cn(
-                  "flex flex-col gap-2.5 panel",
-                  lone && "desk:col-start-2 desk:row-start-2"
-                )}
-              >
-                {askPurpose && (
-                  <PublicFilter
-                    copy={PURPOSE_COPY}
-                    options={report.filterPurposes}
-                    marked
-                    value={purpose?.id}
-                    onChange={(next) => navigate({ purpose: next })}
-                    focusAfterChange={headingRef}
-                  />
-                )}
-                {askFundingSource && (
-                  <PublicFilter
-                    copy={FUNDING_SOURCE_COPY}
-                    options={report.filterFundingSources}
-                    value={asked.fundingSource}
-                    onChange={(next) => navigate({ fundingSource: next })}
-                    focusAfterChange={headingRef}
-                  />
-                )}
-              </div>
-            )}
-            {hasRows && (
-              <PeriodChart
-                className={cn(lone && "desk:col-span-2 desk:row-start-3")}
-                title={t("transactions.chart.title")}
-                transactions={transactions}
-                fromMonth={search.fromMonth}
-                toMonth={search.toMonth}
-                firstMonth={firstMonth}
-                today={today}
-                isUpdating={isUpdating}
-              />
-            )}
-          </div>
         </div>
-
-        {hasRows && (
-          <section
-            id={PAYMENTS_ID}
-            tabIndex={-1}
-            className="@container mt-gap scroll-mt-4 panel"
-          >
-            <h2>{t("publicReport.transactionsHeading")}</h2>
-            <PublicTransactionList
-              key={toSearchString(search)}
-              transactions={transactions}
-            />
-          </section>
-        )}
       </div>
     </PublicShell>
   );

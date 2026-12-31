@@ -7,6 +7,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { FigureLabel } from "@/components/updating";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { useFormatters } from "@/hooks/use-formatters";
+import type { Trouble } from "@/hooks/use-screen-query";
 import { addMonths, formatDay } from "@/lib/format";
 import type { PublicReportUrlSearch } from "@/lib/search-params";
 import type { DimensionOption } from "@/lib/types";
@@ -41,6 +42,7 @@ export function PublicSummary({
   lastMonth,
   today,
   isUpdating,
+  trouble,
   total,
   previousTotal,
   count,
@@ -68,6 +70,7 @@ export function PublicSummary({
   today: string;
   /** While these are not yet the figures asked for, or may have changed. */
   isUpdating: boolean;
+  trouble?: Trouble;
   total: number;
   previousTotal: number | null;
   count: number;
@@ -170,7 +173,9 @@ export function PublicSummary({
           </div>
         )}
         <p className="font-medium text-muted-foreground">
-          <FigureLabel isUpdating={isUpdating}>{caption}</FigureLabel>
+          <FigureLabel isUpdating={isUpdating} trouble={trouble}>
+            {caption}
+          </FigureLabel>
         </p>
         <HeadlineAmount
           value={total}

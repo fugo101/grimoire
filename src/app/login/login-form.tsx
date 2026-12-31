@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useForm } from "@tanstack/react-form";
+import { SlowNote } from "@/components/slow-note";
 import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
 import { ThemeButton } from "@/components/theme-button";
@@ -21,6 +22,8 @@ export function LoginForm() {
   const errorMessage = useErrorMessage();
   const showErrorToast = useErrorToast();
   const formRef = useRef<HTMLFormElement>(null);
+  /** Signed in, and the dashboard is on its way. */
+  const [isEntering, startEntering] = useTransition();
 
   const form = useForm({
     defaultValues: { username: "", password: "" },
@@ -37,8 +40,10 @@ export function LoginForm() {
       // the dashboard's own session check sees it rather than a
       // Router-cached RSC payload from before sign-in — same reasoning as
       // the sign-out flow in `dashboard-shell.tsx`.
-      router.push("/dashboard");
-      router.refresh();
+      startEntering(() => {
+        router.push("/dashboard");
+        router.refresh();
+      });
     },
   });
 
@@ -53,7 +58,7 @@ export function LoginForm() {
         className="panel wrap-anywhere"
         onSubmit={(e) => {
           e.preventDefault();
-          if (form.state.isSubmitting) return;
+          if (form.state.isSubmitting || isEntering) return;
           setServerError(null);
           void form.handleSubmit().catch(() => showErrorToast());
         }}
@@ -99,9 +104,18 @@ export function LoginForm() {
 
         <form.Subscribe selector={(s) => s.isSubmitting}>
           {(isSubmitting) => (
-            <SubmitButton className="mt-6 w-full" isLoading={isSubmitting}>
-              {t("submit")}
-            </SubmitButton>
+            <>
+              <SubmitButton
+                className="mt-6 w-full"
+                isLoading={isSubmitting || isEntering}
+              >
+                {t("submit")}
+              </SubmitButton>
+              <SlowNote
+                isWaiting={isSubmitting || isEntering}
+                className="mt-3"
+              />
+            </>
           )}
         </form.Subscribe>
       </form>

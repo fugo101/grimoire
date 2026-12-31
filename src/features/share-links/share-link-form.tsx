@@ -12,7 +12,7 @@ import { useErrorToast } from "@/hooks/use-error-toast";
 import type { ActionError } from "@/i18n/keys";
 import { PurposeMultiPicker } from "@/features/dimensions/dimension-picker";
 import { createShareLink, updateShareLink } from "@/server/share-links.actions";
-import { atMost } from "@/lib/at-most";
+import { putInCache } from "@/lib/cached-lists";
 import { markOutdated } from "@/lib/mark-outdated";
 import { shareLinkSchema, type ShareLinkFormValues } from "@/lib/schemas";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
@@ -95,7 +95,8 @@ export function ShareLinkForm({
       }
 
       stored.current = true;
-      await atMost(markOutdated(queryClient, "shareLinks"));
+      if (result.link) await putInCache(queryClient, "shareLinks", result.link);
+      await markOutdated(queryClient, "shareLinks");
       toastSuccess(t("common.saved"));
       onSuccess?.();
     },
@@ -175,7 +176,10 @@ export function ShareLinkForm({
 
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) => (
-          <SaveBar error={refusal.bar && errorMessage(refusal.bar)}>
+          <SaveBar
+            error={refusal.bar && errorMessage(refusal.bar)}
+            isSaving={isSubmitting}
+          >
             <SubmitButton isLoading={isSubmitting}>
               {defaultValues ? t("common.update") : t("shareLinks.form.create")}
             </SubmitButton>

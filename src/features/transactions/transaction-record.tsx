@@ -13,6 +13,7 @@ import { useFormatters } from "@/hooks/use-formatters";
 import { useLast } from "@/hooks/use-last";
 import { useOpenState } from "@/hooks/use-open-state";
 import type { FundingSource, Purpose } from "@/lib/db/schema";
+import { dropFromCache } from "@/lib/cached-lists";
 import { formatTime } from "@/lib/format";
 import { toastSuccess } from "@/lib/toast";
 import type { TransactionTableRow } from "@/lib/types";
@@ -46,11 +47,12 @@ export function TransactionRecord({
   const queryClient = useQueryClient();
   const remove = useMutation({
     mutationFn: (id: string) => deleteTransaction(id),
-    onSuccess: async (result) => {
+    onSuccess: async (result, id) => {
       if (!result.success) {
         if (isTransactionGone(result)) void invalidateTransactions(queryClient);
         return;
       }
+      await dropFromCache(queryClient, "transactions", id);
       await invalidateTransactions(queryClient);
       toastSuccess(t("transactions.deleted"));
       onChanged(true);

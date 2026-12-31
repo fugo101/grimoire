@@ -16,7 +16,7 @@ import {
   createTransaction,
   updateTransaction,
 } from "@/server/transactions.actions";
-import { atMost } from "@/lib/at-most";
+import { mergeInCache } from "@/lib/cached-lists";
 import { markOutdated } from "@/lib/mark-outdated";
 import { transactionSchema } from "@/lib/schemas";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
@@ -29,6 +29,9 @@ import { toastSuccess } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { FundingSource, Purpose } from "@/lib/db/schema";
 import type { ActionState } from "@/lib/types";
+
+const nameOf = (options: { id: string; name: string }[], id: string) =>
+  options.find((option) => option.id === id)?.name;
 
 function nowLocalString() {
   const now = new Date();
@@ -131,7 +134,14 @@ export function TransactionForm({
         return;
       }
 
-      await atMost(invalidateTransactions(queryClient));
+      if (defaultValues)
+        await mergeInCache(queryClient, "transactions", {
+          id: defaultValues.id,
+          ...value,
+          purposeName: nameOf(purposes, value.purposeId),
+          fundingSourceName: nameOf(fundingSources, value.fundingSourceId),
+        });
+      await invalidateTransactions(queryClient);
 
       if (keepOpen.current) {
         // Keep both dimensions and the time, clear what changes per entry,
@@ -267,7 +277,10 @@ export function TransactionForm({
 
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) => (
-          <SaveBar error={serverError && errorMessage(serverError)}>
+          <SaveBar
+            error={serverError && errorMessage(serverError)}
+            isSaving={isSubmitting}
+          >
             <SubmitButton
               // The two share a line up to 135% text on a small phone: with the
               // keyboard up a second line is a field's worth of room.

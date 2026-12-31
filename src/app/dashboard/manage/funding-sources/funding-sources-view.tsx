@@ -1,5 +1,6 @@
 "use client";
 
+import { NetworkNotice } from "@/components/network-notice";
 import { DimensionManager } from "@/features/dimensions/dimension-manager";
 import { FUNDING_SOURCE_COPY } from "@/features/dimensions/dimension-copy";
 import { fundingSourceSchema } from "@/lib/schemas";
@@ -12,16 +13,20 @@ import {
 } from "@/server/funding-sources.actions";
 
 export function FundingSourcesView() {
-  const { data: fundingSources } = useScreenQuery(fundingSourcesQueryOptions());
+  const query = useScreenQuery(fundingSourcesQueryOptions());
 
   return (
-    <DimensionManager
-      entries={fundingSources}
-      copy={FUNDING_SOURCE_COPY}
-      schema={fundingSourceSchema}
-      create={createFundingSource}
-      update={updateFundingSource}
-      remove={deleteFundingSource}
-    />
+    <>
+      <NetworkNotice of={[query]} saysSlow />
+      <DimensionManager
+        entries={query.data}
+        isUpdating={query.isUpdating}
+        copy={FUNDING_SOURCE_COPY}
+        schema={fundingSourceSchema}
+        create={createFundingSource}
+        update={updateFundingSource}
+        remove={deleteFundingSource}
+      />
+    </>
   );
 }

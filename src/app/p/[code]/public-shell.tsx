@@ -10,7 +10,9 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <main
       data-reader=""
-      className="mx-auto min-h-dvh max-w-[73rem] pr-[max(var(--gutter),env(safe-area-inset-right))] pb-[calc(2rem+env(safe-area-inset-bottom))] pl-[max(var(--gutter),env(safe-area-inset-left))] wrap-anywhere"
+      // Takes the focus when the control that had it goes (`NetworkNotice`).
+      tabIndex={-1}
+      className="mx-auto min-h-dvh max-w-[73rem] pr-[max(var(--gutter),env(safe-area-inset-right))] pb-[calc(2rem+env(safe-area-inset-bottom))] pl-[max(var(--gutter),env(safe-area-inset-left))] wrap-anywhere outline-none"
     >
       {children}
     </main>

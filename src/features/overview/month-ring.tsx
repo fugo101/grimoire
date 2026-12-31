@@ -5,6 +5,7 @@ import { FigureLabel } from "@/components/updating";
 import { RING, ringBands } from "@/features/overview/ring-geometry";
 import { rankLineId } from "@/features/overview/purpose-ranking";
 import { useFormatters } from "@/hooks/use-formatters";
+import type { Trouble } from "@/hooks/use-screen-query";
 import { purposeTone } from "@/lib/purpose-tone";
 import type { PurposeTotal } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,7 @@ export function MonthRing({
   items,
   settle,
   isUpdating = false,
+  trouble,
   className,
 }: {
   month: string;
@@ -42,6 +44,7 @@ export function MonthRing({
   settle: boolean;
   /** While these are not yet the figures asked for. */
   isUpdating?: boolean;
+  trouble?: Trouble;
   className?: string;
 }) {
   const t = useTranslations("overview");
@@ -126,7 +129,7 @@ export function MonthRing({
           className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center text-center text-small leading-[1.4] text-muted-foreground @max-[17rem]:static @max-[17rem]:mb-2 @max-[17rem]:text-[0.8125rem]"
         >
           <p className="text-balance">
-            <FigureLabel isUpdating={isUpdating}>
+            <FigureLabel isUpdating={isUpdating} trouble={trouble}>
               {until ? t("total.labelUntil", { day: until }) : t("total.label")}
             </FigureLabel>
           </p>

@@ -8,9 +8,10 @@ import { CHOICE } from "@/features/dimensions/choice-sheet";
 import { ShareLinkForm } from "@/features/share-links/share-link-form";
 import { useLast } from "@/hooks/use-last";
 import { useOpenState } from "@/hooks/use-open-state";
+import { dropFromCache, putInCache } from "@/lib/cached-lists";
 import { markOutdated } from "@/lib/mark-outdated";
 import type { ShareLinkWithPurposes } from "@/lib/db/queries";
-import type { ActionState, DimensionOption } from "@/lib/types";
+import type { DimensionOption } from "@/lib/types";
 import {
   deleteShareLink,
   rotateShareLinkCode,
@@ -44,23 +45,26 @@ export function ShareLinkRecord({
 
   const queryClient = useQueryClient();
   // A failure is left to the question that asked: it stays open and says so.
-  // The list is refreshed first, or a dead address could still be copied.
-  const onSuccess = async (result: ActionState) => {
-    if (!result.success) return;
-    await markOutdated(queryClient, "shareLinks");
-    onClose();
-  };
   // Wrapped: a mutation passes its function a second argument, and a Server
   // Action would send that to the server too.
   const rotate = useMutation({
     mutationFn: (id: string) => rotateShareLinkCode(id),
-    onSuccess,
+    onSuccess: async (result) => {
+      if (!result.success) return;
+      // Straight away, or a dead address could still be copied.
+      if (result.link) await putInCache(queryClient, "shareLinks", result.link);
+      await markOutdated(queryClient, "shareLinks");
+      onClose();
+    },
   });
   const remove = useMutation({
     mutationFn: (id: string) => deleteShareLink(id),
-    onSuccess: async (result) => {
-      if (result.success) onDeleted();
-      await onSuccess(result);
+    onSuccess: async (result, id) => {
+      if (!result.success) return;
+      onDeleted();
+      await dropFromCache(queryClient, "shareLinks", id);
+      await markOutdated(queryClient, "shareLinks");
+      onClose();
     },
   });
 
