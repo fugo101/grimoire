@@ -10,7 +10,7 @@ import { useOffline } from "@/hooks/use-offline";
  * Segment error boundary — must be a Client Component. Covers everything
  * under the root layout except the layout itself (see global-error.tsx for
  * that case). A query that fails does not come here: its screen stays and says
- * so (`useTroubleNotice`). `retry` and not `reset`, which would only draw the
+ * so (`NetworkNotice`). `retry` and not `reset`, which would only draw the
  * same failure again without asking the server.
  */
 export default function Error({ retry }: { error: Error; retry: () => void }) {

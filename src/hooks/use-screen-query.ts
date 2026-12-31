@@ -31,7 +31,7 @@ export const SLOW_MS = 5000;
  *
  * With nothing to show, `data` is undefined. A failure never takes the screen
  * away: what was there stays, `trouble` says why it is not newer, and
- * `useTroubleNotice` tells the reader. Only what is gone (`isGone`) is left for
+ * `NetworkNotice` tells the reader. Only what is gone (`isGone`) is left for
  * the screen to put into words.
  */
 export function useScreenQuery<TData, TKey extends QueryKey>(

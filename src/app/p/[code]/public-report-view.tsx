@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { NetworkNotice } from "@/components/network-notice";
 import { CloseInWords } from "@/components/responsive-modal";
 import { ThemeButton } from "@/components/theme-button";
 import {
@@ -23,7 +24,6 @@ import { PublicTransactionList } from "@/features/public-report/public-transacti
 import { usePinnedColumn } from "@/features/public-report/use-pinned-column";
 import { PeriodChart } from "@/features/transactions/period-chart";
 import { useScreenQuery } from "@/hooks/use-screen-query";
-import { useTroubleNotice } from "@/hooks/use-trouble-notice";
 import { showSearch, useUrlSearch } from "@/hooks/use-url-search";
 import { latestDay } from "@/lib/format";
 import { publicReportQueryOptions } from "@/lib/query-options";
@@ -61,7 +61,6 @@ function Report({ code, today }: ReportProps) {
   const { data: report, isUpdating, trouble, isGone } = query;
   // What the figures are of. The controls show what was asked for.
   const [, , search] = query.dataKey;
-  useTroubleNotice(query);
   // Switched off or deleted since the page was opened.
   if (isGone) notFound();
 
@@ -126,6 +125,10 @@ function Report({ code, today }: ReportProps) {
 
   return (
     <PublicShell>
+      <NetworkNotice
+        of={[query]}
+        className="mx-auto max-w-[39rem] desk:max-w-none"
+      />
       <div
         aria-busy={isUpdating}
         className={cn(

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
+import { NetworkNotice } from "@/components/network-notice";
 import { LoadingStatus } from "@/components/loading-status";
 import { ResponsiveModal } from "@/components/responsive-modal";
 import { SectionHeading } from "@/components/section-heading";
@@ -13,7 +14,6 @@ import {
   ShareLinkListSkeleton,
 } from "@/features/share-links/share-link-list";
 import { useScreenQuery } from "@/hooks/use-screen-query";
-import { useTroubleNotice } from "@/hooks/use-trouble-notice";
 import {
   purposesQueryOptions,
   shareLinksQueryOptions,
@@ -28,7 +28,6 @@ export function LinksView() {
   const t = useTranslations("shareLinks");
   const purposesQuery = useScreenQuery(purposesQueryOptions());
   const linksQuery = useScreenQuery(shareLinksQueryOptions());
-  useTroubleNotice(linksQuery, purposesQuery);
   const purposes = purposesQuery.data;
   const links = linksQuery.data;
   const [creating, setCreating] = useState(false);
@@ -50,6 +49,7 @@ export function LinksView() {
 
   return (
     <section ref={listRef}>
+      <NetworkNotice of={[linksQuery, purposesQuery]} saysSlow />
       <div className="pl-inset">
         <SectionHeading
           title={t("allLinks")}

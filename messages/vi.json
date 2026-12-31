@@ -19,6 +19,7 @@
     "loading": "Đang tải",
     "loadingData": "Đang tải dữ liệu…",
     "updating": "Đang tải…",
+    "updatingSlowly": "Mạng chậm, đang tải…",
     "notUpdated": "Chưa tải được",
     "network": {
       "slow": {

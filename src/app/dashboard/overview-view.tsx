@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { NetworkNotice } from "@/components/network-notice";
 import { Amount } from "@/components/amount";
 import { MonthComparison } from "@/components/month-comparison";
 import { LoadingStatus } from "@/components/loading-status";
@@ -16,7 +17,6 @@ import {
 import { SixMonths } from "@/features/overview/six-months";
 import { useScreenQuery, type Trouble } from "@/hooks/use-screen-query";
 import { useToday } from "@/hooks/use-today";
-import { useTroubleNotice } from "@/hooks/use-trouble-notice";
 import { useUrlSearch } from "@/hooks/use-url-search";
 import { addMonths } from "@/lib/format";
 import {
@@ -36,7 +36,6 @@ export function OverviewView() {
   const asked = useUrlSearch(readOverviewSearch).month ?? currentMonth;
   const query = useScreenQuery(overviewQueryOptions(asked));
   const { data, isUpdating, trouble } = query;
-  useTroubleNotice(query);
 
   // The months one step away, so that the step finds them there.
   useEffect(() => {
@@ -49,6 +48,7 @@ export function OverviewView() {
   return (
     <>
       <LoadingStatus isLoading={!data} />
+      <NetworkNotice of={[query]} />
       <Overview
         data={data}
         asked={asked}

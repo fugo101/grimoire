@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
+import { NetworkNotice } from "@/components/network-notice";
 import { HeadlineAmount } from "@/components/amount";
 import { EmptyNote } from "@/components/empty-note";
 import { LoadingStatus } from "@/components/loading-status";
@@ -12,7 +13,6 @@ import { PeriodChart } from "@/features/transactions/period-chart";
 import { TransactionFilters } from "@/features/transactions/transaction-filters";
 import { useScreenQuery } from "@/hooks/use-screen-query";
 import { useToday } from "@/hooks/use-today";
-import { useTroubleNotice } from "@/hooks/use-trouble-notice";
 import { showSearch, useUrlSearch } from "@/hooks/use-url-search";
 import {
   firstMonthQueryOptions,
@@ -40,7 +40,6 @@ export function TransactionsView() {
   const firstMonth = first.data ?? null;
   const list = useScreenQuery(transactionsQueryOptions(search));
   const [, shown] = list.dataKey;
-  useTroubleNotice(list, first);
   // Undefined on a first visit. The empty list and the chart ask for the
   // ledger's first month as well.
   const transactions = first.data === undefined ? undefined : list.data;
@@ -57,6 +56,7 @@ export function TransactionsView() {
   return (
     <>
       <LoadingStatus isLoading={!transactions} />
+      <NetworkNotice of={[list, first]} />
       <div
         aria-busy={isUpdating}
         className={cn(
