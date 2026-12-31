@@ -27,7 +27,15 @@ const alias = { "@": path.resolve(import.meta.dirname, "./src") };
  */
 const projects = [
   {
-    resolve: { alias },
+    resolve: {
+      alias: {
+        ...alias,
+        // What Next's own bundler gives server code. The package's plain entry
+        // is the client's and needs React's context, which is not there.
+        "next/navigation":
+          "next/dist/client/components/navigation.react-server.js",
+      },
+    },
     ssr: { resolve: { conditions: ["react-server", "import", "default"] } },
     test: {
       name: "server",

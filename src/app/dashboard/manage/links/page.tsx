@@ -5,9 +5,11 @@ import {
   purposesQueryOptions,
   shareLinksQueryOptions,
 } from "@/lib/query-options";
+import { requirePageSession } from "@/server/auth-guard";
 import { LinksView } from "./links-view";
 
 export default async function LinksPage() {
+  await requirePageSession();
   const queryClient = getQueryClient();
   const [purposes, links] = await Promise.all([getPurposes(), getShareLinks()]);
   queryClient.setQueryData(purposesQueryOptions().queryKey, purposes);

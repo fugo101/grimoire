@@ -21,8 +21,8 @@ import type { OverviewData, PublicReport, TransactionRow } from "@/lib/types";
  * `src/lib/api.ts` for why, and why an RSC page's own prefetch calls the
  * underlying server function directly instead of going through these.
  * `sessionQueryOptions`/`themeQueryOptions` are gone: the App Router reads
- * both directly, server-side, on every navigation (`readSession()` in
- * `app/dashboard/layout.tsx`, `cookies()` in the root layout) — there is no
+ * both directly, server-side, on every navigation (`requirePageSession()` in
+ * each dashboard page, `cookies()` in the root layout) — there is no
  * client round-trip left for either to save.
  *
  * The paths below are plain strings that no compiler checks, so

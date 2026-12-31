@@ -14,6 +14,7 @@ import {
   transactionsQueryOptions,
 } from "@/lib/query-options";
 import { readTransactionSearch } from "@/lib/search-params";
+import { requirePageSession } from "@/server/auth-guard";
 import { TransactionsView } from "./transactions-view";
 
 export default async function TransactionsPage({
@@ -21,6 +22,7 @@ export default async function TransactionsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requirePageSession();
   const raw = await searchParams;
   const search = readTransactionSearch(raw);
 
