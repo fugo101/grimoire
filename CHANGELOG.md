@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.13.0](https://github.com/fugo101/grimoire/compare/v2.12.0...v2.13.0) (2026-12-31)
+
+
+### Features
+
+* **nav:** show tabs, months and filters without waiting ([#232](https://github.com/fugo101/grimoire/issues/232)) ([ae037be](https://github.com/fugo101/grimoire/commit/ae037be016bd82f9501b60c3e75caea1755abca4))
+
+
+### Bug Fixes
+
+* **auth:** check the session in every dashboard page ([#229](https://github.com/fugo101/grimoire/issues/229)) ([bde0bfa](https://github.com/fugo101/grimoire/commit/bde0bfa24612fecaef27cd2fc86117488569f041))
+* **nav:** keep the highlight on the tapped tab until its screen is there ([#231](https://github.com/fugo101/grimoire/issues/231)) ([c04a5bc](https://github.com/fugo101/grimoire/commit/c04a5bc5afdb5928ed9fe41f42f557aece3acf08))
+
 ## [2.12.0](https://github.com/fugo101/grimoire/compare/v2.11.1...v2.12.0) (2026-12-30)
 
 
