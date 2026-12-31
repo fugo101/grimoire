@@ -3,12 +3,15 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
-import { PendingIndicator } from "@/components/pending-indicator";
+import { LoadingStatus } from "@/components/loading-status";
 import { ResponsiveModal } from "@/components/responsive-modal";
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import { ShareLinkForm } from "@/features/share-links/share-link-form";
-import { ShareLinkList } from "@/features/share-links/share-link-list";
+import {
+  ShareLinkList,
+  ShareLinkListSkeleton,
+} from "@/features/share-links/share-link-list";
 import { useScreenQuery } from "@/hooks/use-screen-query";
 import {
   purposesQueryOptions,
@@ -31,7 +34,7 @@ export function LinksView() {
   /** The links there were when the form opened. */
   const known = useRef(new Set<string>());
 
-  if (!purposes || !links) return <PendingIndicator />;
+  const isLoading = !purposes || !links;
 
   /** The menu button of the link just made, if one was. */
   const newLinkButton = () =>
@@ -44,11 +47,14 @@ export function LinksView() {
   return (
     <section ref={listRef}>
       <div className="pl-inset">
-        <SectionHeading title={t("allLinks")} count={links.length || undefined}>
+        <SectionHeading
+          title={t("allLinks")}
+          count={isLoading ? null : links.length || undefined}
+        >
           <ResponsiveModal
             open={creating}
             onOpenChange={(open) => {
-              if (open) known.current = new Set(links.map((link) => link.id));
+              if (open) known.current = new Set(links?.map((link) => link.id));
               setCreating(open);
             }}
             title={t("createTitle")}
@@ -56,7 +62,14 @@ export function LinksView() {
             initialFocus={() => formRef.current?.querySelector("input") ?? true}
             finalFocus={() => newLinkButton() ?? true}
             trigger={
-              <Button ref={createButton} variant="accent">
+              // Which link is the new one is told from those there were.
+              <Button
+                ref={createButton}
+                variant="accent"
+                disabled={isLoading}
+                aria-busy={isLoading}
+                focusableWhenDisabled
+              >
                 <Plus aria-hidden />
                 {t("createTitle")}
               </Button>
@@ -64,18 +77,23 @@ export function LinksView() {
           >
             <div ref={formRef}>
               <ShareLinkForm
-                purposes={purposes}
+                purposes={purposes ?? []}
                 onSuccess={() => setCreating(false)}
               />
             </div>
           </ResponsiveModal>
         </SectionHeading>
       </div>
-      <ShareLinkList
-        links={links}
-        purposes={purposes}
-        afterDelete={createButton}
-      />
+      <LoadingStatus isLoading={isLoading} />
+      {isLoading ? (
+        <ShareLinkListSkeleton />
+      ) : (
+        <ShareLinkList
+          links={links}
+          purposes={purposes}
+          afterDelete={createButton}
+        />
+      )}
     </section>
   );
 }

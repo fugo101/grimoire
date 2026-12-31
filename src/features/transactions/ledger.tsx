@@ -3,7 +3,9 @@ import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { useTable, type SortingState } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { Amount } from "@/components/amount";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { LEDGER_GRID } from "@/features/transactions/ledger-row";
 import { LedgerRows } from "@/features/transactions/ledger-rows";
 import {
@@ -189,5 +191,29 @@ export function Ledger({
         finalFocus={focusAfterSheet}
       />
     </>
+  );
+}
+
+/** The list before it is known: a screenful of rows, each as tall as most. */
+export function LedgerSkeleton() {
+  const t = useTranslations("transactions");
+  return (
+    <section aria-label={t("title")} className="@container panel py-1">
+      <div className="flex h-11 items-center justify-between text-small">
+        <Skeleton className="w-[4em]" />
+        <Skeleton className="w-[4em]" />
+      </div>
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} className="border-t py-3">
+          <p className="flex items-baseline justify-between gap-x-3">
+            <Skeleton className={i % 3 ? "w-[9em]" : "w-[12em]"} />
+            <Amount value={undefined} />
+          </p>
+          <p className="mt-0.5 text-small @min-[43rem]:hidden">
+            <Skeleton className="w-[14em]" />
+          </p>
+        </div>
+      ))}
+    </section>
   );
 }

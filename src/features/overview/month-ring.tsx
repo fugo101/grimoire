@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { HeadlineAmount } from "@/components/amount";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FigureLabel } from "@/components/updating";
 import { RING, ringBands } from "@/features/overview/ring-geometry";
 import { rankLineId } from "@/features/overview/purpose-ranking";
@@ -33,8 +34,9 @@ export function MonthRing({
   month: string;
   /** `DD/MM` while the month is still running, otherwise null. */
   until: string | null;
-  total: number;
-  count: number;
+  /** These two undefined, and no items, until they are known. */
+  total: number | undefined;
+  count: number | undefined;
   items: PurposeTotal[];
   /** After a step to another month, not on first load. */
   settle: boolean;
@@ -44,7 +46,7 @@ export function MonthRing({
 }) {
   const t = useTranslations("overview");
   const { formatShare } = useFormatters();
-  const bands = ringBands(items, total);
+  const bands = ringBands(items, total ?? 0);
 
   const drawing = (
     <>
@@ -133,10 +135,10 @@ export function MonthRing({
             scale="ring"
             className="mt-1.5 mb-2 text-foreground"
           />
-          {count > 0 && (
+          {count !== 0 && (
             // Stays in the hole when the rest has moved above the ring.
             <p className="@max-[17rem]:absolute @max-[17rem]:inset-x-[20%] @max-[17rem]:bottom-[50cqi] @max-[17rem]:translate-y-1/2">
-              {t("total.count", { count })}
+              {count === undefined ? <Skeleton /> : t("total.count", { count })}
             </p>
           )}
         </figcaption>

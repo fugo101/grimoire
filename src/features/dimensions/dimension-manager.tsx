@@ -2,7 +2,9 @@
 
 import { useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { LoadingStatus } from "@/components/loading-status";
 import { SectionHeading } from "@/components/section-heading";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DimensionList } from "@/features/dimensions/dimension-list";
 import { DimensionForm } from "@/features/dimensions/dimension-form";
 import type {
@@ -29,7 +31,8 @@ export function DimensionManager({
   update,
   remove,
 }: {
-  entries: DimensionOption[];
+  /** Undefined until they are known, which leaves only the list waiting. */
+  entries: DimensionOption[] | undefined;
   copy: DimensionCopy;
   schema: DimensionSchema;
   create: (input: { name: string }) => Promise<ActionState>;
@@ -59,18 +62,27 @@ export function DimensionManager({
       </div>
       <section className="panel @min-[43rem]/manage:col-start-1 @min-[43rem]/manage:row-start-1">
         {/* With nothing to count, the empty list says all there is to say. */}
-        {entries.length > 0 && (
-          <SectionHeading title={t("plural")} count={entries.length} />
+        {entries?.length !== 0 && (
+          <SectionHeading title={t("plural")} count={entries?.length ?? null} />
         )}
-        <DimensionList
-          entries={entries}
-          copy={copy}
-          schema={schema}
-          create={create}
-          update={update}
-          remove={remove}
-          onNoneAfter={focusNewName}
-        />
+        <LoadingStatus isLoading={!entries} />
+        {entries ? (
+          <DimensionList
+            entries={entries}
+            copy={copy}
+            schema={schema}
+            create={create}
+            update={update}
+            remove={remove}
+            onNoneAfter={focusNewName}
+          />
+        ) : (
+          [7, 5, 8, 6].map((width) => (
+            <p key={width} className="border-t py-3.5">
+              <Skeleton style={{ width: `${width}em` }} />
+            </p>
+          ))
+        )}
       </section>
     </div>
   );

@@ -1,6 +1,5 @@
 "use client";
 
-import { PendingIndicator } from "@/components/pending-indicator";
 import { DimensionManager } from "@/features/dimensions/dimension-manager";
 import { FUNDING_SOURCE_COPY } from "@/features/dimensions/dimension-copy";
 import { fundingSourceSchema } from "@/lib/schemas";
@@ -15,7 +14,6 @@ import {
 export function FundingSourcesView() {
   const { data: fundingSources } = useScreenQuery(fundingSourcesQueryOptions());
 
-  if (!fundingSources) return <PendingIndicator />;
   return (
     <DimensionManager
       entries={fundingSources}

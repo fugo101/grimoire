@@ -5,9 +5,11 @@ import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 import { Amount } from "@/components/amount";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { FundingSplit } from "@/features/overview/funding-split";
 import { useFormatters } from "@/hooks/use-formatters";
+import { prefetchFigures } from "@/lib/prefetch-figures";
 import { transactionsQueryOptions } from "@/lib/query-options";
 import { transactionsHref } from "@/lib/search-params";
 import type { PurposeTotal } from "@/lib/types";
@@ -17,6 +19,18 @@ import { cn } from "@/lib/utils";
 export function rankLineId(purposeId: string): string {
   return `rank-${purposeId}`;
 }
+
+// The grid of the ranking, which holds its place before it is known as well.
+const LIST =
+  "grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-2 @max-[15rem]:block";
+const LINE =
+  "col-span-4 grid grid-cols-subgrid items-center border-t py-1.5 @max-[15rem]:flex @max-[15rem]:flex-col @max-[15rem]:items-stretch";
+const FIGURES =
+  "col-span-3 col-start-2 row-start-1 grid min-h-hit grid-cols-subgrid items-baseline gap-y-0.5 py-2.5 font-[650] desk:text-[1.0625rem] @max-[15rem]:flex @max-[15rem]:flex-wrap @max-[15rem]:gap-x-2";
+const NAME =
+  "col-start-1 flex min-w-0 items-baseline @max-[20rem]:col-span-3 @max-[15rem]:basis-full";
+const AMOUNT =
+  "col-start-3 justify-self-end @max-[15rem]:ml-auto @max-[15rem]:text-[min(1em,10.4cqi)]";
 
 /**
  * What the money was spent on, largest first: the exact figures behind the
@@ -52,7 +66,7 @@ export function PurposeRanking({
       <h2 id={headingId} className="pb-3">
         {t("title")}
       </h2>
-      <ol className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-2 @max-[15rem]:block">
+      <ol className={LIST}>
         {items.map((item, i) => (
           <RankingLine
             key={item.id}
@@ -65,6 +79,35 @@ export function PurposeRanking({
           />
         ))}
       </ol>
+    </section>
+  );
+}
+
+/** The ranking before it is known, `lines` long at a guess, on the same grid. */
+export function PurposeRankingSkeleton({ lines }: { lines: number }) {
+  const t = useTranslations("overview.breakdown");
+  if (lines === 0) return null;
+  return (
+    <section className="@container panel">
+      <h2 className="pb-3">{t("title")}</h2>
+      <div className={LIST}>
+        {Array.from({ length: lines }, (_, i) => (
+          <div key={i} className={LINE}>
+            <span className="size-9 @max-[15rem]:hidden" />
+            <p className={FIGURES}>
+              <span className={NAME}>
+                <span>
+                  <Skeleton className={i % 2 ? "w-[5em]" : "w-[6.5em]"} />
+                </span>
+              </span>
+              <span className="col-start-2 justify-self-end text-small">
+                <Skeleton className="w-[2.2em]" />
+              </span>
+              <Amount value={undefined} className={AMOUNT} />
+            </p>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
@@ -97,7 +140,10 @@ function RankingLine({
     <li
       id={rankLineId(item.id)}
       tabIndex={-1}
-      className="col-span-4 grid scroll-my-4 grid-cols-subgrid items-center border-t py-1.5 focus:rounded-lg focus:bg-secondary focus:outline-2 focus:outline-offset-4 focus:outline-ring @max-[15rem]:flex @max-[15rem]:flex-col @max-[15rem]:items-stretch forced-colors:focus:outline-[Highlight]"
+      className={cn(
+        LINE,
+        "scroll-my-4 focus:rounded-lg focus:bg-secondary focus:outline-2 focus:outline-offset-4 focus:outline-ring forced-colors:focus:outline-[Highlight]"
+      )}
     >
       {hasSplit && (
         <Button
@@ -117,13 +163,14 @@ function RankingLine({
         prefetch={false}
         // Its figures come beside the screen and not after it.
         onNavigate={() =>
-          void queryClient.prefetchQuery(transactionsQueryOptions(search))
+          void prefetchFigures(queryClient, transactionsQueryOptions(search))
         }
-        className="group/line col-span-3 col-start-2 row-start-1 grid min-h-hit grid-cols-subgrid items-baseline gap-y-0.5 rounded-lg py-2.5 font-[650] desk:text-[1.0625rem] @max-[15rem]:flex @max-[15rem]:flex-wrap @max-[15rem]:gap-x-2"
+        className={cn(FIGURES, "group/line rounded-lg")}
       >
         <span
           className={cn(
-            "col-start-1 flex min-w-0 items-baseline text-brand underline-offset-4 group-hover/line:underline @max-[20rem]:col-span-3 @max-[15rem]:basis-full",
+            NAME,
+            "text-brand underline-offset-4 group-hover/line:underline",
             item.name.length > 20 && "@max-[27rem]:col-span-3",
             wideAmounts && "@max-[24rem]:col-span-3"
           )}
@@ -135,10 +182,7 @@ function RankingLine({
         <span className="col-start-2 justify-self-end text-small font-medium whitespace-nowrap text-muted-foreground">
           {formatShare(share, { fine })}
         </span>
-        <Amount
-          value={item.total}
-          className="col-start-3 justify-self-end @max-[15rem]:ml-auto @max-[15rem]:text-[min(1em,10.4cqi)]"
-        />
+        <Amount value={item.total} className={AMOUNT} />
       </Link>
       {hasSplit && (
         <FundingSplit

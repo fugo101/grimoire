@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Amount } from "@/components/amount";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useFormatters } from "@/hooks/use-formatters";
 import { addMonths } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -22,21 +23,40 @@ export function MonthComparison({
   className,
 }: {
   month: string;
-  total: number;
-  previousTotal: number;
+  /** Both undefined until they are known. */
+  total: number | undefined;
+  previousTotal: number | undefined;
   className?: string;
 }) {
   const t = useTranslations("common.comparison");
   const { formatMonth } = useFormatters();
+  const box = cn("border-t pt-3.5", className);
+  const line = "flex flex-wrap items-baseline justify-between gap-x-3";
+  const previous = (
+    <p className={cn(line, "mt-1.5 text-muted-foreground")}>
+      <span>{t("previous", { month: formatMonth(addMonths(month, -1)) })}</span>
+      <Amount value={previousTotal} className="ml-auto" />
+    </p>
+  );
+  if (total === undefined || previousTotal === undefined)
+    return (
+      <div className={box}>
+        <p className={line}>
+          <span className="min-w-0">
+            <Skeleton className="w-[13.8em]" />
+          </span>
+          <Amount value={undefined} className="ml-auto" />
+        </p>
+        {previous}
+      </div>
+    );
+
   // Nothing now and nothing before: there is nothing to say.
   if (total === 0 && previousTotal === 0) return null;
-
-  const box = cn("border-t pt-3.5", className);
   if (previousTotal === 0) return <p className={box}>{t("noneBefore")}</p>;
 
   const difference = total - previousTotal;
   const percent = (100 * Math.abs(difference)) / previousTotal;
-  const line = "flex flex-wrap items-baseline justify-between gap-x-3";
   return (
     <div className={box}>
       <p className={line}>
@@ -61,12 +81,7 @@ export function MonthComparison({
           />
         )}
       </p>
-      <p className={cn(line, "mt-1.5 text-muted-foreground")}>
-        <span>
-          {t("previous", { month: formatMonth(addMonths(month, -1)) })}
-        </span>
-        <Amount value={previousTotal} className="ml-auto" />
-      </p>
+      {previous}
     </div>
   );
 }

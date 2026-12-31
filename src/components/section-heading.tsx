@@ -1,3 +1,5 @@
+import { Skeleton } from "@/components/ui/skeleton";
+
 /** Opens a list: its name and how many it holds. */
 export function SectionHeading({
   title,
@@ -5,7 +7,8 @@ export function SectionHeading({
   children,
 }: {
   title: string;
-  count?: number;
+  /** `null` until it is known. */
+  count?: number | null;
   /** What can be done to the whole list, at the end of the line. */
   children?: React.ReactNode;
 }) {
@@ -13,7 +16,9 @@ export function SectionHeading({
     <div className="mb-3.5 flex flex-wrap items-center gap-2">
       <h2>{title}</h2>
       {count !== undefined && (
-        <span className="text-small text-muted-foreground">{count}</span>
+        <span className="text-small text-muted-foreground">
+          {count ?? <Skeleton className="w-[1.2em]" />}
+        </span>
       )}
       {children && <div className="ml-auto">{children}</div>}
     </div>
