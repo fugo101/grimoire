@@ -11,7 +11,10 @@ function render(troubles: Trouble[], saysSlow = false) {
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="vi" messages={messages}>
       <NetworkNotice
-        of={troubles.map((trouble) => ({ trouble, retry: () => {} }))}
+        of={troubles.map((trouble) => ({
+          trouble,
+          retry: async () => ({ isError: false }),
+        }))}
         saysSlow={saysSlow}
       />
     </NextIntlClientProvider>

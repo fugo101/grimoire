@@ -14,6 +14,7 @@ import {
   ShareLinkListSkeleton,
 } from "@/features/share-links/share-link-list";
 import { useScreenQuery } from "@/hooks/use-screen-query";
+import { cn } from "@/lib/utils";
 import {
   purposesQueryOptions,
   shareLinksQueryOptions,
@@ -30,6 +31,9 @@ export function LinksView() {
   const linksQuery = useScreenQuery(shareLinksQueryOptions());
   const purposes = purposesQuery.data;
   const links = linksQuery.data;
+  // What is saved here is put into the list at once, so the links are only in
+  // doubt when they cannot be fetched. The names can be changed elsewhere.
+  const isOutdated = purposesQuery.isUpdating || linksQuery.trouble !== null;
   const [creating, setCreating] = useState(false);
   const createButton = useRef<HTMLButtonElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
@@ -92,11 +96,13 @@ export function LinksView() {
       {isLoading ? (
         <ShareLinkListSkeleton />
       ) : (
-        <ShareLinkList
-          links={links}
-          purposes={purposes}
-          afterDelete={createButton}
-        />
+        <div aria-busy={isOutdated} className={cn(isOutdated && "outdated")}>
+          <ShareLinkList
+            links={links}
+            purposes={purposes}
+            afterDelete={createButton}
+          />
+        </div>
       )}
     </section>
   );

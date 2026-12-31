@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { Trouble } from "@/hooks/use-screen-query";
-import { cn } from "@/lib/utils";
 
 const WORST_FIRST = ["offline", "failed", "slow"] as const;
 
@@ -21,13 +20,12 @@ const WORST_FIRST = ["offline", "failed", "slow"] as const;
 export function NetworkNotice({
   of: queries,
   saysSlow = false,
-  className,
 }: {
-  of: { trouble: Trouble; retry: () => unknown }[];
+  of: { trouble: Trouble; retry: () => Promise<{ isError: boolean }> }[];
   saysSlow?: boolean;
-  className?: string;
 }) {
   const t = useTranslations("common.network");
+  const tCommon = useTranslations("common");
   const button = useRef<HTMLButtonElement>(null);
   const trouble =
     WORST_FIRST.find((kind) => queries.some((q) => q.trouble === kind)) ?? null;
@@ -37,11 +35,14 @@ export function NetworkNotice({
 
   async function retry() {
     setRetrying(trouble);
-    await Promise.all(
+    const answers = await Promise.all(
       queries.filter((q) => q.trouble !== null).map((q) => q.retry())
     );
     // If it worked the button goes, and the focus must not go with it.
-    if (document.activeElement === button.current)
+    if (
+      !answers.some((answer) => answer.isError) &&
+      document.activeElement === button.current
+    )
       button.current?.closest("main")?.focus({ preventScroll: true });
     setRetrying(null);
   }
@@ -50,16 +51,12 @@ export function NetworkNotice({
     // Mounted while empty, so a screen reader hears the words arrive.
     <div role="status" className="print:hidden">
       {kind && (
-        <div
-          className={cn(
-            "mb-gap flex flex-wrap items-center gap-x-4 gap-y-2.5 panel wrap-anywhere",
-            className
-          )}
-        >
+        <div className="mb-gap flex flex-wrap items-center gap-x-4 gap-y-2.5 panel wrap-anywhere">
           <div className="min-w-0 flex-[1_1_12rem]">
             <p className="font-[650]">{t(`${kind}.title`)}</p>
             <p className="text-small text-muted-foreground">
-              {t(`${kind}.text`)}
+              {/* Changed meanwhile, or a second failure would be silent. */}
+              {retrying ? tCommon("updating") : t(`${kind}.text`)}
             </p>
           </div>
           {kind !== "slow" && (

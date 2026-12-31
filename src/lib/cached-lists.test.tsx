@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
-import { dropFromCache, putInCache } from "./cached-lists";
+import { dropFromCache, mergeInCache, putInCache } from "./cached-lists";
 import { markOutdated } from "./mark-outdated";
 
 const rows = (...ids: string[]) => ids.map((id) => ({ id, name: `old ${id}` }));
@@ -22,13 +22,30 @@ describe("a list the server has just changed", () => {
   it("puts a stored row in the place of the old, or first", async () => {
     const client = new QueryClient();
     client.setQueryData(["shareLinks"], rows("a", "b"));
-    await putInCache(client, "shareLinks", { id: "b", name: "new" } as never);
-    await putInCache(client, "shareLinks", { id: "c", name: "new" } as never);
+    await putInCache(client, "shareLinks", { id: "b", name: "new" });
+    await putInCache(client, "shareLinks", { id: "c", name: "new" });
     expect(client.getQueryData(["shareLinks"])).toEqual([
       { id: "c", name: "new" },
       { id: "a", name: "old a" },
       { id: "b", name: "new" },
     ]);
+  });
+
+  it("changes an edited row where it is, and adds it nowhere", async () => {
+    const client = new QueryClient();
+    client.setQueryData(["transactions", {}], rows("a", "b"));
+    client.setQueryData(["transactions", { purpose: "x" }], rows("a"));
+    await mergeInCache(client, "transactions", {
+      id: "b",
+      note: "new",
+    });
+    expect(client.getQueryData(["transactions", {}])).toEqual([
+      { id: "a", name: "old a" },
+      { id: "b", name: "old b", note: "new" },
+    ]);
+    expect(client.getQueryData(["transactions", { purpose: "x" }])).toEqual(
+      rows("a")
+    );
   });
 
   // `cancelQueries` puts a query back to what it was before its read began.

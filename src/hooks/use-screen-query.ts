@@ -55,6 +55,17 @@ export function useScreenQuery<TData, TKey extends QueryKey>(
   )
     setLast({ data: query.data, key: options.queryKey });
 
+  // Read from the cache and not from `last`: a row deleted meanwhile has to go
+  // from these too. Only while they are shown: signing out empties the cache,
+  // and a screen drawn again for that would ask for its figures, signed out.
+  const readLast = () =>
+    isCurrent ? undefined : queryClient.getQueryData<TData>(last.key);
+  const lastInCache = useSyncExternalStore(
+    (onChange) => queryClient.getQueryCache().subscribe(onChange),
+    readLast,
+    readLast
+  );
+
   // Not part of the result, so it is subscribed to and not merely read.
   const readInvalidated = () =>
     queryClient.getQueryState(options.queryKey)?.isInvalidated ?? false;
@@ -83,11 +94,11 @@ export function useScreenQuery<TData, TKey extends QueryKey>(
             : null;
 
   return {
-    data: isCurrent ? query.data : last.data,
+    data: isCurrent ? query.data : (lastInCache ?? last.data),
     dataKey: isCurrent ? options.queryKey : last.key,
     isUpdating,
     trouble,
-    retry: query.refetch as () => unknown,
+    retry: query.refetch as () => Promise<{ isError: boolean }>,
     isGone,
   };
 }

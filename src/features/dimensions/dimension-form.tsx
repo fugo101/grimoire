@@ -10,6 +10,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { useErrorToast } from "@/hooks/use-error-toast";
+import { mergeInCache } from "@/lib/cached-lists";
 import { markOutdated } from "@/lib/mark-outdated";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { toastSuccess } from "@/lib/toast";
@@ -75,6 +76,11 @@ export function DimensionForm({
         return;
       }
 
+      if (defaultValues)
+        await mergeInCache(queryClient, copy.queryKey, {
+          id: defaultValues.id,
+          ...schema.parse(value),
+        });
       await invalidateDimension(queryClient, copy);
       // Renaming closes its sheet, which still shows the name on the way out.
       // Adding stays on the page, ready for the next name.

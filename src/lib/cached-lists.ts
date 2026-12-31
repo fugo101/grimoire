@@ -30,10 +30,25 @@ export const dropFromCache = (
   id: string
 ) => change(queryClient, key, (rows) => rows.filter((row) => row.id !== id));
 
-export const putInCache = (
+/**
+ * For an edit whose outcome is known without the server handing it back. Only
+ * where the row already is: which other lists it now belongs to is for the
+ * server to say. Without this, a row opened again before the list is fetched
+ * would start from the old values, and saving it would bring them back.
+ */
+export const mergeInCache = <T extends Row>(
   queryClient: QueryClient,
   key: string,
-  stored: Row
+  saved: T
+) =>
+  change(queryClient, key, (rows) =>
+    rows.map((row) => (row.id === saved.id ? { ...row, ...saved } : row))
+  );
+
+export const putInCache = <T extends Row>(
+  queryClient: QueryClient,
+  key: string,
+  stored: T
 ) =>
   change(queryClient, key, (rows) =>
     rows.some((row) => row.id === stored.id)

@@ -16,6 +16,7 @@ import {
   createTransaction,
   updateTransaction,
 } from "@/server/transactions.actions";
+import { mergeInCache } from "@/lib/cached-lists";
 import { markOutdated } from "@/lib/mark-outdated";
 import { transactionSchema } from "@/lib/schemas";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
@@ -28,6 +29,9 @@ import { toastSuccess } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { FundingSource, Purpose } from "@/lib/db/schema";
 import type { ActionState } from "@/lib/types";
+
+const nameOf = (options: { id: string; name: string }[], id: string) =>
+  options.find((option) => option.id === id)?.name;
 
 function nowLocalString() {
   const now = new Date();
@@ -130,6 +134,13 @@ export function TransactionForm({
         return;
       }
 
+      if (defaultValues)
+        await mergeInCache(queryClient, "transactions", {
+          id: defaultValues.id,
+          ...value,
+          purposeName: nameOf(purposes, value.purposeId),
+          fundingSourceName: nameOf(fundingSources, value.fundingSourceId),
+        });
       await invalidateTransactions(queryClient);
 
       if (keepOpen.current) {
