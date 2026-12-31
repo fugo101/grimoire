@@ -5,11 +5,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useUnsavedGuard } from "@/components/responsive-modal";
 import { SaveBar, SHEET_FORM, SheetFields } from "@/components/save-bar";
+import { SlowNote } from "@/components/slow-note";
 import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
 import { useErrorMessage } from "@/hooks/use-error-message";
 import { useErrorToast } from "@/hooks/use-error-toast";
-import { atMost } from "@/lib/at-most";
 import { markOutdated } from "@/lib/mark-outdated";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { toastSuccess } from "@/lib/toast";
@@ -75,7 +75,7 @@ export function DimensionForm({
         return;
       }
 
-      await atMost(invalidateDimension(queryClient, copy));
+      await invalidateDimension(queryClient, copy);
       // Renaming closes its sheet, which still shows the name on the way out.
       // Adding stays on the page, ready for the next name.
       if (!defaultValues) {
@@ -141,16 +141,22 @@ export function DimensionForm({
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) =>
           defaultValues ? (
-            <SaveBar error={refused && errorMessage(refused)}>
+            <SaveBar
+              error={refused && errorMessage(refused)}
+              isSaving={isSubmitting}
+            >
               <SubmitButton isLoading={isSubmitting}>
                 {tCommon("update")}
               </SubmitButton>
             </SaveBar>
           ) : (
-            <SubmitButton className="mt-3 w-full" isLoading={isSubmitting}>
-              {!isSubmitting && <Plus />}
-              {t("createLabel")}
-            </SubmitButton>
+            <>
+              <SubmitButton className="mt-3 w-full" isLoading={isSubmitting}>
+                {!isSubmitting && <Plus />}
+                {t("createLabel")}
+              </SubmitButton>
+              <SlowNote isWaiting={isSubmitting} className="mt-3" />
+            </>
           )
         }
       </form.Subscribe>

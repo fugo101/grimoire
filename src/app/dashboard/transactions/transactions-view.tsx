@@ -12,6 +12,7 @@ import { PeriodChart } from "@/features/transactions/period-chart";
 import { TransactionFilters } from "@/features/transactions/transaction-filters";
 import { useScreenQuery } from "@/hooks/use-screen-query";
 import { useToday } from "@/hooks/use-today";
+import { useTroubleNotice } from "@/hooks/use-trouble-notice";
 import { showSearch, useUrlSearch } from "@/hooks/use-url-search";
 import {
   firstMonthQueryOptions,
@@ -35,17 +36,16 @@ export function TransactionsView() {
   const { data: fundingSources = [] } = useScreenQuery(
     fundingSourcesQueryOptions()
   );
-  const { data: firstMonth = null, isLoading: isFirstMonthLoading } =
-    useScreenQuery(firstMonthQueryOptions());
-  const {
-    data,
-    dataKey: [, shown],
-    isUpdating: isListUpdating,
-  } = useScreenQuery(transactionsQueryOptions(search));
+  const first = useScreenQuery(firstMonthQueryOptions());
+  const firstMonth = first.data ?? null;
+  const list = useScreenQuery(transactionsQueryOptions(search));
+  const [, shown] = list.dataKey;
+  useTroubleNotice(list, first);
   // Undefined on a first visit. The empty list and the chart ask for the
   // ledger's first month as well.
-  const transactions = isFirstMonthLoading ? undefined : data;
-  const isUpdating = isListUpdating || !transactions;
+  const transactions = first.data === undefined ? undefined : list.data;
+  const isUpdating = list.isUpdating || !transactions;
+  const trouble = list.trouble ?? (transactions ? null : first.trouble);
 
   const total = transactions?.reduce((sum, tx) => sum + tx.amount, 0);
 
@@ -77,7 +77,7 @@ export function TransactionsView() {
               </h1>
               <div aria-live="polite" className="ml-auto text-right">
                 <p className="text-small text-muted-foreground">
-                  <FigureLabel isUpdating={isUpdating}>
+                  <FigureLabel isUpdating={isUpdating} trouble={trouble}>
                     {t(isNarrowed ? "totalFiltered" : "total")}
                   </FigureLabel>
                 </p>
@@ -103,6 +103,7 @@ export function TransactionsView() {
               firstMonth={firstMonth}
               today={today}
               isUpdating={isUpdating}
+              trouble={trouble}
             />
           )}
         </div>

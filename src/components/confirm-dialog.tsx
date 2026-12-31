@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { SlowNote } from "@/components/slow-note";
 import { Button, buttonRender } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useErrorMessage } from "@/hooks/use-error-message";
@@ -84,6 +85,8 @@ export function ConfirmDialog({
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
+        // Escape too: closed now, nothing would say how it ended.
+        if (isLoading) return;
         setOpen(next);
         if (!next) setError(null);
       }}
@@ -104,6 +107,7 @@ export function ConfirmDialog({
             {error}
           </p>
         )}
+        <SlowNote isWaiting={isLoading} className="mt-3" />
         <AlertDialogActions>
           <AlertDialogClose
             disabled={isLoading}

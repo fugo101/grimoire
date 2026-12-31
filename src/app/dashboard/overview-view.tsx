@@ -14,11 +14,11 @@ import {
   PurposeRankingSkeleton,
 } from "@/features/overview/purpose-ranking";
 import { SixMonths } from "@/features/overview/six-months";
-import { useScreenQuery } from "@/hooks/use-screen-query";
+import { useScreenQuery, type Trouble } from "@/hooks/use-screen-query";
 import { useToday } from "@/hooks/use-today";
+import { useTroubleNotice } from "@/hooks/use-trouble-notice";
 import { useUrlSearch } from "@/hooks/use-url-search";
 import { addMonths } from "@/lib/format";
-import { prefetchFigures } from "@/lib/prefetch-figures";
 import {
   overviewQueryOptions,
   purposesQueryOptions,
@@ -34,26 +34,27 @@ export function OverviewView() {
   const queryClient = useQueryClient();
   const currentMonth = useToday().slice(0, 7);
   const asked = useUrlSearch(readOverviewSearch).month ?? currentMonth;
-  const { data, isUpdating } = useScreenQuery(overviewQueryOptions(asked));
+  const query = useScreenQuery(overviewQueryOptions(asked));
+  const { data, isUpdating, trouble } = query;
+  useTroubleNotice(query);
 
   // The months one step away, so that the step finds them there.
   useEffect(() => {
     if (isUpdating) return;
-    void prefetchFigures(
-      queryClient,
-      overviewQueryOptions(addMonths(asked, -1))
-    );
+    void queryClient.prefetchQuery(overviewQueryOptions(addMonths(asked, -1)));
     if (asked < currentMonth)
-      void prefetchFigures(
-        queryClient,
-        overviewQueryOptions(addMonths(asked, 1))
-      );
+      void queryClient.prefetchQuery(overviewQueryOptions(addMonths(asked, 1)));
   }, [queryClient, asked, currentMonth, isUpdating]);
 
   return (
     <>
       <LoadingStatus isLoading={!data} />
-      <Overview data={data} asked={asked} isUpdating={isUpdating || !data} />
+      <Overview
+        data={data}
+        asked={asked}
+        isUpdating={isUpdating}
+        trouble={trouble}
+      />
     </>
   );
 }
@@ -62,12 +63,14 @@ function Overview({
   data,
   asked,
   isUpdating,
+  trouble,
 }: {
   /** Undefined on a first visit: everything then holds its place. */
   data: OverviewData | undefined;
   /** The month in the URL, which the figures may still be behind. */
   asked: string;
   isUpdating: boolean;
+  trouble: Trouble;
 }) {
   const t = useTranslations("overview");
   const { data: purposes = [] } = useScreenQuery(purposesQueryOptions());
@@ -123,6 +126,7 @@ function Overview({
               items={data?.byPurpose ?? []}
               settle={shown.stepped}
               isUpdating={isUpdating}
+              trouble={trouble}
               className={cn(
                 "max-w-87",
                 isLong ? "desk:max-w-104" : "desk:max-w-112"

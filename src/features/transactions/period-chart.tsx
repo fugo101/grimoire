@@ -17,6 +17,7 @@ import {
   type Period,
 } from "@/lib/chart-utils";
 import { FigureLabel } from "@/components/updating";
+import type { Trouble } from "@/hooks/use-screen-query";
 import { formatDay, formatMonth } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +49,7 @@ export function PeriodChart({
   firstMonth,
   today,
   isUpdating = false,
+  trouble,
   className,
 }: {
   title: string;
@@ -63,6 +65,7 @@ export function PeriodChart({
   today: string;
   /** While these are not yet the figures asked for: the sheet says so itself. */
   isUpdating?: boolean;
+  trouble?: Trouble;
   className?: string;
 }) {
   const t = useTranslations("transactions.chart");
@@ -228,7 +231,9 @@ export function PeriodChart({
             open={open}
             onOpenChange={setOpen}
             title={
-              <FigureLabel isUpdating={isUpdating}>{t("title")}</FigureLabel>
+              <FigureLabel isUpdating={isUpdating} trouble={trouble}>
+                {t("title")}
+              </FigureLabel>
             }
             initialFocus={() => {
               pickedLine.current?.scrollIntoView({ block: "center" });

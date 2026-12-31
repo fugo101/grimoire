@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { SlowNote } from "@/components/slow-note";
 import { cn } from "@/lib/utils";
 
 /**
@@ -67,9 +68,11 @@ export function SheetFields({
  */
 export function SaveBar({
   error,
+  isSaving,
   children,
 }: {
   error?: string | null;
+  isSaving: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -82,6 +85,7 @@ export function SaveBar({
           {error}
         </p>
       )}
+      <SlowNote isWaiting={isSaving} className="pb-3.5" />
       {/* One under the other once the words outgrow half a sheet. */}
       <div className="flex flex-wrap items-stretch gap-[max(0.625rem,var(--apart))] *:flex-[1_1_6rem]">
         {children}

@@ -23,6 +23,7 @@ import { PublicTransactionList } from "@/features/public-report/public-transacti
 import { usePinnedColumn } from "@/features/public-report/use-pinned-column";
 import { PeriodChart } from "@/features/transactions/period-chart";
 import { useScreenQuery } from "@/hooks/use-screen-query";
+import { useTroubleNotice } from "@/hooks/use-trouble-notice";
 import { showSearch, useUrlSearch } from "@/hooks/use-url-search";
 import { latestDay } from "@/lib/format";
 import { publicReportQueryOptions } from "@/lib/query-options";
@@ -54,15 +55,13 @@ function Report({ code, today }: ReportProps) {
   const t = useTranslations();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const asked = useUrlSearch(readPublicReportSearch);
-  const {
-    data: report,
-    // What the figures are of. The controls show what was asked for.
-    dataKey: [, , search],
-    isUpdating,
-    isGone,
-  } = useScreenQuery(publicReportQueryOptions(code, asked), {
+  const query = useScreenQuery(publicReportQueryOptions(code, asked), {
     alwaysCurrent: true,
   });
+  const { data: report, isUpdating, trouble, isGone } = query;
+  // What the figures are of. The controls show what was asked for.
+  const [, , search] = query.dataKey;
+  useTroubleNotice(query);
   // Switched off or deleted since the page was opened.
   if (isGone) notFound();
 
@@ -179,6 +178,7 @@ function Report({ code, today }: ReportProps) {
             lastMonth={lastMonth}
             today={today}
             isUpdating={isUpdating}
+            trouble={trouble}
             total={total}
             previousTotal={report.previousTotal}
             count={transactions.length}
@@ -274,6 +274,7 @@ function Report({ code, today }: ReportProps) {
                 firstMonth={firstMonth}
                 today={today}
                 isUpdating={isUpdating}
+                trouble={trouble}
               />
             )}
           </div>

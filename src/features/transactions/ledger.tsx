@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { useTable, type SortingState } from "@tanstack/react-table";
@@ -77,10 +77,34 @@ export function Ledger({
     listed.current = rows.map((row) => row.id);
   });
 
+  /**
+   * The row just edited. The sheet closes before the list is fetched again, and
+   * the new list may be without it: moved to another month, or out of the
+   * filter. Whatever stands in its place then takes the focus.
+   */
+  const edited = useRef<{ id: string; index: number } | null>(null);
+  useEffect(() => {
+    const was = edited.current;
+    if (!was || transactions.some((row) => row.id === was.id)) return;
+    edited.current = null;
+    const frame = requestAnimationFrame(() => {
+      const next = rowToFocus(listed.current, { ...was, deleted: false });
+      flushSync(() => setFocusId(next));
+      // Only if it went with the row. A sheet still closing asks for it itself.
+      if (document.activeElement !== document.body) return;
+      const target = next
+        ? section.current?.querySelector<HTMLElement>(`[data-row="${next}"]`)
+        : fallbackFocus.current;
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [transactions, fallbackFocus]);
+
   function changed(deleted: boolean) {
     if (!opened) return;
     const change = { id: opened.row.id, index: opened.index, deleted };
-    // The refetched rows are in the cache by now but not drawn yet: React Query
+    edited.current = deleted ? null : change;
+    // A deleted row is out of the cache by now but still drawn: React Query
     // tells its observers on a timer, and this one is queued behind that.
     setTimeout(() => {
       // The row has to be in the page before the closing sheet asks for it.
@@ -175,6 +199,7 @@ export function Ledger({
               rows={rows}
               pinnedId={focusId}
               onOpen={(row, index) => {
+                edited.current = null;
                 setFocusId(row.id);
                 setOpened({ row, index });
               }}

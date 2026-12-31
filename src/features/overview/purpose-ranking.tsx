@@ -9,7 +9,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { FundingSplit } from "@/features/overview/funding-split";
 import { useFormatters } from "@/hooks/use-formatters";
-import { prefetchFigures } from "@/lib/prefetch-figures";
 import { transactionsQueryOptions } from "@/lib/query-options";
 import { transactionsHref } from "@/lib/search-params";
 import type { PurposeTotal } from "@/lib/types";
@@ -163,7 +162,7 @@ function RankingLine({
         prefetch={false}
         // Its figures come beside the screen and not after it.
         onNavigate={() =>
-          void prefetchFigures(queryClient, transactionsQueryOptions(search))
+          void queryClient.prefetchQuery(transactionsQueryOptions(search))
         }
         className={cn(FIGURES, "group/line rounded-lg")}
       >

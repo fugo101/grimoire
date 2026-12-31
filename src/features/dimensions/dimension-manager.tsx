@@ -12,6 +12,7 @@ import type {
   DimensionSchema,
 } from "@/features/dimensions/dimension-copy";
 import type { ActionState, DimensionOption } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 /**
  * One dimension's management screen: the line to add an entry, then the list.
@@ -25,6 +26,7 @@ import type { ActionState, DimensionOption } from "@/lib/types";
  */
 export function DimensionManager({
   entries,
+  isUpdating = false,
   copy,
   schema,
   create,
@@ -33,6 +35,8 @@ export function DimensionManager({
 }: {
   /** Undefined until they are known, which leaves only the list waiting. */
   entries: DimensionOption[] | undefined;
+  /** While a save has made these wrong and the new ones are on their way. */
+  isUpdating?: boolean;
   copy: DimensionCopy;
   schema: DimensionSchema;
   create: (input: { name: string }) => Promise<ActionState>;
@@ -60,7 +64,13 @@ export function DimensionManager({
           update={update}
         />
       </div>
-      <section className="panel @min-[43rem]/manage:col-start-1 @min-[43rem]/manage:row-start-1">
+      <section
+        aria-busy={isUpdating}
+        className={cn(
+          "panel @min-[43rem]/manage:col-start-1 @min-[43rem]/manage:row-start-1",
+          entries && isUpdating && "outdated"
+        )}
+      >
         {/* With nothing to count, the empty list says all there is to say. */}
         {entries?.length !== 0 && (
           <SectionHeading title={t("plural")} count={entries?.length ?? null} />

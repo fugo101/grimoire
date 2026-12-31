@@ -63,3 +63,22 @@ describe("markOutdated, with a read from before the save on its way", () => {
     stop();
   });
 });
+
+describe("markOutdated, for a sheet waiting to close", () => {
+  it("is done once the figures are marked, however long the new ones take", async () => {
+    const client = new QueryClient();
+    client.setQueryData(queryKey, "before");
+    const stop = new QueryObserver(client, {
+      queryKey,
+      queryFn: () => new Promise<string>(() => {}),
+      staleTime: Infinity,
+    }).subscribe(() => {});
+    await mark(client);
+    expect(client.getQueryState(queryKey)).toMatchObject({
+      isInvalidated: true,
+      fetchStatus: "fetching",
+      data: "before",
+    });
+    stop();
+  });
+});

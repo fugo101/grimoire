@@ -19,6 +19,23 @@
     "loading": "Đang tải",
     "loadingData": "Đang tải dữ liệu…",
     "updating": "Đang tải…",
+    "notUpdated": "Chưa tải được",
+    "network": {
+      "slow": {
+        "title": "Mạng đang chậm",
+        "text": "Vẫn đang tải, bạn chờ thêm chút nhé."
+      },
+      "offline": {
+        "title": "Mất kết nối mạng",
+        "text": "Khi có mạng trở lại, trang sẽ tự tải tiếp."
+      },
+      "failed": {
+        "title": "Chưa tải được dữ liệu",
+        "text": "Bạn bấm Thử lại để tải lần nữa."
+      },
+      "retry": "Thử lại",
+      "slowRequest": "Mạng đang chậm. Yêu cầu đã gửi đi, bạn chờ thêm chút nhé."
+    },
     "previousMonth": "Tháng trước",
     "nextMonth": "Tháng sau",
     "noNote": "Không có ghi chú",

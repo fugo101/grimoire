@@ -15,6 +15,7 @@ import type {
 } from "@/features/dimensions/dimension-copy";
 import { PurposeMark } from "@/features/dimensions/purpose-mark";
 import { useLast } from "@/hooks/use-last";
+import { dropFromCache } from "@/lib/cached-lists";
 import type { ActionState, DimensionOption } from "@/lib/types";
 
 /**
@@ -61,6 +62,7 @@ export function DimensionList({
     onSuccess: async (result, id) => {
       if (!result.success) return;
       deletedAt.current = entries.findIndex((entry) => entry.id === id);
+      await dropFromCache(queryClient, copy.queryKey, id);
       await invalidateDimension(queryClient, copy);
     },
   });

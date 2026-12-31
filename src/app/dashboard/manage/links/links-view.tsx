@@ -13,6 +13,7 @@ import {
   ShareLinkListSkeleton,
 } from "@/features/share-links/share-link-list";
 import { useScreenQuery } from "@/hooks/use-screen-query";
+import { useTroubleNotice } from "@/hooks/use-trouble-notice";
 import {
   purposesQueryOptions,
   shareLinksQueryOptions,
@@ -25,8 +26,11 @@ import {
  */
 export function LinksView() {
   const t = useTranslations("shareLinks");
-  const { data: purposes } = useScreenQuery(purposesQueryOptions());
-  const { data: links } = useScreenQuery(shareLinksQueryOptions());
+  const purposesQuery = useScreenQuery(purposesQueryOptions());
+  const linksQuery = useScreenQuery(shareLinksQueryOptions());
+  useTroubleNotice(linksQuery, purposesQuery);
+  const purposes = purposesQuery.data;
+  const links = linksQuery.data;
   const [creating, setCreating] = useState(false);
   const createButton = useRef<HTMLButtonElement>(null);
   const formRef = useRef<HTMLDivElement>(null);

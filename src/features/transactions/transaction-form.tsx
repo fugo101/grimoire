@@ -16,7 +16,6 @@ import {
   createTransaction,
   updateTransaction,
 } from "@/server/transactions.actions";
-import { atMost } from "@/lib/at-most";
 import { markOutdated } from "@/lib/mark-outdated";
 import { transactionSchema } from "@/lib/schemas";
 import { focusFirstInvalid } from "@/lib/focus-first-invalid";
@@ -131,7 +130,7 @@ export function TransactionForm({
         return;
       }
 
-      await atMost(invalidateTransactions(queryClient));
+      await invalidateTransactions(queryClient);
 
       if (keepOpen.current) {
         // Keep both dimensions and the time, clear what changes per entry,
@@ -267,7 +266,10 @@ export function TransactionForm({
 
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(isSubmitting) => (
-          <SaveBar error={serverError && errorMessage(serverError)}>
+          <SaveBar
+            error={serverError && errorMessage(serverError)}
+            isSaving={isSubmitting}
+          >
             <SubmitButton
               // The two share a line up to 135% text on a small phone: with the
               // keyboard up a second line is a field's worth of room.

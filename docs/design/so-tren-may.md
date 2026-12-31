@@ -144,6 +144,9 @@ Only on Tổng quan. The report does not have one: there each share is a bar bes
 - A screen opened before its figures are there stands in its own shape: its real headings, buttons and months, and a still bar (`Skeleton`, in `--rail`) wherever a name or a figure will be. The bars use the grid of what they stand for, so nothing moves when it comes. Giao dịch is a guess past its first rows, and so is how many Purposes a month has. They neither pulse nor shimmer.
 - That is the exception: the figures every tab opens with are fetched as soon as the app is open.
 - Never leave a figure in full colour under a month it is not of, or after a save that changed it ([ADR-0009](../adr/0009-screens-are-drawn-from-the-client-cache.md)).
+- A wait of more than 5 s is put down to the network, in a notice for figures and beside the button for a save. No connection and a failed read are said at once, with "Thử lại", and the words above the total read "Chưa tải được". The screen stays as it was: an error page is only for what cannot be drawn.
+- A sheet closes as soon as the server has confirmed, never before. What is behind it is then marked until it has been fetched again, and a deleted line is gone at once. A question that is waiting for its answer cannot be closed.
+- Signing in and out stay busy until the next screen is there.
 - On a report two quick taps on a month button are one step. On Tổng quan they are two.
 - Moving between screens has no effect of its own.
 

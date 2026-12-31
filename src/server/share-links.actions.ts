@@ -12,7 +12,16 @@ import {
   generateCode,
 } from "@/server/share-links.server";
 import { actionError } from "@/i18n/keys";
+import { getShareLinks, type ShareLinkWithPurposes } from "@/lib/db/queries";
 import type { ActionState } from "@/lib/types";
+
+/** With the link as it is now, whose code may be one the server made up. */
+export type StoredShareLink = ActionState & { link?: ShareLinkWithPurposes };
+
+async function stored(id: string): Promise<StoredShareLink> {
+  const links = await getShareLinks();
+  return { success: true, link: links.find((link) => link.id === id) };
+}
 
 const NOT_FOUND = actionError("errors.shareLinks.notFound");
 const CODE_TAKEN = actionError("errors.shareLinks.codeTaken");
@@ -20,7 +29,7 @@ const PURPOSE_NOT_FOUND = actionError("errors.shareLinks.purposeNotFound");
 
 export async function createShareLink(
   input: ShareLinkFormValues
-): Promise<ActionState> {
+): Promise<StoredShareLink> {
   const authError = await requireAuthForAction();
   if (authError) return authError;
 
@@ -40,7 +49,7 @@ export async function createShareLink(
     return { success: false, error: PURPOSE_NOT_FOUND };
   }
 
-  db.transaction((tx) => {
+  const id = db.transaction((tx) => {
     const [link] = tx
       .insert(shareLinks)
       .values({ code, name })
@@ -54,15 +63,16 @@ export async function createShareLink(
         }))
       )
       .run();
+    return link.id;
   });
 
-  return { success: true };
+  return stored(id);
 }
 
 export async function updateShareLink(
   id: string,
   input: ShareLinkFormValues
-): Promise<ActionState> {
+): Promise<StoredShareLink> {
   const authError = await requireAuthForAction();
   if (authError) return authError;
   z.string().min(1).parse(id);
@@ -99,7 +109,7 @@ export async function updateShareLink(
       .run();
   });
 
-  return { success: true };
+  return stored(id);
 }
 
 export async function toggleShareLinkEnabled(id: string): Promise<ActionState> {
@@ -122,7 +132,9 @@ export async function toggleShareLinkEnabled(id: string): Promise<ActionState> {
   return { success: true };
 }
 
-export async function rotateShareLinkCode(id: string): Promise<ActionState> {
+export async function rotateShareLinkCode(
+  id: string
+): Promise<StoredShareLink> {
   const authError = await requireAuthForAction();
   if (authError) return authError;
   z.string().min(1).parse(id);
@@ -139,7 +151,7 @@ export async function rotateShareLinkCode(id: string): Promise<ActionState> {
     .set({ code: generateCode() })
     .where(eq(shareLinks.id, id));
 
-  return { success: true };
+  return stored(id);
 }
 
 export async function deleteShareLink(id: string): Promise<ActionState> {
