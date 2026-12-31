@@ -34,7 +34,7 @@ export function LoginForm() {
       }
       // The Set-Cookie from the action above is already in the jar by the
       // time this runs. `refresh()` (not just `push`) is what makes sure
-      // `dashboard/layout.tsx`'s `readSession()` sees it rather than a
+      // the dashboard's own session check sees it rather than a
       // Router-cached RSC payload from before sign-in — same reasoning as
       // the sign-out flow in `dashboard-shell.tsx`.
       router.push("/dashboard");
@@ -46,6 +46,10 @@ export function LoginForm() {
     <main className="mx-auto grid min-h-svh w-full max-w-[31rem] content-center gap-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pr-[max(var(--gutter),env(safe-area-inset-right))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pl-[max(var(--gutter),env(safe-area-inset-left))]">
       <form
         ref={formRef}
+        // For a submit that comes before the script does: the browser then
+        // sends the form itself, and its default is to put the fields in the
+        // address.
+        method="post"
         className="panel wrap-anywhere"
         onSubmit={(e) => {
           e.preventDefault();
